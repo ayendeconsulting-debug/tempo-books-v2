@@ -90,7 +90,13 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
   // ── Phase 26: Referral cookie handling ─────────────────────────────────────
   // When a user visits /sign-up?ref={code} and has no existing tempo_ref cookie,
   // set the cookie (first-touch attribution, FR-30) and log a click event.
-  if (request.nextUrl.pathname.startsWith('/sign-up')) {
+  // Link prefetches also pass through here; only a real visit may set cookies.
+  const isPrefetch =
+    request.headers.has('next-router-prefetch') ||
+    request.headers.get('purpose') === 'prefetch' ||
+    (request.headers.get('sec-purpose') ?? '').includes('prefetch');
+
+  if (request.nextUrl.pathname.startsWith('/sign-up') && !isPrefetch) {
     // Phase 40.5: remember the plan picked on the marketing site so the
     // onboarding wizard can preselect it (readable client-side on purpose).
     const planIntent = request.nextUrl.searchParams.get('plan');

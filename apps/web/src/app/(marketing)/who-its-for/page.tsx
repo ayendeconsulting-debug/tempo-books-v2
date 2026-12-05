@@ -83,6 +83,7 @@ export default function WhoItsForPage() {
                   </div>
                   <Link
                     href={signUpHref(plan)}
+                    prefetch={false}
                     className={cn(
                       'inline-flex min-h-12 items-center justify-center rounded-md border text-[15px] font-medium transition-colors',
                       p.featured
