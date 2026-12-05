@@ -1,4 +1,4 @@
-﻿# Setup Guide - AYENDE CX Bookkeeping MVP
+# Setup Guide - AYENDE CX Bookkeeping MVP
 
 ## Quick Start for Developers
 

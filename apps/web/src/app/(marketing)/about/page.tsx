@@ -1,4 +1,4 @@
-﻿import { Metadata } from 'next';
+import { Metadata } from 'next';
 import Link from 'next/link';
 import { CheckCircle2, ArrowRight, Target, Shield, Zap, Users } from 'lucide-react';
 

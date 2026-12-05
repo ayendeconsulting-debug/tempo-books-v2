@@ -39,7 +39,7 @@ export function welcomeTemplate(vars: WelcomeTemplateVars): string {
         <tr>
           <td style="background:#EDF7F2;padding:20px 40px;border-bottom:1px solid #c6e8d8;">
             <p style="margin:0;font-size:18px;font-weight:bold;color:#0F6E56;font-family:Arial,sans-serif;">
-              Your 60-day free trial has started 🎉
+              Your 60-day free trial has started
             </p>
           </td>
         </tr>

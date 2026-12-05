@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { Check, Shield, Building2, Clock, ChevronRight } from 'lucide-react';
 
 export const metadata: Metadata = {

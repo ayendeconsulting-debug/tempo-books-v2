@@ -1,4 +1,4 @@
-﻿import { IsUUID, IsNumber, IsOptional, IsString, IsArray, IsBoolean, IsIn, ValidateNested, Min } from 'class-validator';
+import { IsUUID, IsNumber, IsOptional, IsString, IsArray, IsBoolean, IsIn, ValidateNested, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class SplitLineDto {

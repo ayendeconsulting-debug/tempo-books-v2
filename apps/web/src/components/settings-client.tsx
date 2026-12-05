@@ -9,7 +9,7 @@ import {
   Settings, Building2, User, ShieldCheck,
   CheckCircle2, AlertCircle, Loader2, Save, RefreshCw, DollarSign,
   Sun, Moon, CreditCard, ExternalLink, Receipt,
-  XCircle, Download, Sparkles,
+  XCircle, Download, Sparkles, AlertTriangle,
 } from 'lucide-react';
 import { AdminOnly } from '@/components/admin-only';
 import { toastSuccess, toastError } from '@/lib/toast';
@@ -113,7 +113,7 @@ function BillingSection({ subscription }: { subscription: Subscription | null })
           )}
           {status === 'past_due' && (
             <div className="bg-amber-50 dark:bg-[#494C4F] border border-amber-200 dark:border-[#FBFB47]/40 rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-amber-700 dark:text-[#FBFB47] font-medium">⚠️ Payment past due — update your payment method to avoid losing access.</p>
+              <p className="text-xs text-amber-700 dark:text-[#FBFB47] font-medium flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />Payment past due — update your payment method to avoid losing access.</p>
             </div>
           )}
           {status === 'cancelled' && (

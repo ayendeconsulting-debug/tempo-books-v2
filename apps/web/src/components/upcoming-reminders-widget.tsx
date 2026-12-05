@@ -10,7 +10,8 @@ import { snoozeReminder, dismissReminder } from '@/app/(app)/personal/reminders/
 import { toastSuccess, toastError } from '@/lib/toast';
 import {
   AlertTriangle, Bell, BellOff, Calendar, X,
-  Clock, RefreshCw,
+  Clock, RefreshCw, Smartphone, Home, Zap, Shield, Dumbbell,
+  type LucideIcon,
 } from 'lucide-react';
 
 interface UpcomingRemindersWidgetProps {
@@ -18,14 +19,19 @@ interface UpcomingRemindersWidgetProps {
   compact?: boolean;
 }
 
-const TYPE_ICONS: Record<string, string> = {
-  subscription: '📱',
-  housing: '🏠',
-  utilities: '⚡',
-  insurance: '🛡️',
-  fitness: '💪',
-  recurring: '🔄',
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  subscription: Smartphone,
+  housing: Home,
+  utilities: Zap,
+  insurance: Shield,
+  fitness: Dumbbell,
+  recurring: RefreshCw,
 };
+
+function TypeIcon({ type, className }: { type: string; className?: string }) {
+  const Icon = TYPE_ICONS[type] ?? RefreshCw;
+  return <Icon className={className} aria-hidden="true" />;
+}
 
 export function UpcomingRemindersWidget({ data, compact = false }: UpcomingRemindersWidgetProps) {
   const [reminders, setReminders] = useState<UpcomingReminder[]>(data?.reminders ?? []);
@@ -116,7 +122,7 @@ export function UpcomingRemindersWidget({ data, compact = false }: UpcomingRemin
           {reminders.slice(0, 4).map((r) => (
             <div key={`${r.key}-${r.due_date}`} className="flex items-center justify-between text-xs">
               <span className={cn('truncate', r.is_due_soon ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
-                {TYPE_ICONS[r.type] ?? '🔄'} {r.merchant}
+                <TypeIcon type={r.type} className="inline h-3.5 w-3.5 mr-1 align-[-2px]" />{r.merchant}
               </span>
               <span className="ml-2 flex-shrink-0 text-muted-foreground">
                 {r.days_until === 0 ? 'Today' : `${r.days_until}d`} · {formatCurrency(r.amount)}
@@ -282,7 +288,7 @@ function ReminderSection({
                 <div key={compositeKey} className={cn('px-4 py-3 group', r.is_due_soon ? 'bg-amber-500/10' : '')}>
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center text-base flex-shrink-0">
-                      {TYPE_ICONS[r.type] ?? '🔄'}
+                      <TypeIcon type={r.type} className="h-4 w-4 text-muted-foreground" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{r.merchant}</p>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -259,7 +259,7 @@ export function SavingsGoalsManager({ initialGoals }: SavingsGoalsManagerProps) 
 
           {completed.length > 0 && (
             <div>
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 px-1">Completed 🎉</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 px-1">Completed</p>
               <div className="grid grid-cols-2 gap-4">
                 {completed.map((goal) => (
                   <Card key={goal.id} className="border-accent-teal/20" style={{ backgroundColor: "var(--de-accent-teal-muted)" }}>
