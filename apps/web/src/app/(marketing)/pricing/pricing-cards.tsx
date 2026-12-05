@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useRef, Fragment, useEffect } from 'react';
 import { useRouter } from 'next/navigation';

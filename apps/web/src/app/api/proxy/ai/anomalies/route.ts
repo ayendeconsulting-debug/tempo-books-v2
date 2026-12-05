@@ -1,4 +1,4 @@
-﻿import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 const API_URL = process.env.API_URL || 'http://localhost:3005';
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get('Authorization');

@@ -1,4 +1,4 @@
-﻿import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
+import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { TRIAL_MONITOR_QUEUE } from './trial-monitor.processor';

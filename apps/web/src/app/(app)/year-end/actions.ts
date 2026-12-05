@@ -1,4 +1,4 @@
-﻿'use server';
+'use server';
 
 import { api, apiGet } from '@/lib/api';
 import { auth } from '@clerk/nextjs/server';

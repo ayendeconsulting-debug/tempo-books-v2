@@ -1,4 +1,4 @@
-﻿# AYENDE CX Bookkeeping - Tax-Ready Reporting Application
+# AYENDE CX Bookkeeping - Tax-Ready Reporting Application
 
 Multi-tenant bookkeeping system with double-entry accounting enforcement.
 

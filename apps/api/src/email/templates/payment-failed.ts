@@ -51,7 +51,7 @@ export function paymentFailedTemplate(vars: PaymentFailedTemplateVars): string {
           <td style="background:#FEF2F2;padding:20px 40px;border-bottom:1px solid #FECACA;
                      border-left:4px solid #DC2626;">
             <p style="margin:0;font-size:17px;font-weight:bold;color:#DC2626;font-family:Arial,sans-serif;">
-              ⚠️ Payment failed — action required
+              Payment failed — action required
             </p>
           </td>
         </tr>

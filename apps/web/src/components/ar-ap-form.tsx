@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, HandCoins, Send } from 'lucide-react';
 import { ArApRecord } from '@/types';
 import { createArAp, updateArAp } from '@/app/(app)/ar-ap/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
@@ -71,7 +71,9 @@ export function ArApForm({ open, onClose, onSuccess, editingRecord, defaultType 
                       'py-2 px-3 rounded-lg border-2 text-sm font-medium transition-all',
                       type === t ? 'border-primary bg-primary-light text-primary' : 'border-border text-muted-foreground hover:border-border/80',
                     ].join(' ')}>
-                    {t === 'receivable' ? '💰 Money Owed to Us' : '📤 Money We Owe'}
+                    {t === 'receivable'
+                  ? <><HandCoins className="inline h-4 w-4 mr-1.5 align-[-3px]" aria-hidden="true" />Money Owed to Us</>
+                  : <><Send className="inline h-4 w-4 mr-1.5 align-[-3px]" aria-hidden="true" />Money We Owe</>}
                   </button>
                 ))}
               </div>

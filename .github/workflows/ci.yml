@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [staging, 'phase-*']
+  pull_request:
+
+jobs:
+  encoding:
+    name: Encoding (UTF-8, no BOM, LF, no mojibake)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-encoding.mjs
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck

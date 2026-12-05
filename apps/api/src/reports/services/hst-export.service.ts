@@ -109,7 +109,7 @@ export class HstExportService {
         doc.moveDown(0.3);
         doc.fontSize(9).fillColor('orange').font('Helvetica-Bold')
           .text(
-            `⚠ Warning: ${data.unposted_transaction_count} unposted transaction(s) exist within this period. ` +
+            `Warning: ${data.unposted_transaction_count} unposted transaction(s) exist within this period. ` +
             'This report may be incomplete.',
           );
         doc.fillColor('black');

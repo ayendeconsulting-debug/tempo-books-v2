@@ -147,11 +147,10 @@ const ENRICHMENT_STATUS_STYLE: Record<NonNullable<Lead['enrichment_status']>, st
 };
 function getScoreBadge(score: number | null | undefined) {
   if (score === null || score === undefined) {
-    return { emoji: null, label: '—', className: 'text-muted-foreground', Icon: null as any };
+    return { label: '—', className: 'text-muted-foreground', Icon: null as any };
   }
   if (score >= 8) {
     return {
-      emoji: '🔥',
       label: score + '/10',
       className: 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400 border-red-200 dark:border-red-900',
       Icon: Flame,
@@ -159,14 +158,12 @@ function getScoreBadge(score: number | null | undefined) {
   }
   if (score >= 5) {
     return {
-      emoji: '☀️',
       label: score + '/10',
       className: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400 border-amber-200 dark:border-amber-900',
       Icon: Sun,
     };
   }
   return {
-    emoji: '🌙',
     label: score + '/10',
     className: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
     Icon: Moon,
