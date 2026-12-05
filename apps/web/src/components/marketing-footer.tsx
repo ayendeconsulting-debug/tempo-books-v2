@@ -1,81 +1,68 @@
 import Link from 'next/link';
 
+const COLUMNS = [
+  {
+    title: 'Product',
+    links: [
+      { label: 'Features', href: '/features' },
+      { label: 'Pricing', href: '/pricing' },
+      { label: "Who it's for", href: '/who-its-for' },
+      { label: 'FAQ', href: '/faq' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Contact', href: 'mailto:hello@gettempo.ca' },
+      { label: 'Sign in', href: '/sign-in' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy', href: '/privacy' },
+      { label: 'Terms of Service', href: '/terms' },
+      { label: 'Terms of Use', href: '/terms-of-use' },
+      { label: 'Cookies', href: '/cookies' },
+    ],
+  },
+];
+
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border bg-card mt-20">
-      <div className="max-w-6xl mx-auto px-6 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-8 mb-10">
-          <div className="md:col-span-1">
-            <Link href="/" className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
-                <svg viewBox="0 0 16 16" className="w-4 h-4">
-                  <rect x="1"   y="10" width="3" height="5"  rx="0.5" fill="white" opacity="0.5"/>
-                  <rect x="6.5" y="7"  width="3" height="8"  rx="0.5" fill="white" opacity="0.75"/>
-                  <rect x="12"  y="3"  width="3" height="12" rx="0.5" fill="white"/>
-                </svg>
-              </div>
-              <span className="text-sm font-semibold text-foreground">Tempo Bookkeeping</span>
-            </Link>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Bookkeeping that&apos;s always ready — for businesses, freelancers, personal accounts, and the accountants who manage them.
+    <footer className="bg-ink text-on-ink">
+      <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+        <div className="flex flex-col gap-10 md:flex-row md:justify-between">
+          <div className="max-w-xs">
+            <p className="font-semibold text-card">Tempo Books</p>
+            <p className="mt-2 text-sm leading-relaxed">
+              Bookkeeping for Canadians: personal, self-employed and incorporated.
             </p>
           </div>
-
-          <div>
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">Product</p>
-            <ul className="space-y-2">
-              {[
-                { label: 'Features', href: '/features' },
-                { label: 'Pricing',  href: '/pricing'  },
-                { label: 'Sign up',  href: '/sign-up'  },
-                { label: 'Sign in',  href: '/sign-in'  },
-              ].map((l) => (
-                <li key={l.href}><Link href={l.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l.label}</Link></li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">For Accountants</p>
-            <ul className="space-y-2">
-              {[
-                { label: 'Accountant Portal', href: '/who-its-for#accountants' },
-                { label: 'Portal Pricing',    href: '/pricing'                  },
-                { label: 'Contact us',        href: 'mailto:hello@gettempo.ca'  },
-              ].map((l) => (
-                <li key={l.href}><Link href={l.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l.label}</Link></li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">Company</p>
-            <ul className="space-y-2">
-              {[
-                { label: "Who it's for", href: '/who-its-for'             },
-                { label: 'About',        href: '/about'                   },
-                { label: 'FAQ',          href: '/faq'                     },
-                { label: 'Contact',      href: 'mailto:hello@gettempo.ca' },
-              ].map((l) => (
-                <li key={l.href}><Link href={l.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l.label}</Link></li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-foreground uppercase tracking-wider mb-3">Legal</p>
-            <ul className="space-y-2">
-              {[{ label: 'Terms of Service', href: '/terms' }, { label: 'Terms of Use', href: '/terms-of-use' }, { label: 'Privacy Policy', href: '/privacy' }, { label: 'Cookie Policy', href: '/cookies' }].map((l) => (
-                <li key={l.href}><Link href={l.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">{l.label}</Link></li>
-              ))}
-            </ul>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 sm:gap-12">
+            {COLUMNS.map((col) => (
+              <div key={col.title}>
+                <p className="text-sm font-medium text-card">{col.title}</p>
+                <ul className="mt-2 flex flex-col">
+                  {col.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        className="inline-flex min-h-11 items-center text-sm hover:text-card hover:underline underline-offset-4"
+                      >
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         </div>
-
-        <div className="border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-xs text-muted-foreground">© {new Date().getFullYear()} Tempo Bookkeeping Inc. All rights reserved.</p>
-          <p className="text-xs text-muted-foreground">Built for Canadian &amp; US small businesses 🇨🇦 🇺🇸</p>
-        </div>
+        <p className="mt-10 border-t border-on-ink/20 pt-6 text-[13px]">
+          &copy; {new Date().getFullYear()} Tempo Bookkeeping Inc. All rights reserved.
+        </p>
       </div>
     </footer>
   );

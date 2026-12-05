@@ -16,8 +16,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Tempo Books - Bookkeeping for Canadian and US Small Businesses',
-  description: 'Double-entry accounting, bank sync, AI transaction classification, HST/GST filing, and a dedicated Accountant Portal. Free trial available.',
+  title: 'Tempo Books: bookkeeping for Canadians',
+  description: 'Bank sync, automatic sorting, HST/GST tracking and ledger-based reports for personal, self-employed and incorporated Canadians.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
@@ -55,7 +55,7 @@ export default function RootLayout({
               __html: `
                 try {
                   var p = window.location.pathname;
-                  var marketingRoutes = ['/', '/pricing', '/about', '/faq', '/cookies', '/privacy', '/terms', '/terms-of-use'];
+                  var marketingRoutes = ['/', '/pricing', '/features', '/who-its-for', '/about', '/faq', '/cookies', '/privacy', '/terms', '/terms-of-use', '/account-deletion'];
                   var isMarketing = marketingRoutes.indexOf(p) !== -1;
                   if (isMarketing) {
                     document.documentElement.dataset.forceLight = 'true';

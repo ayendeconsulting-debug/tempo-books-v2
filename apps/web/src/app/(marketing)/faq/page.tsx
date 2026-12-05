@@ -1,131 +1,73 @@
-'use client';
-
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Mail, Calendar, BookOpen } from 'lucide-react';
-import { FaqAccordion, FAQ_TOPICS, getTopicCounts, type FaqTopic } from '../faq-accordion';
-import { RequestDemoButton } from '@/components/request-demo-button';
+import { cn } from '@/lib/utils';
+import { FAQS, FAQ_TOPICS, FaqList, getTopicCounts, type FaqTopic } from '../faq-accordion';
+import { ClosingCta, Container, PageIntro } from '@/components/marketing/sections';
 
-type Selected = FaqTopic | 'All';
+export const metadata: Metadata = {
+  title: 'FAQ: Tempo Books',
+  description: 'Answers about pricing, security, bank connections, HST/GST and reports in Tempo Books.',
+};
 
-export default function FaqPage() {
-  const searchParams = useSearchParams();
-  const [selected, setSelected] = useState<Selected>('All');
-  useEffect(() => {
-    const param = searchParams.get('topic');
-    if (!param) { return; }
-    const match = FAQ_TOPICS.find(t => t.toLowerCase() === param.toLowerCase());
-    if (match) { setSelected(match); }
-  }, [searchParams]);
+export default async function FaqPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
+  const { topic } = await searchParams;
+  const selected: FaqTopic | 'All' = FAQ_TOPICS.find((t) => t.toLowerCase() === topic?.toLowerCase()) ?? 'All';
   const counts = getTopicCounts();
-  const totalCount = FAQ_TOPICS.reduce((sum, t) => sum + (counts[t] ?? 0), 0);
+  const chips: (FaqTopic | 'All')[] = ['All', ...FAQ_TOPICS];
 
   return (
     <>
-      {/* Hero */}
-      <section className="max-w-3xl mx-auto px-6 pt-16 pb-8 text-center">
-        <p className="text-xs font-semibold text-[#0F6E56] uppercase tracking-wider mb-3">FAQ</p>
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4">
-          The questions worth answering honestly.
-        </h1>
-        <p className="text-muted-foreground">
-          Can&apos;t find the answer?{' '}
-          <a
-            href="mailto:hello@gettempo.ca"
-            className="text-[#0F6E56] hover:underline underline-offset-2"
-          >
-            Email us.
-          </a>
-        </p>
-      </section>
+      <PageIntro
+        eyebrow="FAQ"
+        title="Straight answers to common questions."
+        intro="Can't find what you need? Email hello@gettempo.ca and a person will reply."
+      />
 
-      {/* Sticky chip strip */}
-      <section className="sticky top-16 z-30 bg-card/95 backdrop-blur-sm border-y border-border shadow-sm">
-        <div className="max-w-4xl mx-auto px-6 py-3 flex flex-wrap items-center justify-center gap-2">
-          <ChipButton label="All" count={totalCount} active={selected === 'All'} onClick={() => setSelected('All')} />
-          {FAQ_TOPICS.map(topic => (
-            <ChipButton
-              key={topic}
-              label={topic}
-              count={counts[topic] ?? 0}
-              active={selected === topic}
-              onClick={() => setSelected(topic)}
-            />
-          ))}
-        </div>
-      </section>
+      <Container className="py-12 sm:py-16">
+        <nav aria-label="FAQ topics" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none]">
+          <ul className="flex w-max gap-2">
+            {chips.map((c) => {
+              const active = c === selected;
+              const count = c === 'All' ? FAQS.length : counts[c] ?? 0;
+              return (
+                <li key={c}>
+                  <Link
+                    href={c === 'All' ? '/faq' : `/faq?topic=${c}`}
+                    aria-current={active ? 'page' : undefined}
+                    scroll={false}
+                    className={cn(
+                      'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors',
+                      active
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-foreground hover:border-primary',
+                    )}
+                  >
+                    {c}
+                    <span className={active ? 'text-primary-foreground/80' : 'text-muted-foreground'}>{count}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-      {/* Accordion */}
-      <section className="max-w-3xl mx-auto px-6 py-12">
-        <FaqAccordion selectedTopic={selected} />
-      </section>
-
-      {/* Closing band */}
-      <section className="bg-card border-t border-border">
-        <div className="max-w-4xl mx-auto px-6 py-16 text-center">
-          <h2 className="text-2xl font-bold text-foreground mb-2">Still have questions?</h2>
-          <p className="text-sm text-muted-foreground mb-8">
-            We answer them ourselves. No bots, no ticket queue.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
-            <a
-              href="mailto:hello@gettempo.ca"
-              className="flex flex-col items-center gap-2 p-6 bg-background border border-border rounded-xl hover:border-[#0F6E56] hover:shadow-sm transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                <Mail className="w-5 h-5 text-[#0F6E56]" />
-              </div>
-              <p className="text-sm font-semibold text-foreground">Email us</p>
-              <p className="text-xs text-muted-foreground">Reply within a day</p>
-            </a>
-            <div className="flex flex-col items-center gap-2 p-6 bg-background border border-border rounded-xl hover:border-[#0F6E56] hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-[#0F6E56]" />
-              </div>
-              <p className="text-sm font-semibold text-foreground">Book a demo</p>
-              <p className="text-xs text-muted-foreground mb-2">15 minutes, screen-share</p>
-              <RequestDemoButton variant="nav" label="Request a Demo" />
+        <div className="max-w-3xl">
+          {selected === 'All' ? (
+            <div className="flex flex-col gap-10">
+              {FAQ_TOPICS.map((t) => (
+                <section key={t} aria-labelledby={`faq-${t}`}>
+                  <h2 id={`faq-${t}`} className="mb-2 text-sm font-semibold text-primary">{t}</h2>
+                  <FaqList items={FAQS.filter((f) => f.topic === t)} />
+                </section>
+              ))}
             </div>
-            <Link
-              href="/about"
-              className="flex flex-col items-center gap-2 p-6 bg-background border border-border rounded-xl hover:border-[#0F6E56] hover:shadow-sm transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center">
-                <BookOpen className="w-5 h-5 text-[#0F6E56]" />
-              </div>
-              <p className="text-sm font-semibold text-foreground">Read the docs</p>
-              <p className="text-xs text-muted-foreground">Setup &amp; how-to guides</p>
-            </Link>
-          </div>
+          ) : (
+            <FaqList items={FAQS.filter((f) => f.topic === selected)} />
+          )}
         </div>
-      </section>
+      </Container>
+
+      <ClosingCta title="Still deciding? Start with the plan that fits today." />
     </>
-  );
-}
-
-interface ChipButtonProps {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-}
-
-function ChipButton({ label, count, active, onClick }: ChipButtonProps) {
-  return (
-    <button
-      onClick={onClick}
-      className={[
-        'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors',
-        active
-          ? 'bg-[#0F6E56] text-white'
-          : 'bg-card border border-border text-foreground hover:border-[#0F6E56]',
-      ].join(' ')}
-    >
-      {label}
-      <span className={['text-xs', active ? 'text-white/70' : 'text-muted-foreground'].join(' ')}>
-        {count}
-      </span>
-    </button>
   );
 }

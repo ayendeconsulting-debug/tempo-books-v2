@@ -25,23 +25,23 @@ export function LegalPage({
   contactEmail = 'legal@gettempo.ca',
 }: LegalPageProps) {
   return (
-    <div className="max-w-3xl mx-auto px-6 py-14">
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
 
       {/* ── Header ────────────────────────────────────────────────────── */}
       <div className="mb-10 pb-8 border-b border-border">
-        <div className="inline-flex items-center gap-2 bg-[#EDF7F2] dark:bg-primary/10 text-[#0F6E56] dark:text-primary text-xs font-medium px-3 py-1 rounded-full mb-4">
+        <div className="inline-flex items-center gap-2 bg-primary-light text-primary-hover text-[13px] font-medium px-3 py-1 rounded-full mb-4">
           Version {version}
         </div>
-        <h1 className="text-3xl font-bold text-foreground mb-3">{title}</h1>
+        <h1 className="mb-3 text-[32px] font-bold leading-tight tracking-[-0.02em] text-foreground sm:text-[40px]">{title}</h1>
         <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted-foreground">
           <span>Effective: {effectiveDate}</span>
           <span>Last updated: {lastUpdated}</span>
         </div>
-        <p className="mt-4 text-base text-foreground/80 leading-relaxed">{intro}</p>
+        <p className="mt-4 text-[17px] leading-relaxed text-text-secondary">{intro}</p>
       </div>
 
       {/* ── Table of contents ─────────────────────────────────────────── */}
-      <nav className="mb-10 bg-card border border-border rounded-xl p-5">
+      <nav aria-label="Contents" className="mb-10 rounded-xl border border-border bg-card p-5 shadow-card">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
           Table of Contents
         </p>
@@ -50,7 +50,7 @@ export function LegalPage({
             <li key={i}>
               <a
                 href={`#section-${i + 1}`}
-                className="text-sm text-[#0F6E56] hover:underline underline-offset-2"
+                className="inline-flex min-h-9 items-center text-sm text-primary hover:underline underline-offset-2"
               >
                 {i + 1}. {s.heading}
               </a>
@@ -64,12 +64,12 @@ export function LegalPage({
         {sections.map((s, i) => (
           <section key={i} id={`section-${i + 1}`}>
             <h2 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#EDF7F2] dark:bg-primary/10 text-[#0F6E56] dark:text-primary text-xs font-bold flex-shrink-0">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary-light text-primary-hover text-xs font-bold flex-shrink-0">
                 {i + 1}
               </span>
               {s.heading}
             </h2>
-            <div className="text-sm text-foreground/80 leading-relaxed pl-8">
+            <div className="text-[15px] leading-relaxed text-text-secondary sm:pl-8">
               {typeof s.body === 'string'
                 ? s.body.split('\n').map((line, j) =>
                     line.trim() ? (
@@ -88,7 +88,7 @@ export function LegalPage({
           Questions about this document?{' '}
           <a
             href={`mailto:${contactEmail}`}
-            className="text-[#0F6E56] hover:underline underline-offset-2"
+            className="text-primary hover:underline underline-offset-2"
           >
             {contactEmail}
           </a>
@@ -103,7 +103,7 @@ export function LegalPage({
             <Link
               key={l.href}
               href={l.href}
-              className="text-xs text-muted-foreground border border-border rounded-lg px-3 py-1.5 hover:border-[#0F6E56] hover:text-[#0F6E56] transition-colors"
+              className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm text-text-secondary transition-colors hover:border-primary hover:text-primary"
             >
               {l.label}
             </Link>
