@@ -80,7 +80,7 @@ export function SecurityStrip() {
   return (
     <section aria-label="Security" className="border-b border-border bg-card">
       <Container>
-        <ul className="grid grid-cols-1 gap-3 py-5 text-sm text-text-secondary sm:grid-cols-2 lg:flex lg:flex-wrap lg:justify-center lg:gap-x-9">
+        <ul className="grid grid-cols-1 gap-3 py-5 text-sm text-text-secondary sm:grid-cols-2 lg:flex lg:flex-wrap lg:justify-center lg:gap-x-8">
           {TRUST_POINTS.map((t) => (
             <li key={t} className="inline-flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 flex-none text-primary" aria-hidden="true" />
