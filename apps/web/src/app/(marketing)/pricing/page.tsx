@@ -76,7 +76,7 @@ export default async function PricingPage({ searchParams }: { searchParams: Prom
       <section aria-labelledby="compare-heading" className="bg-card">
         <Container className="py-16 sm:py-20">
           <h2 id="compare-heading" className="text-[28px] font-bold tracking-[-0.02em] text-foreground sm:text-[32px]">Compare plans</h2>
-          <div className="mt-8 overflow-x-auto rounded-xl border border-border">
+          <div className="relative mt-8 overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[560px] text-sm">
               <thead className="bg-background">
                 <tr>

@@ -77,7 +77,7 @@ export const CTA_NOTE = 'Cancel any time from Settings.';
 
 export const TRUST_POINTS = [
   'Read-only bank access through Plaid',
-  'Bank connection tokens encrypted (AES-256)',
+  'Bank tokens encrypted with AES-256',
   'Every entry balanced in a double-entry ledger',
   'Your data is never sold',
 ];
