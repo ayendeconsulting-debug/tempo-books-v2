@@ -30,6 +30,9 @@
 
   /* Ink and surfaces */
   --color-ink:     var(--tb-ink);
+  --color-on-ink:  var(--tb-on-ink);
+  --color-on-accent-muted: var(--tb-on-accent-muted);
+  --color-control-border: var(--tb-control-border);
   --color-page:    hsl(var(--background));
   --color-surface: hsl(var(--card));
   --color-line:    hsl(var(--border));
@@ -142,6 +145,9 @@
   --sidebar-width:          232px;
 
   --tb-ink:          #0F1B2D;
+  --tb-on-ink:       #C9D3DC;
+  --tb-on-accent-muted: #CFE3E8;
+  --tb-control-border: #D5DBE2;
   --tb-accent-hover: #0A4654;
   --tb-accent-tint:  #E7F0F3;
   --tb-success:      #1B6B47;
@@ -198,6 +204,9 @@
   --ring:                   189 50% 57%;
 
   --tb-ink:          #E8ECF1;
+  --tb-on-ink:       #44505F;
+  --tb-on-accent-muted: #0A4654;
+  --tb-control-border: #2E3C57;
   --tb-accent-hover: #7CC8D6;
   --tb-accent-tint:  #12313A;
   --tb-success:      #6FCF9B;

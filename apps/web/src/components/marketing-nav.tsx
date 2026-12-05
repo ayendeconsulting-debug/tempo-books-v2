@@ -1,82 +1,117 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@clerk/nextjs';
 import { Menu, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { BrandLink } from '@/components/marketing/brand';
+import { CTA_LABEL, signUpHref } from '@/components/marketing/content';
 
 const NAV_LINKS = [
-  { label: 'Pricing',      href: '/pricing'      },
-  { label: 'Features',     href: '/features'     },
-  { label: "Who it's for", href: '/who-its-for'  },
-  { label: 'About',        href: '/about'        },
-  { label: 'FAQ',          href: '/faq'          },
+  { label: 'Features', href: '/features' },
+  { label: 'Pricing', href: '/pricing' },
+  { label: "Who it's for", href: '/who-its-for' },
+  { label: 'FAQ', href: '/faq' },
 ];
 
 export function MarketingNav() {
   const { isSignedIn } = useAuth();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  // Close the phone menu on navigation and on Escape.
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const primary = isSignedIn
+    ? { href: '/dashboard', label: 'Go to dashboard' }
+    : { href: signUpHref(), label: CTA_LABEL };
 
   return (
-    <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
-      <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5 flex-shrink-0" onClick={() => setMobileOpen(false)}>
-          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <svg viewBox="0 0 16 16" className="w-5 h-5">
-              <rect x="1"   y="10" width="3" height="5"  rx="0.5" fill="white" opacity="0.5"/>
-              <rect x="6.5" y="7"  width="3" height="8"  rx="0.5" fill="white" opacity="0.75"/>
-              <rect x="12"  y="3"  width="3" height="12" rx="0.5" fill="white"/>
-            </svg>
-          </div>
-          <span className="text-base font-semibold text-foreground">Tempo</span>
-        </Link>
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
+        <BrandLink />
 
-        <nav className="hidden md:flex items-center gap-1">
+        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className="text-sm font-medium text-foreground px-3 py-1.5 rounded-lg hover:bg-accent transition-colors">{l.label}</Link>
+            <Link
+              key={l.href}
+              href={l.href}
+              aria-current={pathname === l.href ? 'page' : undefined}
+              className={cn(
+                'inline-flex min-h-11 items-center rounded-md px-3 text-[15px] transition-colors hover:text-foreground',
+                pathname === l.href ? 'font-medium text-foreground' : 'text-text-secondary',
+              )}
+            >
+              {l.label}
+            </Link>
           ))}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
-          {isSignedIn ? (
-            <Link href="/dashboard" className="text-sm font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">Go to Dashboard</Link>
-          ) : (
-            <>
-              <Link href="/sign-in" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Sign in</Link>
-              <Link href="/pricing" className="text-sm font-medium bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">Get started</Link>
-            </>
+        <div className="flex items-center gap-2">
+          {!isSignedIn && (
+            <Link
+              href="/sign-in"
+              className="hidden min-h-11 items-center rounded-md px-3 text-[15px] text-foreground hover:bg-accent sm:inline-flex"
+            >
+              Sign in
+            </Link>
           )}
-        </div>
-
-        <div className="flex md:hidden items-center gap-2">
-          {isSignedIn ? (
-            <Link href="/dashboard" className="text-xs font-medium bg-primary text-primary-foreground px-3 py-1.5 rounded-lg hover:bg-primary/90 transition-colors">Dashboard</Link>
-          ) : (
-            <Link href="/pricing" className="text-xs font-medium bg-primary text-primary-foreground px-3 py-1.5 rounded-lg hover:bg-primary/90 transition-colors">Get started</Link>
-          )}
-          <button onClick={() => setMobileOpen(!mobileOpen)}
-            className="w-11 h-11 flex items-center justify-center rounded-xl hover:bg-accent transition-colors"
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}>
-            {mobileOpen ? <X className="w-5 h-5 text-foreground" /> : <Menu className="w-5 h-5 text-foreground" />}
+          <Link
+            href={primary.href}
+            className="hidden min-h-11 items-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors hover:bg-primary-hover sm:inline-flex"
+          >
+            {primary.label}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="marketing-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-md text-foreground hover:bg-accent lg:hidden"
+          >
+            {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="md:hidden border-t border-border bg-card">
-          <nav className="max-w-6xl mx-auto px-6 py-4 flex flex-col gap-1">
+      {open && (
+        <div id="marketing-menu" className="border-t border-border bg-card lg:hidden">
+          <nav aria-label="Main" className="mx-auto flex max-w-[1200px] flex-col px-4 py-3 sm:px-6">
             {NAV_LINKS.map((l) => (
-              <Link key={l.href} href={l.href} onClick={() => setMobileOpen(false)}
-                className="flex items-center py-3 px-3 rounded-xl text-sm font-medium text-foreground hover:bg-accent hover:text-primary transition-colors">
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={pathname === l.href ? 'page' : undefined}
+                className="flex min-h-12 items-center rounded-md px-3 text-base font-medium text-foreground hover:bg-accent"
+              >
                 {l.label}
               </Link>
             ))}
-            {!isSignedIn && (
-              <Link href="/sign-in" onClick={() => setMobileOpen(false)}
-                className="flex items-center py-3 px-3 rounded-xl text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground transition-colors mt-1 border-t border-border pt-4">
-                Sign in
+            <div className="mt-3 flex flex-col gap-2 border-t border-border pt-4 pb-1">
+              {!isSignedIn && (
+                <Link
+                  href="/sign-in"
+                  className="flex min-h-12 items-center justify-center rounded-md border border-control-border text-base font-medium text-foreground hover:bg-accent"
+                >
+                  Sign in
+                </Link>
+              )}
+              <Link
+                href={primary.href}
+                className="flex min-h-12 items-center justify-center rounded-md bg-primary text-base font-medium text-primary-foreground hover:bg-primary-hover"
+              >
+                {primary.label}
               </Link>
-            )}
+            </div>
           </nav>
         </div>
       )}

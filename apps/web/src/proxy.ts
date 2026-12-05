@@ -25,7 +25,6 @@ const isPublicRoute = createRouteMatcher([
   '/select-org',
   '/unsubscribe(.*)',
   '/partner-dashboard(.*)',
-  '/campaign',
   '/api/public/leads',
   '/api/public/unsubscribe',
 ]);
@@ -92,6 +91,18 @@ export default clerkMiddleware(async (auth, request: NextRequest) => {
   // When a user visits /sign-up?ref={code} and has no existing tempo_ref cookie,
   // set the cookie (first-touch attribution, FR-30) and log a click event.
   if (request.nextUrl.pathname.startsWith('/sign-up')) {
+    // Phase 40.5: remember the plan picked on the marketing site so the
+    // onboarding wizard can preselect it (readable client-side on purpose).
+    const planIntent = request.nextUrl.searchParams.get('plan');
+    if (planIntent && ['basic', 'pro', 'business'].includes(planIntent)) {
+      response.cookies.set('tempo_plan_intent', planIntent, {
+        httpOnly: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 30 * 24 * 60 * 60,
+        path: '/',
+      });
+    }
     const refCode = request.nextUrl.searchParams.get('ref');
     const existingRef = request.cookies.get('tempo_ref');
     if (refCode && !existingRef) {
