@@ -2,16 +2,35 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
+import { useAuth } from '@clerk/nextjs';
+import { Check, Loader2 } from 'lucide-react';
+import { createCheckoutSession } from '@/app/(marketing)/pricing/checkout-actions';
 import { cn } from '@/lib/utils';
-import { PLANS, formatCad, signUpHref } from './content';
+import { PLANS, formatCad, signUpHref, type PlanKey } from './content';
 
 type Billing = 'monthly' | 'annual';
 
 /** Three plan cards. With `toggle`, shows a Monthly / Annual switch above them. */
 export function PlanCards({ toggle = false, headingLevel = 'h3' }: { toggle?: boolean; headingLevel?: 'h2' | 'h3' }) {
   const [billing, setBilling] = useState<Billing>('monthly');
+  const [busy, setBusy] = useState<PlanKey | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { isSignedIn } = useAuth();
   const Heading = headingLevel;
+
+  // Signed-in users go straight to Stripe checkout. Plan keys are the v2
+  // ones; the API accepts them once plan logic lands (40.3).
+  async function checkout(plan: PlanKey) {
+    setError(null);
+    setBusy(plan);
+    const res = await createCheckoutSession(plan, billing);
+    if (res.url) {
+      window.location.href = res.url;
+      return;
+    }
+    setBusy(null);
+    setError('Checkout for this plan is not open yet. Email hello@gettempo.ca and we will set you up.');
+  }
 
   return (
     <div>
@@ -77,21 +96,39 @@ export function PlanCards({ toggle = false, headingLevel = 'h3' }: { toggle?: bo
                   </li>
                 ))}
               </ul>
-              <Link
-                href={signUpHref(p.key)}
-                className={cn(
-                  'inline-flex min-h-12 items-center justify-center rounded-md border text-[15px] font-medium transition-colors',
-                  p.featured
-                    ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
-                    : 'border-control-border bg-card text-foreground hover:bg-accent',
-                )}
-              >
-                Choose {p.name}
-              </Link>
+              {isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={() => checkout(p.key)}
+                  disabled={busy !== null}
+                  className={cn(ctaClass(p.featured), 'disabled:opacity-60')}
+                >
+                  {busy === p.key && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                  Choose {p.name}
+                </button>
+              ) : (
+                <Link href={signUpHref(p.key)} className={ctaClass(p.featured)}>
+                  Choose {p.name}
+                </Link>
+              )}
             </article>
           );
         })}
       </div>
+      {error && (
+        <p role="alert" className="mt-6 rounded-lg border border-warning/20 bg-warning-light px-4 py-3 text-sm text-warning">
+          {error}
+        </p>
+      )}
     </div>
+  );
+}
+
+function ctaClass(featured?: boolean) {
+  return cn(
+    'inline-flex min-h-12 items-center justify-center rounded-md border text-[15px] font-medium transition-colors',
+    featured
+      ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
+      : 'border-control-border bg-card text-foreground hover:bg-accent',
   );
 }

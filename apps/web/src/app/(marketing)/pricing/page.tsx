@@ -50,9 +50,17 @@ function CellView({ value }: { value: Cell }) {
   return <span className="text-[13px] text-text-secondary">{value}</span>;
 }
 
-export default function PricingPage() {
+export default async function PricingPage({ searchParams }: { searchParams: Promise<{ start?: string }> }) {
+  const { start } = await searchParams;
   return (
     <>
+      {start === '1' && (
+        <div role="status" className="border-b border-warning/20 bg-warning-light">
+          <Container className="py-3 text-sm text-warning">
+            Choose a plan to keep using Tempo. Your books and history are safe.
+          </Container>
+        </div>
+      )}
       <PageIntro
         eyebrow="Prices in Canadian dollars"
         title="Simple pricing that grows with you."
