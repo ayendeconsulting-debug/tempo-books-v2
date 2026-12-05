@@ -60,9 +60,9 @@ const RANGES = [
 ];
 
 const PLAN_COLORS: Record<string, string> = {
-  starter:    '#6b7280',
-  pro:        '#3b82f6',
-  accountant: '#10b981',
+  starter:    'hsl(var(--muted-foreground))',
+  pro:        'var(--tb-info)',
+  accountant: 'hsl(var(--primary))',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -150,8 +150,8 @@ function BarChart({ data, height = 130 }: { data: { date: string; count: number 
       >
         <defs>
           <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#059669" stopOpacity={0.9} />
-            <stop offset="100%" stopColor="#10b981" stopOpacity={0.5} />
+            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.9} />
+            <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
           </linearGradient>
         </defs>
         {data.map((d, i) => {
@@ -197,7 +197,7 @@ function PlanBreakdown({ data }: { data: { plan: string; mrr: number; count: num
             <div className="h-2.5 rounded-full bg-muted overflow-hidden">
               <div
                 className="h-full rounded-full transition-all"
-                style={{ width: `${pct}%`, backgroundColor: PLAN_COLORS[d.plan] ?? '#6b7280' }}
+                style={{ width: `${pct}%`, backgroundColor: PLAN_COLORS[d.plan] ?? 'hsl(var(--muted-foreground))' }}
               />
             </div>
           </div>

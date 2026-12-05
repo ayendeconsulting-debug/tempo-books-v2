@@ -364,7 +364,7 @@ export function CcaManager({ initialAssets, initialSchedule }: CcaManagerProps) 
 
       {/* Summary */}
       {schedule && assets.length > 0 && (
-        <div className="rounded-xl border border-primary/30 bg-primary-light dark:bg-primary/10 p-5">
+        <div className="rounded-xl border border-primary/30 bg-primary-light p-5">
           <h3 className="text-sm font-semibold text-primary mb-3">CCA Summary – {currentYear}</h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {Object.entries(schedule.by_class).map(([cls, info]) => {

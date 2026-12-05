@@ -22,15 +22,15 @@ export function BalanceSheetChart({
   const isDark = theme === 'dark';
 
   const data = [
-    { name: 'Assets',      value: Math.abs(totalAssets),      color: '#0F6E56' },
-    { name: 'Liabilities', value: Math.abs(totalLiabilities), color: '#EF4444' },
-    { name: 'Equity',      value: Math.abs(totalEquity),      color: '#3B82F6' },
+    { name: 'Assets',      value: Math.abs(totalAssets),      color: 'hsl(var(--primary))' },
+    { name: 'Liabilities', value: Math.abs(totalLiabilities), color: 'var(--tb-danger)' },
+    { name: 'Equity',      value: Math.abs(totalEquity),      color: 'var(--tb-info)' },
   ];
 
-  const axisColor  = isDark ? '#9CA3AF' : '#6B7280';
-  const gridColor  = isDark ? '#374151' : '#E5E7EB';
-  const bgColor    = isDark ? '#1F2937' : '#ffffff';
-  const labelColor = isDark ? '#F9FAFB' : '#111827';
+  const axisColor  = 'hsl(var(--muted-foreground))';
+  const gridColor  = 'hsl(var(--border))';
+  const bgColor    = 'hsl(var(--card))';
+  const labelColor = 'hsl(var(--foreground))';
 
   return (
     <div className="h-[200px] w-full">

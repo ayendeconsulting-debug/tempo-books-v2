@@ -22,15 +22,15 @@ export function IncomeStatementChart({
   const isDark = theme === 'dark';
 
   const data = [
-    { name: 'Revenue',    value: Math.abs(totalRevenue),  color: '#0F6E56' },
-    { name: 'Expenses',   value: Math.abs(totalExpenses), color: '#EF4444' },
-    { name: 'Net Income', value: Math.abs(netIncome),     color: netIncome >= 0 ? '#0F6E56' : '#EF4444' },
+    { name: 'Revenue',    value: Math.abs(totalRevenue),  color: 'hsl(var(--primary))' },
+    { name: 'Expenses',   value: Math.abs(totalExpenses), color: 'var(--tb-danger)' },
+    { name: 'Net Income', value: Math.abs(netIncome),     color: netIncome >= 0 ? 'hsl(var(--primary))' : 'var(--tb-danger)' },
   ];
 
-  const axisColor  = isDark ? '#9CA3AF' : '#6B7280';
-  const gridColor  = isDark ? '#374151' : '#E5E7EB';
-  const bgColor    = isDark ? '#1F2937' : '#ffffff';
-  const labelColor = isDark ? '#F9FAFB' : '#111827';
+  const axisColor  = 'hsl(var(--muted-foreground))';
+  const gridColor  = 'hsl(var(--border))';
+  const bgColor    = 'hsl(var(--card))';
+  const labelColor = 'hsl(var(--foreground))';
 
   return (
     <div className="h-[200px] w-full">

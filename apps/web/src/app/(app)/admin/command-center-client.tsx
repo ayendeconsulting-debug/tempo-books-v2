@@ -556,7 +556,7 @@ function CampaignWizard({ open, onClose, templates, onCreated, onEditTemplate }:
                     <button key={seg.key} onClick={() => setSelectedSegment(seg.key)}
                       className={cn('w-full text-left rounded-xl border px-4 py-3 transition-colors',
                         selectedSegment === seg.key
-                          ? 'border-primary bg-primary-light dark:bg-primary/10'
+                          ? 'border-primary bg-primary-light'
                           : 'border-border hover:border-primary/50 hover:bg-muted/30')}>
                       <div className="flex items-center justify-between">
                         <div>
@@ -589,7 +589,7 @@ function CampaignWizard({ open, onClose, templates, onCreated, onEditTemplate }:
                     <button key={t.id} onClick={() => setSelectedTemplate(t.id)}
                       className={cn('w-full text-left rounded-xl border px-4 py-3 transition-colors',
                         selectedTemplate === t.id
-                          ? 'border-primary bg-primary-light dark:bg-primary/10'
+                          ? 'border-primary bg-primary-light'
                           : 'border-border hover:border-primary/50 hover:bg-muted/30')}>
                       <p className="text-sm font-mono font-semibold text-foreground">{t.name}</p>
                       <p className="text-xs text-muted-foreground mt-0.5 truncate">{t.subject}</p>
@@ -659,7 +659,7 @@ function CampaignWizard({ open, onClose, templates, onCreated, onEditTemplate }:
                       <label key={lead.id}
                         className={cn('flex items-start gap-3 rounded-xl border px-4 py-3 cursor-pointer transition-colors',
                           isSelected
-                            ? 'border-primary bg-primary-light dark:bg-primary/10'
+                            ? 'border-primary bg-primary-light'
                             : 'border-border hover:border-primary/30')}>
                         <input type="checkbox" checked={isSelected}
                           onChange={(e) => {
@@ -802,7 +802,7 @@ function CampaignWizard({ open, onClose, templates, onCreated, onEditTemplate }:
                     <button key={mode} onClick={() => setScheduleMode(mode)}
                       className={cn('flex-1 py-2 rounded-lg border text-sm font-medium transition-colors',
                         scheduleMode === mode
-                          ? 'border-primary bg-primary-light dark:bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary-light text-primary'
                           : 'border-border text-muted-foreground hover:border-primary/50')}>
                       {mode === 'now' ? 'Send Now' : 'Schedule'}
                     </button>
@@ -1312,7 +1312,7 @@ export function CommandCenterClient() {
               </div>
             ) : templates.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Mail className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No templates yet</p>
@@ -1404,7 +1404,7 @@ export function CommandCenterClient() {
               </div>
             ) : campaigns.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Megaphone className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No campaigns yet</p>
@@ -1552,7 +1552,7 @@ export function CommandCenterClient() {
               </div>
             ) : leads.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Users className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No leads yet</p>
@@ -1833,7 +1833,7 @@ export function CommandCenterClient() {
               </div>
             ) : automations.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Zap className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No automation rules yet</p>

@@ -52,10 +52,10 @@ export default function SignUpPage() {
           className={[
             'flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all select-none',
             agreed
-              ? 'border-[#0F6E56] bg-[#EDF7F2] dark:bg-primary/10'
+              ? 'border-primary bg-primary-light'
               : touched
               ? 'border-destructive bg-destructive/5'
-              : 'border-border bg-card hover:border-[#0F6E56]/50',
+              : 'border-border bg-card hover:border-primary/50',
           ].join(' ')}
         >
           {/* Checkbox */}
@@ -70,7 +70,7 @@ export default function SignUpPage() {
               className={[
                 'w-5 h-5 rounded flex items-center justify-center border-2 transition-all',
                 agreed
-                  ? 'bg-[#0F6E56] border-[#0F6E56]'
+                  ? 'bg-primary border-primary'
                   : 'bg-background border-border',
               ].join(' ')}
             >
@@ -95,25 +95,25 @@ export default function SignUpPage() {
             I agree to the{' '}
             <a href="/terms" target="_blank" rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="text-[#0F6E56] underline underline-offset-2 hover:text-[#085041]">
+              className="text-primary underline underline-offset-2 hover:text-primary-hover">
               Terms of Service
             </a>
             ,{' '}
             <a href="/terms-of-use" target="_blank" rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="text-[#0F6E56] underline underline-offset-2 hover:text-[#085041]">
+              className="text-primary underline underline-offset-2 hover:text-primary-hover">
               Terms of Use
             </a>
             ,{' '}
             <a href="/privacy" target="_blank" rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="text-[#0F6E56] underline underline-offset-2 hover:text-[#085041]">
+              className="text-primary underline underline-offset-2 hover:text-primary-hover">
               Privacy Policy
             </a>
             , and{' '}
             <a href="/cookies" target="_blank" rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
-              className="text-[#0F6E56] underline underline-offset-2 hover:text-[#085041]">
+              className="text-primary underline underline-offset-2 hover:text-primary-hover">
               Cookie Policy
             </a>
             .

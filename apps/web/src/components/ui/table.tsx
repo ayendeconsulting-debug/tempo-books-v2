@@ -5,7 +5,7 @@ const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  <div className="relative w-full overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
     <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
   </div>
 ));
@@ -50,7 +50,7 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      'border-b border-border transition-colors duration-100 hover:bg-card-hover data-[state=selected]:bg-accent-teal-muted',
+      'border-b border-border transition-colors duration-100 hover:bg-card-hover data-[state=selected]:bg-primary-light',
       className,
     )}
     {...props}
@@ -65,7 +65,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-4 text-left align-middle text-xs font-medium text-table-header-text uppercase tracking-wider',
+      'h-10 px-3 text-left align-middle text-xs font-semibold text-table-header-text whitespace-nowrap sm:px-4',
       '[&:has([role=checkbox])]:pr-0',
       className,
     )}
@@ -81,7 +81,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-4 py-3 align-middle text-sm text-foreground',
+      'px-3 py-3 align-middle text-sm text-foreground sm:px-4',
       '[&:has([role=checkbox])]:pr-0',
       className,
     )}

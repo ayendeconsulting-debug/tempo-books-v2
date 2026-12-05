@@ -124,7 +124,7 @@ export function PersonalRulesManager({ initialRules, categories }: PersonalRules
                       <TableCell className="text-sm">
                         {cat ? (
                           <span className="flex items-center gap-2">
-                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? '#0F6E56' }} />
+                            <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? 'hsl(var(--primary))' }} />
                             {cat.name}
                             <span className="text-xs text-muted-foreground">({cat.category_type})</span>
                           </span>

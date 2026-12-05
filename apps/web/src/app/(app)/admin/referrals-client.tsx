@@ -365,7 +365,7 @@ export function ReferralsClient() {
               </div>
             ) : partners.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Link2 className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No referral partners yet</p>
@@ -494,7 +494,7 @@ export function ReferralsClient() {
               </div>
             ) : events.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <Activity className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No referral events yet</p>
@@ -572,7 +572,7 @@ export function ReferralsClient() {
               </div>
             ) : commissions.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-                <div className="w-12 h-12 rounded-xl bg-primary-light dark:bg-primary/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-primary-light flex items-center justify-center">
                   <DollarSign className="w-6 h-6 text-primary" />
                 </div>
                 <p className="text-sm font-medium text-foreground">No commissions yet</p>

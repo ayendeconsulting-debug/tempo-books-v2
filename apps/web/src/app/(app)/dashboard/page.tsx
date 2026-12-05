@@ -89,10 +89,10 @@ export default async function DashboardPage() {
 
       {/* KPI cards with left accent strips */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-5">
-        <MetricCard label="Total Revenue" value={formatCurrency(revenue)} icon={TrendingUp} sub={`YTD ${new Date().getFullYear()}`} sparklineData={revenueSparkline} sparklineColor="#1D9E75" accentColor="teal" />
-        <MetricCard label="Total Expenses" value={formatCurrency(expenses)} icon={TrendingDown} sub={`YTD ${new Date().getFullYear()}`} sparklineData={expensesSparkline} sparklineColor="#D85A30" accentColor="coral" />
-        <MetricCard label="Net Income" value={formatCurrency(netIncome)} icon={DollarSign} sub={netIncome >= 0 ? 'Profitable' : 'Loss'} sparklineData={netSparkline} sparklineColor="#534AB7" accentColor="purple" />
-        <MetricCard label="Pending Review" value={pendingCount.toString()} icon={Clock} sub={pendingCount > 0 ? 'Needs classification' : 'All clear'} sparklineData={pendingSparkline} sparklineColor="#BA7517" accentColor="amber" />
+        <MetricCard label="Total Revenue" value={formatCurrency(revenue)} icon={TrendingUp} sub={`YTD ${new Date().getFullYear()}`} sparklineData={revenueSparkline} sparklineColor="var(--tb-success)" accentColor="teal" />
+        <MetricCard label="Total Expenses" value={formatCurrency(expenses)} icon={TrendingDown} sub={`YTD ${new Date().getFullYear()}`} sparklineData={expensesSparkline} sparklineColor="var(--tb-danger)" accentColor="coral" />
+        <MetricCard label="Net Income" value={formatCurrency(netIncome)} icon={DollarSign} sub={netIncome >= 0 ? 'Profitable' : 'Loss'} sparklineData={netSparkline} sparklineColor="hsl(var(--primary))" accentColor="purple" />
+        <MetricCard label="Pending Review" value={pendingCount.toString()} icon={Clock} sub={pendingCount > 0 ? 'Needs classification' : 'All clear'} sparklineData={pendingSparkline} sparklineColor="var(--tb-warning)" accentColor="amber" />
       </div>
 
       <DashboardCharts revenueData={sparklines?.revenue ?? []} expensesData={sparklines?.expenses ?? []} netData={sparklines?.net ?? []} />

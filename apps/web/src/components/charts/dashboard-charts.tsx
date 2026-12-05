@@ -32,13 +32,13 @@ export function DashboardCharts({ revenueData, expensesData, netData }: Dashboar
   const isDark = theme === 'dark';
 
   // Dark Executive palette
-  const axisColor  = '#888780';
-  const gridColor  = isDark ? '#2E2E2B' : '#E8E6E1';
-  const bgColor    = isDark ? '#1E1E1C' : '#FFFFFF';
-  const labelColor = isDark ? '#F1EFE8' : '#2C2C2A';
-  const revColor   = isDark ? '#5DCAA5' : '#1D9E75';
-  const expColor   = isDark ? '#F0997B' : '#D85A30';
-  const netColor   = isDark ? '#AFA9EC' : '#534AB7';
+  const axisColor  = 'hsl(var(--muted-foreground))';
+  const gridColor  = 'hsl(var(--border))';
+  const bgColor    = 'hsl(var(--card))';
+  const labelColor = 'hsl(var(--foreground))';
+  const revColor   = 'hsl(var(--primary))';
+  const expColor   = 'var(--tb-danger)';
+  const netColor   = 'var(--de-accent-purple)';
 
   const barData = revenueData.map((r, i) => ({
     date:     formatShortDate(r.date),

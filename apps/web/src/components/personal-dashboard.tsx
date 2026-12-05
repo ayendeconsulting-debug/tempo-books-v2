@@ -260,7 +260,7 @@ function EmmaBudgetBar({ category }: { category: BudgetCategoryWithSpending }) {
     <div>
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: category.color ?? '#1D9E75' }} />
+          <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: category.color ?? 'hsl(var(--primary))' }} />
           <span className="text-sm font-medium text-foreground truncate">{category.name}</span>
           {isOver && <span className="text-[10px] font-bold text-accent-red uppercase flex-shrink-0">Over</span>}
           {isWarn && <span className="text-[10px] font-bold text-accent-amber uppercase flex-shrink-0">Almost</span>}

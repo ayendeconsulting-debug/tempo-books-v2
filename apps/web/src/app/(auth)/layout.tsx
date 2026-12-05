@@ -9,7 +9,7 @@ export default function AuthLayout({
 
         {/* ── Logo ──────────────────────────────────────────────────────── */}
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-[#0F6E56] flex items-center justify-center shadow-sm">
+          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center shadow-sm">
             {/* Rising bars — Tempo logo mark */}
             <svg viewBox="0 0 16 16" className="w-7 h-7">
               <rect x="1"   y="10" width="3" height="5"  rx="0.5" fill="white" opacity="0.5"/>

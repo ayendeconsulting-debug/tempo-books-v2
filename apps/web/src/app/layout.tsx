@@ -31,7 +31,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0F6E56',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#F6F7F9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B1220' },
+  ],
   width: 'device-width',
   initialScale: 1,
   minimumScale: 1,
@@ -74,9 +77,15 @@ export default function RootLayout({
                 position="top-right"
                 toastOptions={{
                   style: { fontFamily: 'inherit' },
-                  classNames: { success: 'border-[#0F6E56]' },
+                  classNames: {
+                    toast: 'rounded-lg border border-border bg-card text-foreground shadow-raised',
+                    description: 'text-muted-foreground',
+                    success: '[&_[data-icon]]:text-success',
+                    error: '[&_[data-icon]]:text-danger',
+                    warning: '[&_[data-icon]]:text-warning',
+                    info: '[&_[data-icon]]:text-info',
+                  },
                 }}
-                richColors
                 closeButton
               />
             </ThemeProvider>

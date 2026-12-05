@@ -65,7 +65,7 @@ export function PartnerDashboardClient({ data }: { data: DashboardData }) {
         <div className="max-w-4xl mx-auto px-4 py-6 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="w-8 h-8 rounded-lg bg-[#0F6E56] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <span className="text-white text-xs font-bold">TB</span>
               </div>
               <span className="text-sm font-semibold text-foreground">Tempo Books</span>

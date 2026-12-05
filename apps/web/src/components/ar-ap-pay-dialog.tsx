@@ -103,7 +103,7 @@ export function ArApPayDialog({ record, accounts, open, onClose, onSuccess }: Ar
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Cheque #1042" />
           </div>
 
-          <div className="rounded-lg bg-primary-light dark:bg-primary/10 border border-primary/30 px-3 py-2 text-xs text-primary">
+          <div className="rounded-lg bg-primary-light border border-primary/30 px-3 py-2 text-xs text-primary">
             {isReceivable
               ? 'Journal entry: Debit bank account → Credit revenue account'
               : 'Journal entry: Debit expense account → Credit bank account'}

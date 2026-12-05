@@ -38,7 +38,7 @@ function getDatesForFrequency(freq: 'monthly' | 'quarterly' | 'annual'): { start
 function StatusBadge({ status }: { status: HstPeriod['status'] }) {
   const cfg: Record<string, string> = {
     open:   'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800',
-    filed:  'bg-primary-light text-primary border-primary/30 dark:bg-primary/10 dark:text-emerald-400 dark:border-primary/30',
+    filed:  'bg-primary-light text-primary border-primary/30 dark:text-emerald-400 dark:border-primary/30',
     locked: 'bg-muted text-muted-foreground border-border',
   };
   return (
@@ -285,9 +285,9 @@ export function HstReportClient({ initialPeriods, initialError }: Props) {
       {report && (
         <div className="flex flex-col gap-5">
           {report.unposted_transaction_count > 0 && (
-            <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-[#494C4F] border border-amber-200 dark:border-[#FBFB47]/40 px-4 py-3">
-              <AlertCircle className="w-4 h-4 text-amber-600 dark:text-[#FBFB47] mt-0.5 flex-shrink-0" />
-              <p className="text-xs text-amber-700 dark:text-[#FBFB47]">
+            <div className="flex items-start gap-2 rounded-lg bg-warning-light border border-warning/20 px-4 py-3">
+              <AlertCircle className="w-4 h-4 text-warning mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-warning">
                 {report.unposted_transaction_count} unposted transaction{report.unposted_transaction_count > 1 ? 's' : ''} exist within this period.
                 This report may be incomplete — post all transactions before filing.
               </p>
@@ -321,7 +321,7 @@ export function HstReportClient({ initialPeriods, initialError }: Props) {
                   <p className="text-xs text-muted-foreground mb-1">Total Input Tax Paid</p>
                   <p className="text-sm font-semibold text-foreground">${report.total_input_tax.toFixed(2)}</p>
                 </div>
-                <div className="bg-primary-light dark:bg-primary/10 rounded-lg px-4 py-3">
+                <div className="bg-primary-light rounded-lg px-4 py-3">
                   <p className="text-xs text-primary mb-1">ITC Eligible (Recoverable)</p>
                   <p className="text-sm font-semibold text-primary">${report.line_106_itc_claimed.toFixed(2)}</p>
                 </div>

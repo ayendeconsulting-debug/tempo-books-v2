@@ -690,7 +690,7 @@ export function TransactionInbox({
                           {isPersonal && assignedCat ? (
                             <span className="inline-flex items-center gap-1 mt-0.5">
                               <span className="w-2 h-2 rounded-full flex-shrink-0"
-                                style={{ backgroundColor: assignedCat.color ?? '#0F6E56' }} />
+                                style={{ backgroundColor: assignedCat.color ?? 'hsl(var(--primary))' }} />
                               <span className="text-xs font-medium text-muted-foreground">{assignedCat.name}</span>
                             </span>
                           ) : tx.plaid_category ? (
@@ -805,7 +805,7 @@ export function TransactionInbox({
                     </div>
                     {isPersonal && assignedCat && (
                       <span className="inline-flex items-center gap-1 mb-1">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: assignedCat.color ?? '#0F6E56' }} />
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: assignedCat.color ?? 'hsl(var(--primary))' }} />
                         <span className="text-xs font-medium text-muted-foreground">{assignedCat.name}</span>
                       </span>
                     )}
