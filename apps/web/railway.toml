@@ -1,6 +1,8 @@
+# Railway service "web" — build context is the repo root.
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "apps/web/Dockerfile"
+watchPatterns = ["apps/web/**", "packages/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json"]
 
 [deploy]
 healthcheckPath = "/"
