@@ -36,14 +36,14 @@ export class BillingAlertService {
       where: { business_id: businessId },
     });
 
-    // No subscription record yet â€” nothing to alert on.
+    // No subscription record yet — nothing to alert on.
     if (!subscription) return alerts;
 
     const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
     const portalUrl   = `${frontendUrl}/settings`;
     const pricingUrl  = `${frontendUrl}/pricing`;
 
-    // â”€â”€ Trial ending alerts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Trial ending alerts ─────────────────────────────────────────────────
     if (subscription.status === 'trialing' && subscription.trial_ends_at) {
       const msRemaining   = subscription.trial_ends_at.getTime() - Date.now();
       const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
@@ -83,7 +83,7 @@ export class BillingAlertService {
       }
     }
 
-    // â”€â”€ Payment failed â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Payment failed ──────────────────────────────────────────────────────
     if (subscription.status === 'past_due') {
       alerts.push({
         type:     'payment_failed',
@@ -94,7 +94,7 @@ export class BillingAlertService {
       });
     }
 
-    // â”€â”€ Subscription cancelled â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Subscription cancelled ──────────────────────────────────────────────
     if (subscription.status === 'cancelled') {
       alerts.push({
         type:     'subscription_cancelled',
@@ -105,7 +105,7 @@ export class BillingAlertService {
       });
     }
 
-    // â”€â”€ AI usage alerts (Starter and Pro only) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── AI usage alerts (Starter and Pro only) ──────────────────────────────
     if (subscription.plan === 'starter' || subscription.plan === 'pro') {
       const cap        = PLAN_AI_CAPS[subscription.plan];
       const now        = new Date();

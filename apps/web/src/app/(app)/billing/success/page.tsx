@@ -40,7 +40,7 @@ export default async function BillingSuccessPage({
   const fromOnboarding = cookieStore.get('onboarding_checkout');
   const onboardingPlan = cookieStore.get('onboarding_plan')?.value;
 
-  // Onboarding completers short-circuit to next-step destination â€” never see this card.
+  // Onboarding completers short-circuit to next-step destination — never see this card.
   if (fromOnboarding) {
     try {
       const { getToken } = await auth();
@@ -60,7 +60,7 @@ export default async function BillingSuccessPage({
     redirect('/banks');
   }
 
-  // Branch detection. session_id wins if both ?trial=true and ?session_id= are present (SRD Â§4.6).
+  // Branch detection. session_id wins if both ?trial=true and ?session_id= are present (SRD §4.6).
   const isTrialBranch = params.trial === 'true' && !params.session_id;
 
   let subscription: SubscriptionStatus | null = null;
@@ -68,7 +68,7 @@ export default async function BillingSuccessPage({
     try {
       subscription = await apiGet<SubscriptionStatus>('/billing/subscription');
     } catch {
-      // Graceful degrade â€” fall through to generic confirmation card.
+      // Graceful degrade — fall through to generic confirmation card.
     }
   }
 
@@ -103,7 +103,7 @@ export default async function BillingSuccessPage({
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-primary mb-1">Trial ends {trialEndDate}</p>
                   <p className="text-xs text-muted-foreground">
-                    Your trial expires after 14 days. Upgrade anytime to keep full access â€” your data stays read-only for 90 days after expiry.
+                    Your trial expires after 14 days. Upgrade anytime to keep full access — your data stays read-only for 90 days after expiry.
                   </p>
                 </div>
               </div>
@@ -114,7 +114,7 @@ export default async function BillingSuccessPage({
         {/* Branch 2: Accountant Monthly with 30-day MBG */}
         {isAccountantMonthly && (
           <>
-            <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Tempo Books â€” Accountant</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Tempo Books — Accountant</h1>
             <p className="text-muted-foreground mb-8 leading-relaxed">
               Your subscription is active. Charged today, billed monthly going forward.
             </p>
@@ -126,7 +126,7 @@ export default async function BillingSuccessPage({
                     30-day money-back guarantee{mbgEndDate ? ` through ${mbgEndDate}` : ''}
                   </p>
                   <p className="text-xs text-green-700/80 dark:text-green-400/80">
-                    Full refund available until that date â€” no questions asked. After that, your monthly subscription continues normally.
+                    Full refund available until that date — no questions asked. After that, your monthly subscription continues normally.
                   </p>
                 </div>
               </div>
@@ -137,7 +137,7 @@ export default async function BillingSuccessPage({
         {/* Branch 3: Accountant Annual non-refundable */}
         {isAccountantAnnual && (
           <>
-            <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Tempo Books â€” Accountant Annual</h1>
+            <h1 className="text-3xl font-bold text-foreground mb-3">Welcome to Tempo Books — Accountant Annual</h1>
             <p className="text-muted-foreground mb-8 leading-relaxed">
               Your annual subscription is active. Charged today, renewing in 12 months.
             </p>
@@ -156,7 +156,7 @@ export default async function BillingSuccessPage({
           </>
         )}
 
-        {/* Fallback: neither parameter set, OR session_id branch but subscription fetch failed (SRD Â§4.6) */}
+        {/* Fallback: neither parameter set, OR session_id branch but subscription fetch failed (SRD §4.6) */}
         {!isTrialBranch && !isAccountantMonthly && !isAccountantAnnual && (
           <>
             <h1 className="text-3xl font-bold text-foreground mb-3">You&apos;re all set!</h1>

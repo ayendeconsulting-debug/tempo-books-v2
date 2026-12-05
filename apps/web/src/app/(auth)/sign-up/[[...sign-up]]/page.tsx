@@ -46,7 +46,7 @@ export default function SignUpPage() {
   return (
     <div className="flex flex-col items-center gap-4 w-full">
 
-      {/* â”€â”€ Agreement checkbox â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Agreement checkbox ────────────────────────────────────────── */}
       <div className="w-full max-w-[400px]">
         <label
           className={[
@@ -127,7 +127,7 @@ export default function SignUpPage() {
         )}
       </div>
 
-      {/* â”€â”€ Clerk SignUp â€” explicit redirect to dashboard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Clerk SignUp — explicit redirect to dashboard ─────────────── */}
       {agreed ? (
         <SignUp
           forceRedirectUrl="/dashboard"

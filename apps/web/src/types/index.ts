@@ -1,4 +1,4 @@
-/* â”€â”€ Business & Auth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Business & Auth ──────────────────────────────────────────────────────────────────────────── */
 
 export type BusinessMode = 'business' | 'freelancer' | 'personal';
 
@@ -27,7 +27,7 @@ export interface Business {
   created_at: string;
 }
 
-/* â”€â”€ Accounts â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Accounts ─────────────────────────────────────────────────────────────────────────────────── */
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 
@@ -55,7 +55,7 @@ export interface Account {
   created_at: string;
 }
 
-/* â”€â”€ Transactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Transactions ─────────────────────────────────────────────────────────────────────────────── */
 
 export type TransactionSource = 'plaid' | 'csv' | 'pdf' | 'manual';
 export type TransactionStatus = 'pending' | 'classified' | 'posted' | 'ignored';
@@ -75,8 +75,8 @@ export interface RawTransaction {
   source_account_name?: string;
   plaid_account_id?: string;
   plaid_category?: string;
-  anomaly_flags?: string[] | null; // Phase 15 â€“ persisted from AI explain job
-  personal_category_id?: string | null; // Phase 17 â€“ manual budget category assignment
+  anomaly_flags?: string[] | null; // Phase 15 – persisted from AI explain job
+  personal_category_id?: string | null; // Phase 17 – manual budget category assignment
   document_count?: number; // Phase 29 - paperclip indicator on inbox rows
   classified_id?: string | null;
   classified_account_id?: string | null;
@@ -92,7 +92,7 @@ export interface RawTransaction {
   created_at: string;
 }
 
-/* â”€â”€ Split Lines (Phase 14) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Split Lines (Phase 14) ───────────────────────────────────────────────────────────────────── */
 
 export interface TransactionSplitLine {
   id: string;
@@ -103,7 +103,7 @@ export interface TransactionSplitLine {
   account?: Account;
 }
 
-/* â”€â”€ Journal Entries â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Journal Entries ──────────────────────────────────────────────────────────────────────────── */
 
 export type JournalEntryStatus = 'draft' | 'posted' | 'locked';
 
@@ -128,7 +128,7 @@ export interface JournalEntry {
   created_at: string;
 }
 
-/* â”€â”€ Tax Codes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Tax Codes ────────────────────────────────────────────────────────────────────────────────── */
 
 export type TaxType = 'input' | 'output';
 
@@ -143,7 +143,7 @@ export interface TaxCode {
   is_active: boolean;
 }
 
-/* â”€â”€ Plaid / Bank Connections â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Plaid / Bank Connections ─────────────────────────────────────────────────────────────────── */
 
 export type PlaidItemStatus = 'active' | 'error' | 'disconnected';
 
@@ -171,7 +171,7 @@ export interface PlaidAccount {
   currency_code: string;
 }
 
-/* â”€â”€ Reports â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Reports ──────────────────────────────────────────────────────────────────────────────────── */
 
 export interface ReportLine {
   account_id: string;
@@ -221,7 +221,7 @@ export interface TrialBalance {
   is_balanced: boolean;
 }
 
-/* â”€â”€ Classification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Classification ───────────────────────────────────────────────────────────────────────────── */
 
 export interface ClassificationRule {
   id: string;
@@ -236,7 +236,7 @@ export interface ClassificationRule {
   tax_code_id?: string;
 }
 
-/* â”€â”€ AI â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── AI ───────────────────────────────────────────────────────────────────────────────────────── */
 
 export interface AiClassificationSuggestion {
   raw_transaction_id: string;
@@ -253,7 +253,7 @@ export interface ChatMessage {
   content: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Invoices â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Invoices ───────────────────────────────────────────────────────────────────────── */
 
 export type InvoiceStatus =
   | 'draft' | 'sent' | 'viewed' | 'partially_paid' | 'paid' | 'overdue' | 'void';
@@ -294,7 +294,7 @@ export interface Invoice {
   auto_send?: boolean;
 }
 
-/* â”€â”€ Phase 5 â€“ AR/AP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – AR/AP ──────────────────────────────────────────────────────────────────────────── */
 
 export type ArApType = 'receivable' | 'payable';
 export type ArApStatus = 'outstanding' | 'partially_paid' | 'paid' | 'overdue' | 'void';
@@ -314,7 +314,7 @@ export interface ArApRecord {
   created_at: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Recurring Transactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Recurring Transactions ────────────────────────────────────────────────────────── */
 
 export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'annually';
 export type RecurringStatus = 'active' | 'paused' | 'completed' | 'cancelled';
@@ -337,7 +337,7 @@ export interface RecurringTransaction {
   created_at: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Budget Categories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Budget Categories ─────────────────────────────────────────────────────────────── */
 
 export interface BudgetCategory {
   id: string;
@@ -359,7 +359,7 @@ export interface BudgetCategoryWithSpending extends BudgetCategory {
   percentage_spent: number | null;
 }
 
-/* â”€â”€ Phase 5 â€“ Savings Goals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Savings Goals ──────────────────────────────────────────────────────────────────── */
 
 export type SavingsGoalStatus = 'active' | 'paused' | 'completed';
 
@@ -381,7 +381,7 @@ export interface SavingsGoalWithProgress extends SavingsGoal {
   required_monthly_contribution: number | null;
 }
 
-/* â”€â”€ Phase 5 â€“ Mileage Logs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Mileage Logs ───────────────────────────────────────────────────────────────────── */
 
 export interface MileageLog {
   id: string;
@@ -405,7 +405,7 @@ export interface MileageLogResult {
   unit: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Payment Reminders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Payment Reminders ─────────────────────────────────────────────────────────────── */
 
 export type PaymentReminderStatus = 'pending' | 'paid' | 'dismissed' | 'snoozed';
 
@@ -421,7 +421,7 @@ export interface PaymentReminder {
   created_at: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Tax Estimate â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Tax Estimate ───────────────────────────────────────────────────────────────────── */
 
 export interface QuarterEstimate {
   quarter: number;
@@ -443,7 +443,7 @@ export interface TaxEstimateResult {
   disclaimer: string;
 }
 
-/* â”€â”€ Phase 5 â€“ Net Worth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Net Worth ──────────────────────────────────────────────────────────────────────── */
 
 export interface PlaidAccountBalance {
   name: string;
@@ -470,7 +470,7 @@ export interface NetWorthResult {
   coa_liabilities: CoaAccountBalance[];
 }
 
-/* â”€â”€ Phase 5 â€“ Recurring Detection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Recurring Detection ───────────────────────────────────────────────────────────── */
 
 export interface RecurringDetectionCandidate {
   key: string;
@@ -487,7 +487,7 @@ export interface ConfirmedRecurring extends RecurringDetectionCandidate {
   is_due_soon: boolean;
 }
 
-/* â”€â”€ API Responses â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── API Responses ────────────────────────────────────────────────────────────────────────────── */
 
 export interface ApiError {
   message: string;
@@ -495,7 +495,7 @@ export interface ApiError {
   statusCode: number;
 }
 
-/* â”€â”€ Phase 5 â€“ Upcoming Reminders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Phase 5 – Upcoming Reminders ────────────────────────────────────────────────────────────── */
 
 export interface UpcomingReminder {
   key: string;
@@ -517,7 +517,7 @@ export interface UpcomingRemindersResult {
   balance_shortfall: number;
 }
 
-/* -- Phase 17 ï¿½ Personal Cashflow -------------------------------------------------------------- */
+/* -- Phase 17 — Personal Cashflow -------------------------------------------------------------- */
 
 export interface PersonalCashflow {
   money_in: number;
