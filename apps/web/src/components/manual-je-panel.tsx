@@ -380,7 +380,7 @@ export function ManualJEPanel({ accounts, open, onClose, editEntry, onSaved }: M
 
             {/* Balance indicator */}
             <div className="rounded-xl border border-border p-4 mt-3"
-              style={{ backgroundColor: isBalanced ? 'var(--accent-teal-muted, #E8F4EE)' : 'rgba(239,68,68,0.06)' }}>
+              style={{ backgroundColor: isBalanced ? 'var(--tb-success-tint)' : 'var(--tb-danger-tint)' }}>
               <div className="grid grid-cols-3 gap-4 text-center">
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Total Debits</p>

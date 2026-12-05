@@ -111,7 +111,7 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
   return (
     <div style={{
       minHeight: '100vh',
-      background: '#f4f4f5',
+      background: 'hsl(var(--background))',
       fontFamily: 'Arial, sans-serif',
       display: 'flex',
       alignItems: 'flex-start',
@@ -121,21 +121,21 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
       <div style={{
         width: '100%',
         maxWidth: '520px',
-        background: '#ffffff',
+        background: 'hsl(var(--card))',
         borderRadius: '10px',
-        border: '1px solid #e5e7eb',
+        border: '1px solid hsl(var(--border))',
         overflow: 'hidden',
       }}>
 
         {/* Header */}
-        <div style={{ background: '#0F6E56', padding: '24px 32px' }}>
+        <div style={{ background: 'hsl(var(--primary))', padding: '24px 32px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
               <rect x="2" y="3" width="4" height="18" rx="1" fill="white" opacity="0.6"/>
               <rect x="10" y="8" width="4" height="13" rx="1" fill="white" opacity="0.8"/>
               <rect x="18" y="1" width="4" height="20" rx="1" fill="white"/>
             </svg>
-            <span style={{ color: '#ffffff', fontWeight: 'bold', fontSize: '17px' }}>
+            <span style={{ color: 'hsl(var(--primary-foreground))', fontWeight: 'bold', fontSize: '17px' }}>
               Tempo Books
             </span>
           </div>
@@ -147,11 +147,11 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
           {/* Error state */}
           {error && !prefs && (
             <div style={{
-              background: '#FEF2F2',
-              border: '1px solid #FECACA',
+              background: 'var(--tb-danger-tint)',
+              border: '1px solid var(--tb-danger-tint)',
               borderRadius: '6px',
               padding: '16px',
-              color: '#991B1B',
+              color: 'var(--tb-danger)',
               fontSize: '14px',
             }}>
               {error}
@@ -161,20 +161,20 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
           {/* Preferences form */}
           {prefs && (
             <>
-              <h1 style={{ margin: '0 0 6px', fontSize: '20px', fontWeight: 'bold', color: '#111827' }}>
+              <h1 style={{ margin: '0 0 6px', fontSize: '20px', fontWeight: 'bold', color: 'hsl(var(--foreground))' }}>
                 Email preferences
               </h1>
-              <p style={{ margin: '0 0 24px', fontSize: '14px', color: '#6b7280' }}>
+              <p style={{ margin: '0 0 24px', fontSize: '14px', color: 'hsl(var(--muted-foreground))' }}>
                 {prefs.email}
               </p>
 
               {saved && (
                 <div style={{
-                  background: '#EDF7F2',
-                  border: '1px solid #c6e8d8',
+                  background: 'var(--tb-success-tint)',
+                  border: '1px solid var(--tb-success-tint)',
                   borderRadius: '6px',
                   padding: '12px 16px',
-                  color: '#065F46',
+                  color: 'var(--tb-success)',
                   fontSize: '14px',
                   marginBottom: '20px',
                 }}>
@@ -184,11 +184,11 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
 
               {error && (
                 <div style={{
-                  background: '#FEF2F2',
-                  border: '1px solid #FECACA',
+                  background: 'var(--tb-danger-tint)',
+                  border: '1px solid var(--tb-danger-tint)',
                   borderRadius: '6px',
                   padding: '12px 16px',
-                  color: '#991B1B',
+                  color: 'var(--tb-danger)',
                   fontSize: '14px',
                   marginBottom: '20px',
                 }}>
@@ -196,7 +196,7 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
                 </div>
               )}
 
-              <p style={{ margin: '0 0 20px', fontSize: '14px', color: '#374151' }}>
+              <p style={{ margin: '0 0 20px', fontSize: '14px', color: 'var(--text-secondary)' }}>
                 Uncheck the types of email you no longer want to receive:
               </p>
 
@@ -208,7 +208,7 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
                     alignItems: 'flex-start',
                     gap: '12px',
                     padding: '14px 0',
-                    borderBottom: '1px solid #f3f4f6',
+                    borderBottom: '1px solid hsl(var(--border))',
                     cursor: 'pointer',
                   }}
                 >
@@ -220,15 +220,15 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
                       marginTop: '2px',
                       width: '16px',
                       height: '16px',
-                      accentColor: '#0F6E56',
+                      accentColor: 'hsl(var(--primary))',
                       flexShrink: 0,
                     }}
                   />
                   <div>
-                    <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: 'bold', color: '#111827' }}>
+                    <p style={{ margin: '0 0 2px', fontSize: '14px', fontWeight: 'bold', color: 'hsl(var(--foreground))' }}>
                       {cat.label}
                     </p>
-                    <p style={{ margin: 0, fontSize: '13px', color: '#6b7280' }}>
+                    <p style={{ margin: 0, fontSize: '13px', color: 'hsl(var(--muted-foreground))' }}>
                       {cat.description}
                     </p>
                   </div>
@@ -240,8 +240,8 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
                   onClick={handleSave}
                   disabled={saving}
                   style={{
-                    background: saving ? '#9CA3AF' : '#0F6E56',
-                    color: '#ffffff',
+                    background: saving ? 'hsl(var(--muted-foreground))' : 'hsl(var(--primary))',
+                    color: 'hsl(var(--primary-foreground))',
                     border: 'none',
                     borderRadius: '6px',
                     padding: '13px 24px',
@@ -260,8 +260,8 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
                   disabled={saving}
                   style={{
                     background: 'transparent',
-                    color: '#6b7280',
-                    border: '1px solid #e5e7eb',
+                    color: 'hsl(var(--muted-foreground))',
+                    border: '1px solid hsl(var(--border))',
                     borderRadius: '6px',
                     padding: '12px 24px',
                     fontSize: '14px',
@@ -279,14 +279,14 @@ export function UnsubscribeForm({ token, initialPrefs, initialError }: Props) {
 
         {/* Footer */}
         <div style={{
-          background: '#f9fafb',
-          borderTop: '1px solid #e5e7eb',
+          background: 'hsl(var(--background))',
+          borderTop: '1px solid hsl(var(--border))',
           padding: '16px 32px',
           textAlign: 'center',
         }}>
-          <p style={{ margin: 0, fontSize: '12px', color: '#9CA3AF' }}>
+          <p style={{ margin: 0, fontSize: '12px', color: 'hsl(var(--muted-foreground))' }}>
             Tempo Books &mdash;{' '}
-            <a href="https://gettempo.ca" style={{ color: '#0F6E56', textDecoration: 'none' }}>
+            <a href="https://gettempo.ca" style={{ color: 'hsl(var(--primary))', textDecoration: 'none' }}>
               gettempo.ca
             </a>
             {' '}&mdash; 209 Queen Street West, Toronto, ON

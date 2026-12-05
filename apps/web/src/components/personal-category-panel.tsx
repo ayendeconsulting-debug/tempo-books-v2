@@ -61,7 +61,7 @@ export function PersonalCategoryPanel({
           isSelected ? 'bg-primary/10 dark:bg-primary/20 ring-1 ring-primary/30' : 'hover:bg-muted',
         )}
       >
-        <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? '#0F6E56' }} />
+        <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? 'hsl(var(--primary))' }} />
         <div className="flex-1 min-w-0">
           <p className={cn('text-sm font-medium truncate', isSelected ? 'text-primary' : 'text-foreground')}>
             {cat.name}

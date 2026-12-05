@@ -18,7 +18,7 @@ import { toastSuccess, toastError } from '@/lib/toast';
 import { Plus, Pencil, Trash2, Check, X, GripVertical } from 'lucide-react';
 
 const PRESET_COLORS = [
-  '#0F6E56', '#22c55e', '#3b82f6', '#6366f1', '#a855f7',
+  '#0E5E6F', '#22c55e', '#3b82f6', '#6366f1', '#a855f7',
   '#ec4899', '#f97316', '#f59e0b', '#ef4444', '#14b8a6',
   '#84cc16', '#9ca3af',
 ];
@@ -67,8 +67,8 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
   const [categories, setCategories] = useState(initialCategories);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [addForm, setAddForm] = useState({ name: '', monthly_target: '', color: '#0F6E56' });
-  const [editForm, setEditForm] = useState({ name: '', monthly_target: '', color: '#0F6E56' });
+  const [addForm, setAddForm] = useState({ name: '', monthly_target: '', color: '#0E5E6F' });
+  const [editForm, setEditForm] = useState({ name: '', monthly_target: '', color: '#0E5E6F' });
   const [isPending, startTransition] = useTransition();
 
   const dragIndex = useRef<number | null>(null);
@@ -130,7 +130,7 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
           over_budget: false,
           percentage_spent: null,
         }]);
-        setAddForm({ name: '', monthly_target: '', color: '#0F6E56' });
+        setAddForm({ name: '', monthly_target: '', color: '#0E5E6F' });
         setShowAddForm(false);
         toastSuccess(`"${addForm.name}" added.`);
         router.refresh();
@@ -145,7 +145,7 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
     setEditForm({
       name: cat.name,
       monthly_target: cat.monthly_target?.toString() ?? '',
-      color: cat.color ?? '#0F6E56',
+      color: cat.color ?? '#0E5E6F',
     });
   }
 
@@ -260,7 +260,7 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
               <Button onClick={handleAdd} disabled={isPending}>
                 {isPending ? 'Adding…' : 'Add'}
               </Button>
-              <Button variant="outline" onClick={() => { setShowAddForm(false); setAddForm({ name: '', monthly_target: '', color: '#0F6E56' }); }}>
+              <Button variant="outline" onClick={() => { setShowAddForm(false); setAddForm({ name: '', monthly_target: '', color: '#0E5E6F' }); }}>
                 Cancel
               </Button>
             </div>
@@ -322,7 +322,7 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <GripVertical className="w-4 h-4 text-muted-foreground/30 cursor-grab flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? '#0F6E56' }} />
+                      <div className="w-3 h-3 rounded-full flex-shrink-0" style={{ backgroundColor: cat.color ?? '#0E5E6F' }} />
                       <span className="text-sm font-medium text-foreground truncate">{cat.name}</span>
                       {cat.over_budget && (
                         <span className="text-[10px] font-bold text-red-500 uppercase flex-shrink-0">Over budget</span>
@@ -380,7 +380,7 @@ export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesM
                         style={{
                           width: `${Math.min(100, cat.percentage_spent ?? 0)}%`,
                           backgroundColor: !cat.over_budget && (cat.percentage_spent ?? 0) < 80
-                            ? (cat.color ?? '#0F6E56') : undefined,
+                            ? (cat.color ?? '#0E5E6F') : undefined,
                         }}
                       />
                     </div>

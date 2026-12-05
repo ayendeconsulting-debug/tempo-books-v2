@@ -10,7 +10,7 @@ export default function SelectOrgPage() {
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="flex flex-col items-center gap-6">
         <div className="text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#0F6E56] mb-3">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary mb-3">
             <svg viewBox="0 0 16 16" className="w-7 h-7">
               <rect x="1"   y="10" width="3" height="5"  rx="0.5" fill="white" opacity="0.5"/>
               <rect x="6.5" y="7"  width="3" height="8"  rx="0.5" fill="white" opacity="0.75"/>

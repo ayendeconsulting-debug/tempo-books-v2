@@ -22,9 +22,9 @@ export default async function LegalUpdatePage() {
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <div className="flex items-end gap-1 h-8">
-            <div className="w-2 h-3 rounded-sm bg-[#0F6E56] opacity-50" />
-            <div className="w-2 h-5 rounded-sm bg-[#0F6E56] opacity-75" />
-            <div className="w-2 h-8 rounded-sm bg-[#0F6E56]" />
+            <div className="w-2 h-3 rounded-sm bg-primary opacity-50" />
+            <div className="w-2 h-5 rounded-sm bg-primary opacity-75" />
+            <div className="w-2 h-8 rounded-sm bg-primary" />
           </div>
           <span className="text-xl font-semibold text-foreground">Tempo</span>
         </div>
@@ -53,7 +53,7 @@ export default async function LegalUpdatePage() {
 
         <p className="text-center text-xs text-muted-foreground mt-6">
           Questions?{' '}
-          <a href="mailto:legal@gettempo.ca" className="text-[#0F6E56] hover:underline">
+          <a href="mailto:legal@gettempo.ca" className="text-primary hover:underline">
             legal@gettempo.ca
           </a>
         </p>

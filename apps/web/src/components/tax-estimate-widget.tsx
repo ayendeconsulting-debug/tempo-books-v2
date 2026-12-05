@@ -126,9 +126,9 @@ export function TaxEstimateWidget({ estimate }: TaxEstimateWidgetProps) {
       </div>
 
       {/* Disclaimer */}
-      <div className="flex items-start gap-2 bg-amber-50 dark:bg-[#494C4F] border border-amber-100 dark:border-[#FBFB47]/40 rounded-xl px-4 py-3">
-        <AlertCircle className="w-4 h-4 text-amber-500 dark:text-[#FBFB47] flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-amber-700 dark:text-[#FBFB47] leading-relaxed">{estimate.disclaimer}</p>
+      <div className="flex items-start gap-2 bg-warning-light border border-warning/20 rounded-xl px-4 py-3">
+        <AlertCircle className="w-4 h-4 text-warning flex-shrink-0 mt-0.5" />
+        <p className="text-xs text-warning leading-relaxed">{estimate.disclaimer}</p>
       </div>
     </div>
   );

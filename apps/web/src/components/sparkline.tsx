@@ -8,7 +8,7 @@ interface SparklineProps {
 
 export function Sparkline({
   data,
-  color = '#0F6E56',
+  color = 'hsl(var(--primary))',
   width = 80,
   height = 24,
   className,

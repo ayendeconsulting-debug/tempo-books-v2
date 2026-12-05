@@ -97,7 +97,7 @@ export function InvoicePayDialog({ invoice, accounts, open, onClose, onSuccess }
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. E-transfer received" />
           </div>
 
-          <div className="rounded-lg bg-primary-light dark:bg-primary/10 border border-primary/30 px-3 py-2 text-xs text-primary">
+          <div className="rounded-lg bg-primary-light border border-primary/30 px-3 py-2 text-xs text-primary">
             This will create a journal entry: Debit {bankAccounts.find(a => a.id === bankAccountId)?.account_name ?? 'bank account'} / Credit {revenueAccounts.find(a => a.id === revenueAccountId)?.account_name ?? 'revenue account'}.
           </div>
 

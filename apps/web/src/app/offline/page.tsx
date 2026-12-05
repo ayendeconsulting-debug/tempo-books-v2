@@ -2,8 +2,8 @@ export default function OfflinePage() {
   return (
     <div style={{
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-      background: '#f5f3ef',
-      color: '#1a1814',
+      background: 'hsl(var(--background))',
+      color: 'hsl(var(--foreground))',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -11,18 +11,18 @@ export default function OfflinePage() {
       padding: '24px',
     }}>
       <div style={{
-        background: '#fff',
+        background: 'hsl(var(--card))',
         borderRadius: '16px',
         padding: '40px 32px',
         maxWidth: '360px',
         width: '100%',
         textAlign: 'center',
-        border: '1px solid #e5e1d8',
+        border: '1px solid hsl(var(--border))',
       }}>
         <div style={{
           width: '56px',
           height: '56px',
-          background: '#0F6E56',
+          background: 'hsl(var(--primary))',
           borderRadius: '14px',
           display: 'flex',
           alignItems: 'center',
@@ -38,15 +38,15 @@ export default function OfflinePage() {
         <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: '8px' }}>
           You&apos;re offline
         </h1>
-        <p style={{ fontSize: '14px', color: '#888070', lineHeight: 1.6, marginBottom: '24px' }}>
+        <p style={{ fontSize: '14px', color: 'hsl(var(--muted-foreground))', lineHeight: 1.6, marginBottom: '24px' }}>
           Tempo Books requires an internet connection to sync your transactions and reports.
           Please check your connection and try again.
         </p>
         <button
           onClick={() => window.location.reload()}
           style={{
-            background: '#0F6E56',
-            color: '#fff',
+            background: 'hsl(var(--primary))',
+            color: 'hsl(var(--primary-foreground))',
             border: 'none',
             borderRadius: '8px',
             padding: '10px 24px',

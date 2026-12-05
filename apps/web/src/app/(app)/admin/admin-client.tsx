@@ -370,7 +370,7 @@ export function AdminClient() {
               <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
                 {accounts.map((account) => (
                   <div key={account.businessId} className="flex items-center gap-3 px-4 py-3 bg-card hover:bg-muted/30 transition-colors">
-                    <div className="w-8 h-8 rounded-lg bg-primary-light dark:bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-primary-light flex items-center justify-center flex-shrink-0">
                       <span className="text-xs font-bold text-primary">{account.name.slice(0, 2).toUpperCase()}</span>
                     </div>
                     <div className="flex-1 min-w-0">
@@ -464,7 +464,7 @@ export function AdminClient() {
             {suiteError && <p className="text-sm text-destructive">{suiteError}</p>}
 
             {suiteResult && (
-              <div className="rounded-xl bg-primary-light dark:bg-primary/10 border border-primary/20 px-4 py-4 space-y-2">
+              <div className="rounded-xl bg-primary-light border border-primary/20 px-4 py-4 space-y-2">
                 <p className="text-sm font-semibold text-primary mb-3">All 3 slots provisioned ✓</p>
                 <ResultRow label="Personal"  businessId={suiteResult.starter.businessId}    created={suiteResult.starter.created} />
                 <ResultRow label="Pro"      businessId={suiteResult.pro.businessId}         created={suiteResult.pro.created} />
@@ -577,7 +577,7 @@ export function AdminClient() {
             {seedError && <p className="text-sm text-destructive">{seedError}</p>}
 
             {seedResult && (
-              <div className="rounded-xl bg-primary-light dark:bg-primary/10 border border-primary/20 px-4 py-3">
+              <div className="rounded-xl bg-primary-light border border-primary/20 px-4 py-3">
                 <p className="text-sm font-semibold text-primary">{seedResult.inserted} transactions inserted ✓</p>
                 <p className="text-xs text-muted-foreground mt-0.5">All transactions are pending – ready to classify for demo.</p>
               </div>
@@ -613,7 +613,7 @@ export function AdminClient() {
             </p>
             {seedAllError && <p className="text-sm text-destructive">{seedAllError}</p>}
             {seedAllResult && (
-              <div className="rounded-xl bg-primary-light dark:bg-primary/10 border border-primary/20 px-4 py-3">
+              <div className="rounded-xl bg-primary-light border border-primary/20 px-4 py-3">
                 <p className="text-sm font-semibold text-primary">{seedAllResult.vendors} vendors + {seedAllResult.mccs} MCCs seeded</p>
               </div>
             )}

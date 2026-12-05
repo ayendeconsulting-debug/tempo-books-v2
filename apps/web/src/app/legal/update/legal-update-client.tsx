@@ -61,15 +61,15 @@ export function LegalUpdateClient({ documents }: { documents: Document[] }) {
               key={doc.document_type}
               className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-colors ${
                 isChecked
-                  ? 'border-[#0F6E56] bg-[#EDF7F2] dark:bg-[#0F6E56]/10'
-                  : 'border-border bg-background hover:border-[#0F6E56]/50'
+                  ? 'border-primary bg-primary-light'
+                  : 'border-border bg-background hover:border-primary/50'
               }`}
             >
               {/* Custom checkbox */}
               <div
                 className={`mt-0.5 flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
                   isChecked
-                    ? 'bg-[#0F6E56] border-[#0F6E56]'
+                    ? 'bg-primary border-primary'
                     : 'border-border bg-background'
                 }`}
                 onClick={() => toggle(doc.document_type)}
@@ -85,7 +85,7 @@ export function LegalUpdateClient({ documents }: { documents: Document[] }) {
                       href={meta?.href ?? '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[#0F6E56] hover:underline inline-flex items-center gap-0.5"
+                      className="text-primary hover:underline inline-flex items-center gap-0.5"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {meta?.label ?? doc.document_type}
@@ -114,7 +114,7 @@ export function LegalUpdateClient({ documents }: { documents: Document[] }) {
       <Button
         onClick={handleAccept}
         disabled={!allChecked || saving}
-        className="w-full mt-2 bg-[#0F6E56] hover:bg-[#0a5542] text-white"
+        className="w-full mt-2 bg-primary hover:bg-primary-hover text-white"
       >
         {saving ? (
           <><Loader2 className="w-4 h-4 animate-spin mr-2" />Saving…</>

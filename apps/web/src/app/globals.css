@@ -1,50 +1,40 @@
 @import "tailwindcss";
 
-/* ── Tempo Books – Dark Executive + 27.1 Readability + 27.1.b Floating Blue + 27.1.b.2 Graphite ── */
+/* ──────────────────────────────────────────────────────────────────────────
+   Tempo Books v2 – "Calm ledger" design tokens (Phase 40.5b)
 
-@theme {
-  /* Brand primary – Tempo Green (unchanged) */
-  --color-primary:            #0F6E56;
-  --color-primary-foreground: #ffffff;
-  --color-primary-hover:      #085041;
-  --color-primary-light:      #E1F5EE;
+   Every colour in the app comes from the variables below. Components use
+   the Tailwind utilities they generate (bg-primary, text-muted-foreground,
+   border-border, bg-success-light ...). Do not hard-code hex colours in
+   components; add a token here instead.
+   ────────────────────────────────────────────────────────────────────────── */
 
-  /* Semantic */
-  --color-success:       #0F6E56;
-  --color-success-light: #E1F5EE;
-  --color-warning:       #92400E;
-  --color-warning-light: #FEF3C7;
-  --color-danger:        #991B1B;
-  --color-danger-light:  #FEE2E2;
-  --color-info:          #4B4A47;
-  --color-info-light:    #F4F4F5;
-
-  /* Neutral grays */
-  --color-gray-50:  #FAFAFA;
-  --color-gray-100: #F4F4F5;
-  --color-gray-200: #E4E4E7;
-  --color-gray-300: #D4D4D8;
-  --color-gray-400: #A1A1AA;
-  --color-gray-500: #71717A;
-  --color-gray-600: #52525B;
-  --color-gray-700: #3F3F46;
-  --color-gray-800: #27272A;
-  --color-gray-900: #18181B;
-
-  /* Fonts */
-  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", monospace;
-
-  /* Radius */
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-}
-
-/* ── Tailwind v4 semantic token bridge ───────────────────────────────────── */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
+  /* Brand accent (teal) */
+  --color-primary:            hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-hover:      var(--tb-accent-hover);
+  --color-primary-light:      var(--tb-accent-tint);
+
+  /* Status (accessible: text on its light tint is 4.5:1 or better) */
+  --color-success:       var(--tb-success);
+  --color-success-light: var(--tb-success-tint);
+  --color-warning:       var(--tb-warning);
+  --color-warning-light: var(--tb-warning-tint);
+  --color-danger:        var(--tb-danger);
+  --color-danger-light:  var(--tb-danger-tint);
+  --color-info:          var(--tb-info);
+  --color-info-light:    var(--tb-info-tint);
+
+  /* Ink and surfaces */
+  --color-ink:     var(--tb-ink);
+  --color-page:    hsl(var(--background));
+  --color-surface: hsl(var(--card));
+  --color-line:    hsl(var(--border));
+
+  /* shadcn-style semantic bridge (used across all existing screens) */
   --color-background:             hsl(var(--background));
   --color-foreground:             hsl(var(--foreground));
   --color-card:                   hsl(var(--card));
@@ -63,6 +53,7 @@
   --color-input:                  hsl(var(--input));
   --color-ring:                   hsl(var(--ring));
 
+  /* Legacy accent names, now mapped onto the Calm ledger palette */
   --color-accent-teal:         var(--de-accent-teal);
   --color-accent-teal-muted:   var(--de-accent-teal-muted);
   --color-accent-purple:       var(--de-accent-purple);
@@ -84,129 +75,215 @@
   --color-text-tertiary:  var(--text-tertiary);
 }
 
-/* ── Light mode – UNCHANGED ──────────────────────────────────────────────── */
+@theme {
+  /* Cool neutral greys matched to the ink colour */
+  --color-gray-50:  #F6F7F9;
+  --color-gray-100: #EEF1F4;
+  --color-gray-200: #E6E9EE;
+  --color-gray-300: #D5DBE2;
+  --color-gray-400: #A3ADBA;
+  --color-gray-500: #6B7685;
+  --color-gray-600: #5B6675;
+  --color-gray-700: #44505F;
+  --color-gray-800: #263244;
+  --color-gray-900: #0F1B2D;
+
+  /* Type: Inter; 13 caption, 14/15 body, 18 title, 26 heading, display */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", monospace;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.45;
+  --text-body: 15px;
+  --text-body--line-height: 1.55;
+  --text-title: 18px;
+  --text-title--line-height: 1.35;
+  --text-heading: 26px;
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 3.25rem);
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.03em;
+
+  /* Radii: 8 / 12 / 16 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(15 27 45 / 0.06), 0 24px 48px -16px rgb(15 27 45 / 0.18);
+}
+
+/* ── Light theme ─────────────────────────────────────────────────────────── */
 
 :root {
-  --background:             35 18% 95%;
-  --foreground:             60 4% 16%;
-  --card:                   0 0% 100%;
-  --card-foreground:        60 4% 16%;
+  --background:             220 20% 97%;   /* #F6F7F9 page */
+  --foreground:             216 50% 12%;   /* #0F1B2D ink */
+  --card:                   0 0% 100%;     /* #FFFFFF surface */
+  --card-foreground:        216 50% 12%;
   --popover:                0 0% 100%;
-  --popover-foreground:     60 4% 16%;
-  --primary:                161 78% 25%;
+  --popover-foreground:     216 50% 12%;
+  --primary:                191 78% 25%;   /* #0E5E6F accent */
   --primary-foreground:     0 0% 100%;
-  --secondary:              36 14% 94%;
-  --secondary-foreground:   60 4% 16%;
-  --muted:                  36 14% 94%;
-  --muted-foreground:       40 3% 29%;
-  --accent:                 240 5% 90%;
-  --accent-foreground:      60 4% 16%;
-  --destructive:            0 71% 35%;
+  --secondary:              210 17% 95%;   /* #F1F3F5 */
+  --secondary-foreground:   216 50% 12%;
+  --muted:                  210 17% 95%;   /* #F1F3F5 */
+  --muted-foreground:       215 12% 41%;   /* #5B6675 */
+  --accent:                 210 21% 95%;   /* #EEF1F4 hover tint */
+  --accent-foreground:      216 50% 12%;
+  --destructive:            4 76% 40%;     /* #B42318 */
   --destructive-foreground: 0 0% 100%;
-  --border:                 240 5% 90%;
-  --input:                  240 5% 90%;
-  --ring:                   161 78% 25%;
+  --border:                 218 19% 92%;   /* #E6E9EE line */
+  --input:                  212 18% 86%;   /* #D5DBE2 */
+  --ring:                   191 78% 25%;
   --radius:                 0.5rem;
-  --sidebar-width:          210px;
+  --sidebar-width:          232px;
 
-  --text-secondary: #3F3F46;
-  --text-muted:     #52525B;
-  --text-tertiary:  #A1A1AA;
+  --tb-ink:          #0F1B2D;
+  --tb-accent-hover: #0A4654;
+  --tb-accent-tint:  #E7F0F3;
+  --tb-success:      #1B6B47;
+  --tb-success-tint: #E6F2EC;
+  --tb-warning:      #9A5B13;
+  --tb-warning-tint: #FBF1E4;
+  --tb-danger:       #B42318;
+  --tb-danger-tint:  #FDECEA;
+  --tb-info:         #1D4F91;
+  --tb-info-tint:    #E8EFF8;
 
-  --de-accent-teal:         #0F6E56;
-  --de-accent-teal-muted:   #CCEDE0;
-  --de-accent-purple:       #7C3AED;
-  --de-accent-purple-muted: #EDE9FE;
-  --de-accent-blue:         #1D4ED8;
-  --de-accent-blue-muted:   #DBEAFE;
-  --de-accent-coral:        #991B1B;
-  --de-accent-coral-muted:  #FECACA;
-  --de-accent-amber:        #D97706;
-  --de-accent-amber-muted:  #FDE68A;
-  --de-accent-red:          #991B1B;
-  --de-accent-red-muted:    #FEE2E2;
-  --de-table-header:        #2C2C2A;
-  --de-table-header-text:   #D3D1C7;
-  --de-card-hover:          #FAFAFA;
+  --text-secondary: #44505F;
+  --text-muted:     #5B6675;
+  --text-tertiary:  #6B7685;
+
+  --de-accent-teal:         #0E5E6F;
+  --de-accent-teal-muted:   #E7F0F3;
+  --de-accent-purple:       #5B4BA8;
+  --de-accent-purple-muted: #EFEDF8;
+  --de-accent-blue:         #1D4F91;
+  --de-accent-blue-muted:   #E8EFF8;
+  --de-accent-coral:        #B42318;
+  --de-accent-coral-muted:  #FDECEA;
+  --de-accent-amber:        #9A5B13;
+  --de-accent-amber-muted:  #FBF1E4;
+  --de-accent-red:          #B42318;
+  --de-accent-red-muted:    #FDECEA;
+  --de-table-header:        #F6F7F9;
+  --de-table-header-text:   #44505F;
+  --de-card-hover:          #F6F7F9;
 }
 
-/* ── Dark mode – 27.1.b.2 Graphite Floating Blue ─────────────────────────── */
+/* ── Dark theme ──────────────────────────────────────────────────────────── */
 
 .dark {
-  --background:             60 3% 8%;       /* #141413 – canvas (unchanged) */
-  --foreground:             36 10% 94%;     /* #F1EFE8 */
-  --card:                   226 78% 5%;     /* #030818 – GRAPHITE (was #060A1F) */
-  --card-foreground:        36 10% 94%;
-  --popover:                226 78% 5%;     /* #030818 */
-  --popover-foreground:     36 10% 94%;
-  --primary:                161 68% 42%;    /* Tempo Green (unchanged) */
-  --primary-foreground:     0 0% 100%;
-  --secondary:              226 74% 9%;     /* #060E28 – notch lighter */
-  --secondary-foreground:   36 10% 94%;
-  --muted:                  226 74% 9%;     /* #060E28 */
-  --muted-foreground:       40 5% 63%;      /* #A8A69C – 27.1.a readability */
-  --accent:                 226 64% 13%;    /* #0C1636 – hover tint */
-  --accent-foreground:      36 10% 94%;
-  --destructive:            0 70% 70%;
-  --destructive-foreground: 36 10% 94%;
-  --border:                 228 59% 19%;    /* #14204E – hairline */
-  --input:                  228 59% 19%;
-  --ring:                   161 68% 42%;
+  --background:             220 49% 8%;    /* #0B1220 */
+  --foreground:             213 24% 93%;   /* #E8ECF1 */
+  --card:                   218 41% 12%;   /* #121B2B */
+  --card-foreground:        213 24% 93%;
+  --popover:                218 41% 12%;
+  --popover-foreground:     213 24% 93%;
+  --primary:                189 50% 57%;   /* #5BB8C9 */
+  --primary-foreground:     192 74% 9%;    /* #062229 */
+  --secondary:              221 41% 16%;   /* #18233A */
+  --secondary-foreground:   213 24% 93%;
+  --muted:                  221 41% 16%;
+  --muted-foreground:       213 16% 66%;   /* #9BA7B6 */
+  --accent:                 218 39% 18%;   /* #1C2940 */
+  --accent-foreground:      213 24% 93%;
+  --destructive:            5 81% 73%;     /* #F28B82 */
+  --destructive-foreground: 5 68% 10%;
+  --border:                 219 34% 21%;   /* #243149 */
+  --input:                  220 31% 26%;   /* #2E3C57 */
+  --ring:                   189 50% 57%;
 
-  /* 27.1 – tiered text tokens (dark) */
-  --text-secondary: #D4D4D8;
-  --text-muted:     #A8A69C;
-  --text-tertiary:  #71717A;
+  --tb-ink:          #E8ECF1;
+  --tb-accent-hover: #7CC8D6;
+  --tb-accent-tint:  #12313A;
+  --tb-success:      #6FCF9B;
+  --tb-success-tint: #10291D;
+  --tb-warning:      #F0B46A;
+  --tb-warning-tint: #2E2112;
+  --tb-danger:       #F28B82;
+  --tb-danger-tint:  #33140F;
+  --tb-info:         #8DB4EC;
+  --tb-info-tint:    #142338;
 
-  /* Accent palette – muted-bg values aligned to graphite surfaces */
-  --de-accent-teal:         #4ADE80;
-  --de-accent-teal-muted:   #0A2E22;
-  --de-accent-purple:       #A8A69C;
-  --de-accent-purple-muted: #0C1636;
-  --de-accent-blue:         #A8A69C;
-  --de-accent-blue-muted:   #0C1636;
-  --de-accent-coral:        #F87171;
-  --de-accent-coral-muted:  #2A1414;
-  --de-accent-amber:        #FBBF24;
-  --de-accent-amber-muted:  #3B2F0E;
-  --de-accent-red:          #F87171;
-  --de-accent-red-muted:    #2A1414;
-  --de-table-header:        #060E28;
-  --de-table-header-text:   #A8A69C;
-  --de-card-hover:          #060E28;
+  --text-secondary: #C3CCD7;
+  --text-muted:     #9BA7B6;
+  --text-tertiary:  #7D8999;
+
+  --de-accent-teal:         #5BB8C9;
+  --de-accent-teal-muted:   #12313A;
+  --de-accent-purple:       #B3A8EA;
+  --de-accent-purple-muted: #211C3A;
+  --de-accent-blue:         #8DB4EC;
+  --de-accent-blue-muted:   #142338;
+  --de-accent-coral:        #F28B82;
+  --de-accent-coral-muted:  #33140F;
+  --de-accent-amber:        #F0B46A;
+  --de-accent-amber-muted:  #2E2112;
+  --de-accent-red:          #F28B82;
+  --de-accent-red-muted:    #33140F;
+  --de-table-header:        #18233A;
+  --de-table-header-text:   #9BA7B6;
+  --de-card-hover:          #18233A;
 }
 
-/* ── Base Styles ─────────────────────────────────────────────────────────── */
+/* ── Base ────────────────────────────────────────────────────────────────── */
 
 * {
   box-sizing: border-box;
   border-color: hsl(var(--border));
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
-/* ── 27.1 – Crisp uppercase label utilities (opt-in) ─────────────────────── */
+/* Visible keyboard focus everywhere, never on mouse click */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Money and figures line up in columns */
+.tabular, .money {
+  font-variant-numeric: tabular-nums;
+}
 
 .kpi-label,
 .section-label {
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: hsl(var(--muted-foreground));
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ── Scrollbar ───────────────────────────────────────────────────────────── */
 
-::-webkit-scrollbar        { width: 5px; height: 5px; }
+::-webkit-scrollbar        { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track  { background: transparent; }
-::-webkit-scrollbar-thumb  { background: hsl(var(--border)); border-radius: 3px; }
+::-webkit-scrollbar-thumb  { background: hsl(var(--input)); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }

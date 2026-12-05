@@ -13,7 +13,7 @@ import {
 function statusBadge(status: AccessRequest['status']) {
   const map: Record<string, { label: string; className: string }> = {
     pending:  { label: 'Pending',  className: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800' },
-    approved: { label: 'Approved', className: 'bg-primary-light text-primary border-primary/30 dark:bg-primary/10 dark:text-emerald-400 dark:border-primary/30' },
+    approved: { label: 'Approved', className: 'bg-primary-light text-primary border-primary/30 dark:text-emerald-400 dark:border-primary/30' },
     denied:   { label: 'Denied',   className: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-400 dark:border-red-800' },
     expired:  { label: 'Expired',  className: 'bg-muted text-muted-foreground border-border' },
   };

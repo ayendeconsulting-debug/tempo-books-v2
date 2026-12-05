@@ -3,31 +3,37 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
+  'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors',
   {
     variants: {
       variant: {
         default:
-          'bg-accent-teal-muted text-accent-teal',
+          'bg-primary-light text-primary',
+        success:
+          'bg-success-light text-success',
+        business:
+          'bg-primary-light text-primary',
+        personal:
+          'bg-muted text-text-secondary',
         secondary:
           'bg-muted text-muted-foreground',
         destructive:
-          'bg-accent-red-muted text-accent-red',
+          'bg-danger-light text-danger',
         warning:
-          'bg-accent-amber-muted text-accent-amber',
+          'bg-warning-light text-warning',
         info:
-          'bg-accent-blue-muted text-accent-blue',
+          'bg-info-light text-info',
         outline:
           'border border-border text-muted-foreground',
         // Transaction status badges
         pending:
-          'bg-accent-amber-muted text-accent-amber',
+          'bg-warning-light text-warning',
         classified:
-          'bg-accent-teal-muted text-accent-teal',
+          'bg-primary-light text-primary',
         posted:
           'bg-muted text-muted-foreground',
         review:
-          'bg-accent-blue-muted text-accent-blue',
+          'bg-info-light text-info',
       },
     },
     defaultVariants: {

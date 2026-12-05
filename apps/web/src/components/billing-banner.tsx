@@ -49,8 +49,8 @@ export function BillingBanner({ subscription }: BillingBannerProps) {
     return (
       <div className={['flex items-center gap-3 px-4 py-3 text-sm',
         urgency
-          ? 'bg-red-50 dark:bg-[#01060B] border-b border-red-200 dark:border-[#FF3E3E]/40 text-red-700 dark:text-[#FF3E3E]'
-          : 'bg-amber-50 dark:bg-[#494C4F] border-b border-amber-200 dark:border-[#FBFB47]/40 text-amber-700 dark:text-[#FBFB47]',
+          ? 'bg-danger-light border-b border-danger/20 text-danger'
+          : 'bg-warning-light border-b border-warning/20 text-warning',
       ].join(' ')}>
         <Clock className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1">
@@ -69,7 +69,7 @@ export function BillingBanner({ subscription }: BillingBannerProps) {
 
   if (status === 'past_due') {
     return (
-      <div className="flex items-center gap-3 px-4 py-3 text-sm bg-red-50 dark:bg-[#01060B] border-b border-red-200 dark:border-[#FF3E3E]/40 text-red-700 dark:text-[#FF3E3E]">
+      <div className="flex items-center gap-3 px-4 py-3 text-sm bg-danger-light border-b border-danger/20 text-danger">
         <AlertCircle className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1"><strong>Payment failed.</strong> Please update your payment method to restore full access.</span>
         <Link href="/settings" className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">Update payment</Link>
@@ -85,11 +85,11 @@ export function BillingBanner({ subscription }: BillingBannerProps) {
         ? 'Your account will be archived today.'
         : `Your trial ended. Read-only access for ${daysLeft} more day${daysLeft === 1 ? '' : 's'} before archive.`;
     return (
-      <div className="flex items-center gap-3 px-4 py-3 text-sm bg-red-50 dark:bg-[#01060B] border-b border-red-200 dark:border-[#FF3E3E]/40 text-red-700 dark:text-[#FF3E3E]">
+      <div className="flex items-center gap-3 px-4 py-3 text-sm bg-danger-light border-b border-danger/20 text-danger">
         <AlertCircle className="w-4 h-4 flex-shrink-0" />
         <span className="flex-1"><strong>{headline}</strong> Upgrade to restore full access, or export your data before archive.</span>
         <Link href="/pricing" className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-600 text-white hover:bg-red-700 transition-colors">Upgrade to restore access</Link>
-        <Link href="/settings" className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-700/40 text-red-700 dark:text-[#FF3E3E] hover:bg-red-100 dark:hover:bg-red-950/40 transition-colors">Export data</Link>
+        <Link href="/settings" className="flex-shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-700/40 text-danger hover:bg-red-100 dark:hover:bg-red-950/40 transition-colors">Export data</Link>
       </div>
     );
   }
