@@ -107,7 +107,7 @@ export function PlanCards({ toggle = false, headingLevel = 'h3' }: { toggle?: bo
                   Choose {p.name}
                 </button>
               ) : (
-                <Link href={signUpHref(p.key)} className={ctaClass(p.featured)}>
+                <Link href={signUpHref(p.key)} prefetch={false} className={ctaClass(p.featured)}>
                   Choose {p.name}
                 </Link>
               )}
