@@ -5,7 +5,7 @@ import { auth } from '@clerk/nextjs/server';
 
 const API_URL = process.env.API_URL || 'http://localhost:3005';
 
-/* â”€â”€ Generate year-end AI report (async job) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Generate year-end AI report (async job) ──────────────────────────────── */
 export async function generateYearEndReport(fiscalYearEnd: string) {
   try {
     const result = await api<{ job_id: string }>('/ai/year-end', {
@@ -18,7 +18,7 @@ export async function generateYearEndReport(fiscalYearEnd: string) {
   }
 }
 
-/* â”€â”€ Poll AI job status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Poll AI job status ───────────────────────────────────────────────────── */
 export async function checkYearEndJob(jobId: string) {
   try {
     const result = await apiGet<{
@@ -31,7 +31,7 @@ export async function checkYearEndJob(jobId: string) {
   }
 }
 
-/* â”€â”€ Export year-end report to PDF (async job) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Export year-end report to PDF (async job) ────────────────────────────── */
 export async function exportYearEndPdf(report: unknown) {
   try {
     const result = await api<{ job_id: string }>('/ai/year-end/export-pdf', {
@@ -44,7 +44,7 @@ export async function exportYearEndPdf(report: unknown) {
   }
 }
 
-/* â”€â”€ Poll PDF export job status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Poll PDF export job status ───────────────────────────────────────────── */
 export async function checkYearEndPdfStatus(jobId: string) {
   try {
     const result = await apiGet<{
@@ -59,7 +59,7 @@ export async function checkYearEndPdfStatus(jobId: string) {
   }
 }
 
-/* â”€â”€ Download year-end PDF (authenticated stream â†’ base64) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Download year-end PDF (authenticated stream → base64) ───────────────── */
 export async function downloadYearEndPdfFile(jobId: string): Promise<{
   success: boolean;
   base64?: string;

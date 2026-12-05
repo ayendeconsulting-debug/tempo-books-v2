@@ -14,7 +14,7 @@ type AnyReport =
 
 @Injectable()
 export class ExportService {
-  // â”€â”€ PDF â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── PDF ───────────────────────────────────────────────────────────────────
 
   async generatePdf(reportType: string, data: AnyReport, businessName: string): Promise<Buffer> {
     return new Promise((resolve, reject) => {
@@ -108,7 +108,7 @@ export class ExportService {
       .text('LIABILITIES + EQUITY', { continued: true })
       .text(`$${liabPlusEquity.toFixed(2)}`, { align: 'right' });
     doc.fontSize(9).font('Helvetica').fillColor(data.is_balanced ? 'green' : 'red')
-      .text(data.is_balanced ? 'âœ“ Balanced' : 'âœ— Out of balance', { align: 'right' });
+      .text(data.is_balanced ? '✓ Balanced' : '✗ Out of balance', { align: 'right' });
     doc.fillColor('black');
   }
 
@@ -144,7 +144,7 @@ export class ExportService {
       .text(`$${data.grand_total_credits.toFixed(2)}`, 440, y, { width: 110, align: 'right' });
     doc.moveDown(0.5);
     doc.fontSize(9).font('Helvetica').fillColor(data.is_balanced ? 'green' : 'red')
-      .text(data.is_balanced ? 'âœ“ Balanced' : 'âœ— Out of balance', { align: 'right' });
+      .text(data.is_balanced ? '✓ Balanced' : '✗ Out of balance', { align: 'right' });
     doc.fillColor('black');
   }
 
@@ -206,7 +206,7 @@ export class ExportService {
       .text(`$${account.closing_balance.toFixed(2)}`, { align: 'right' });
   }
 
-  // â”€â”€ CSV â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── CSV ───────────────────────────────────────────────────────────────────
 
   generateCsv(reportType: string, data: AnyReport): string {
     switch (reportType) {

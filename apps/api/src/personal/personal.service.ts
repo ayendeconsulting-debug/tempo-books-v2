@@ -96,7 +96,7 @@ export class PersonalService {
     private readonly dataSource: DataSource,
   ) {}
 
-  // â”€â”€ Budget Categories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Budget Categories ─────────────────────────────────────────────
 
   async getBudgetCategories(businessId: string) {
     const count = await this.budgetCategoryRepo.count({ where: { business_id: businessId } });
@@ -113,7 +113,7 @@ export class PersonalService {
     const monthStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
     const monthEnd = today.toISOString().split('T')[0];
 
-    // â”€â”€ Primary: explicit personal_category_id assignments â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Primary: explicit personal_category_id assignments ────────────────
     const assignedRows = await this.dataSource.query(
       `SELECT rt.personal_category_id AS category_id,
               SUM(ABS(rt.amount)) AS total_spent
@@ -150,7 +150,7 @@ export class PersonalService {
       incomeMap[row.category_id] = Number(row.total_income);
     }
 
-    // â”€â”€ Secondary: plaid_category fuzzy match for unassigned transactions â”€
+    // ── Secondary: plaid_category fuzzy match for unassigned transactions ─
     const spendingRows = await this.dataSource.query(
       `SELECT LOWER(COALESCE(plaid_category, 'other')) AS cat,
               SUM(ABS(amount)) AS total_spent
@@ -217,8 +217,8 @@ export class PersonalService {
     return { deleted: true };
   }
 
-  // â”€â”€ Phase 17: Personal Cashflow â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Reads raw_transactions directly â€” no journal entries required.
+  // ── Phase 17: Personal Cashflow ───────────────────────────────────
+  // Reads raw_transactions directly — no journal entries required.
 
   async getCashflow(businessId: string, startDate: string, endDate: string): Promise<PersonalCashflow> {
     const rows = await this.dataSource.query(
@@ -242,7 +242,7 @@ export class PersonalService {
     };
   }
 
-  // â”€â”€ Phase 17: Assign Personal Category â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Phase 17: Assign Personal Category ───────────────────────────
 
   async assignPersonalCategory(
     businessId: string,
@@ -276,7 +276,7 @@ export class PersonalService {
     return updated[0];
   }
 
-  // â”€â”€ Savings Goals â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Savings Goals ─────────────────────────────────────────────────
 
   async getSavingsGoals(businessId: string) {
     const goals = await this.savingsGoalRepo.find({
@@ -338,7 +338,7 @@ export class PersonalService {
     return { deleted: true };
   }
 
-  // â”€â”€ Net Worth â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Net Worth ─────────────────────────────────────────────────────
 
   async getNetWorth(businessId: string) {
     const plaidAccounts = await this.dataSource.query(
@@ -397,7 +397,7 @@ export class PersonalService {
     };
   }
 
-  // â”€â”€ Recurring Detection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Recurring Detection ───────────────────────────────────────────
 
   async detectRecurringPayments(businessId: string): Promise<RecurringCandidate[]> {
     const settings = await this.getSettings(businessId);
@@ -480,7 +480,7 @@ export class PersonalService {
     }));
   }
 
-  // â”€â”€ Upcoming Reminders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Upcoming Reminders ────────────────────────────────────────────
 
   async getUpcomingReminders(businessId: string): Promise<UpcomingRemindersResult> {
     const settings = await this.getSettings(businessId);
@@ -553,7 +553,7 @@ export class PersonalService {
     await this.mergeSettings(businessId, { dismissed_reminders_personal: dismissed });
   }
 
-  // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Private helpers ───────────────────────────────────────────────
 
   private projectDueDates(lastDate: string, frequency: string, daysAhead: number): string[] {
     const dates: string[] = [];
@@ -638,7 +638,7 @@ export class PersonalService {
     await this.budgetCategoryRepo.save(incomeCats);
   }
 
-  // â”€â”€ Personal Classification Rules â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Personal Classification Rules ─────────────────────────────────────────
 
   async getPersonalRules(businessId: string) {
     return this.personalRuleRepo.find({

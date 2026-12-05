@@ -54,7 +54,7 @@ export class ClassificationService {
     private readonly generalAuditService: GeneralAuditService,
   ) {}
 
-  // â”€â”€ Classification Rules â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Classification Rules ──────────────────────────────────────────────────
 
   async createRule(dto: CreateClassificationRuleDto): Promise<ClassificationRule> {
     const rule = this.ruleRepo.create({
@@ -93,7 +93,7 @@ export class ClassificationService {
     return this.ruleRepo.save(rule);
   }
 
-  // â”€â”€ Raw Transactions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Raw Transactions ──────────────────────────────────────────────────────
 
   // Phase 30: per-bucket counts for the redesigned inbox tab strip.
   // Honours search/sourceAccountName/month/startDate/endDate filters,
@@ -194,7 +194,7 @@ export class ClassificationService {
       .createQueryBuilder('rt')
       .where('rt.business_id = :businessId', { businessId });
 
-    // â”€â”€ Status filter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Status filter ─────────────────────────────────────────────
     // 'categorized' = personal_category_id IS NOT NULL (personal mode)
     if (status && status !== 'all') {
       // Phase 30: virtual status values (needs_review, business, personal,
@@ -231,17 +231,17 @@ export class ClassificationService {
       }
     }
 
-    // â”€â”€ Search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Search ────────────────────────────────────────────────────
     if (search) {
       qb.andWhere('rt.description ILIKE :search', { search: `%${search}%` });
     }
 
-    // â”€â”€ Date range â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Date range ────────────────────────────────────────────────
     if (startDate && endDate) {
       qb.andWhere('rt.transaction_date BETWEEN :startDate AND :endDate', { startDate, endDate });
     }
 
-    // â”€â”€ Month filter (YYYY-MM) overrides startDate/endDate â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Month filter (YYYY-MM) overrides startDate/endDate ─────────
     if (month) {
       const [year, mon] = month.split('-').map(Number);
       const firstDay = `${year}-${String(mon).padStart(2, '0')}-01`;
@@ -253,7 +253,7 @@ export class ClassificationService {
       });
     }
 
-    // â”€â”€ Source account filter â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ── Source account filter ─────────────────────────────────────
     if (sourceAccountName) {
       qb.andWhere('rt.source_account_name = :sourceAccountName', { sourceAccountName });
     }
@@ -381,7 +381,7 @@ export class ClassificationService {
     return { raw, classified, journalEntry, journalLines, accountMap, documents };
   }
 
-  // â”€â”€ Source Account Names (for filter dropdown) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Source Account Names (for filter dropdown) ────────────────────────────
 
   async getSourceAccounts(businessId: string): Promise<{ value: string; label: string }[]> {
     const rows = await this.dataSource.query(
@@ -414,7 +414,7 @@ export class ClassificationService {
     });
   }
 
-  // â”€â”€ Tag Transaction (Freelancer Mode) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Tag Transaction (Freelancer Mode) ────────────────────────────────────
 
   async tagTransaction(
     businessId: string,
@@ -429,7 +429,7 @@ export class ClassificationService {
     return this.rawTxRepo.save(tx);
   }
 
-  // â”€â”€ Bulk Classification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Bulk Classification ───────────────────────────────────────────────────
 
   async bulkClassify(
     businessId: string,
@@ -476,7 +476,7 @@ export class ClassificationService {
     return { classified, skipped, errors };
   }
 
-  // â”€â”€ Manual Classification â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Manual Classification ─────────────────────────────────────────────────
 
   async classify(dto: ClassifyTransactionDto): Promise<ClassifiedTransaction> {
     const rawTx = await this.rawTxRepo.findOne({
@@ -514,7 +514,7 @@ export class ClassificationService {
     return saved;
   }
 
-  // â”€â”€ Post to General Ledger â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Post to General Ledger ────────────────────────────────────────────────
 
   // ── Unclassify
 
@@ -659,7 +659,7 @@ export class ClassificationService {
     });
   }
 
-  // â”€â”€ Owner Contribution â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Owner Contribution ────────────────────────────────────────────────────
 
   async postOwnerContribution(dto: OwnerContributionDto): Promise<JournalEntry> {
     const rawTx = await this.rawTxRepo.findOne({
@@ -694,7 +694,7 @@ export class ClassificationService {
     });
   }
 
-  // â”€â”€ Owner Draw â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Owner Draw ────────────────────────────────────────────────────────────
 
   async postOwnerDraw(dto: OwnerDrawDto): Promise<JournalEntry> {
     const rawTx = await this.rawTxRepo.findOne({
@@ -729,7 +729,7 @@ export class ClassificationService {
     });
   }
 
-  // â”€â”€ Classification Learning â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Classification Learning ───────────────────────────────────────────────
 
   async learnRule(dto: LearnClassificationRuleDto): Promise<ClassificationRule> {
     const rawTx = await this.rawTxRepo.findOne({
@@ -764,7 +764,7 @@ export class ClassificationService {
     return this.ruleRepo.save(rule);
   }
 
-  // â”€â”€ Phase 12: Auto-Classification Engine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Phase 12: Auto-Classification Engine ─────────────────────────────────
 
   private matchRule(rules: ClassificationRule[], rawTx: RawTransaction): ClassificationRule | null {
     for (const rule of rules) {
@@ -858,7 +858,7 @@ export class ClassificationService {
     return { total: pendingTxs.length, classified, skipped };
   }
 
-  // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helpers ───────────────────────────────────────────────────────────────
 
   private async checkFiscalYearLock(businessId: string, date: Date): Promise<void> {
     const fiscalYear = await this.fiscalYearRepo
@@ -881,7 +881,7 @@ export class ClassificationService {
     const lockedPeriod = await this.hstPeriodService.isDateInLockedPeriod(businessId, dateStr);
     if (lockedPeriod) {
       throw new UnprocessableEntityException(
-        `Cannot post transaction dated ${dateStr} â€“ it falls within a locked HST period ` +
+        `Cannot post transaction dated ${dateStr} – it falls within a locked HST period ` +
         `(${lockedPeriod.period_start} to ${lockedPeriod.period_end}). ` +
         `Locked periods cannot accept new journal entries.`,
       );

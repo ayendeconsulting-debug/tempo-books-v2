@@ -22,7 +22,7 @@ export class TrialMonitorJob implements OnModuleInit {
         removeOnFail:     5,
       },
     );
-    this.logger.log('Trial monitor CRON registered â€” daily at 09:00 UTC');
+    this.logger.log('Trial monitor CRON registered — daily at 09:00 UTC');
   }
 }
 

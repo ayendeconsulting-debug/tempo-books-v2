@@ -114,7 +114,7 @@ export function BillingBanner({ subscription }: BillingBannerProps) {
     );
   }
 
-  // Exhaustiveness check â€” TypeScript will flag this if a new SubscriptionStatusUI value is added
+  // Exhaustiveness check — TypeScript will flag this if a new SubscriptionStatusUI value is added
   // without a corresponding branch above.
   const _exhaustive: never = status;
   void _exhaustive;

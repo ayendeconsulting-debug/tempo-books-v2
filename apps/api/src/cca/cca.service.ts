@@ -59,7 +59,7 @@ export class CcaService {
     private readonly ccaRepo: Repository<CcaAsset>,
   ) {}
 
-  // â”€â”€ CRUD â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── CRUD ──────────────────────────────────────────────────────────────────
 
   async findAll(businessId: string): Promise<CcaAsset[]> {
     return this.ccaRepo.find({
@@ -110,7 +110,7 @@ export class CcaService {
     await this.ccaRepo.save(asset);
   }
 
-  // â”€â”€ Schedule Calculation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Schedule Calculation ──────────────────────────────────────────────────
 
   async getSchedule(businessId: string): Promise<CcaScheduleSummary> {
     const assets = await this.findAll(businessId);
@@ -146,7 +146,7 @@ export class CcaService {
     return { assets: assetSchedules, by_class, grand_total_claimable };
   }
 
-  // â”€â”€ Private helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Private helpers ───────────────────────────────────────────────────────
 
   private calculateAssetSchedule(asset: CcaAsset): CcaYearRow[] {
     const rows: CcaYearRow[] = [];

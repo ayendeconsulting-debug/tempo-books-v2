@@ -76,7 +76,7 @@ export class BillingController {
 
   /**
    * POST /billing/webhook
-   * Stripe webhook endpoint â€” bypasses JWT auth via @Public().
+   * Stripe webhook endpoint — bypasses JWT auth via @Public().
    */
   @Public()
   @Post('webhook')
@@ -87,7 +87,7 @@ export class BillingController {
   ) {
     const rawBody = req.rawBody;
     if (!rawBody) {
-      throw new Error('Raw body not available â€” ensure rawBody: true in NestFactory.create');
+      throw new Error('Raw body not available — ensure rawBody: true in NestFactory.create');
     }
     await this.billingService.handleWebhook(rawBody, signature);
     return { received: true };

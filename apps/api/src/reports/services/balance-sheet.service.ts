@@ -80,6 +80,31 @@ export class BalanceSheetService {
       else equity.push(line);
     }
 
+    // Revenue and expense balances that have not been closed to Retained
+    // Earnings belong to equity. Without this line the balance sheet only
+    // balances after a year-end close. Closing entries zero out the
+    // revenue/expense accounts, so this sum only picks up unclosed amounts.
+    const unclosed = await this.journalLineRepo
+      .createQueryBuilder('jl')
+      .select('COALESCE(SUM(jl.credit_amount) - SUM(jl.debit_amount), 0)', 'net_income')
+      .innerJoin('jl.journalEntry', 'je')
+      .innerJoin('jl.account', 'a')
+      .where('jl.business_id = :businessId', { businessId })
+      .andWhere("je.status = 'posted'")
+      .andWhere("a.account_type IN ('revenue', 'expense')")
+      .andWhere('je.entry_date <= :asOfDate', { asOfDate })
+      .getRawOne();
+    const unclosedNetIncome = parseFloat(unclosed?.net_income) || 0;
+    if (Math.abs(unclosedNetIncome) >= 0.005) {
+      equity.push({
+        account_id: 'current-earnings',
+        account_code: '',
+        account_name: 'Net Income (not yet closed)',
+        account_subtype: 'current_earnings',
+        balance: parseFloat(unclosedNetIncome.toFixed(2)),
+      });
+    }
+
     const total_assets = assets.reduce((s, a) => s + a.balance, 0);
     const total_liabilities = liabilities.reduce((s, l) => s + l.balance, 0);
     const total_equity = equity.reduce((s, e) => s + e.balance, 0);

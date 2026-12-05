@@ -150,7 +150,7 @@ import { DocumentsModule } from '../documents/documents.module';
     ItcService,
     HstReportService,
     HstExportService,
-    // Phase 10 â€“ exported so AiModule can inject PdfJobsService
+    // Phase 10 – exported so AiModule can inject PdfJobsService
     PdfJobsService,
     // Phase 11
     YearEndExportService,
