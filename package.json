@@ -1,0 +1,15 @@
+{
+  "name": "tempo-books-v2",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter api --filter web run start:dev",
+    "dev:api": "pnpm --filter api start:dev",
+    "dev:web": "pnpm --filter web dev",
+    "typecheck": "pnpm -r exec tsc --noEmit",
+    "build": "pnpm -r build"
+  }
+}

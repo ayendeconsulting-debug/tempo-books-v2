@@ -1,6 +1,10 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
+// .js under dist (avoid matching emitted .d.ts files), .ts under src (ts-node/jest)
+const migrationsGlob =
+  __dirname + '/../database/migrations/*' + (__filename.endsWith('.ts') ? '.ts' : '.js');
+
 export const getDatabaseConfig = (
   configService: ConfigService,
 ): TypeOrmModuleOptions => {
@@ -18,7 +22,12 @@ export const getDatabaseConfig = (
       url: activeUrl,
       ssl: { rejectUnauthorized: false }, // Required for Railway PostgreSQL
       entities: [__dirname + '/../../**/*.entity{.ts,.js}'],
-      synchronize: true,
+      migrations: [migrationsGlob],
+      // Schema is managed by migrations (pnpm --filter api migration:run)
+      synchronize: false,
+      // gen_random_uuid() is built into PostgreSQL 13+; no uuid-ossp extension needed
+      uuidExtension: 'pgcrypto',
+      migrationsRun: false,
       logging: false,
       // Cap connection pool to stay within PgBouncer limits.
       // PgBouncer default pool_size is 10 per database — match it here.
@@ -43,7 +52,12 @@ export const getDatabaseConfig = (
       'ayende_bookkeeping_multitenant',
     ),
     entities: [__dirname + '/../**/*.entity{.ts,.js}'],
-    synchronize: true,
+    migrations: [migrationsGlob],
+    // Schema is managed by migrations (pnpm --filter api migration:run)
+    synchronize: false,
+    // gen_random_uuid() is built into PostgreSQL 13+; no uuid-ossp extension needed
+    uuidExtension: 'pgcrypto',
+    migrationsRun: false,
     logging: true,
   };
 };
