@@ -1,15 +1,22 @@
-# ── Stage 1: Dependencies ─────────────────────────────────────────────────
-FROM node:20-alpine AS deps
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
+# Build context: repository root (Railway dockerfilePath = apps/web/Dockerfile)
 
-# ── Stage 2: Builder ──────────────────────────────────────────────────────
-FROM node:20-alpine AS builder
-WORKDIR /app
+# ── Base: Node 24 + pnpm via corepack (version from root package.json) ──
+FROM node:24-alpine AS base
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+WORKDIR /repo
 
-COPY --from=deps /app/node_modules ./node_modules
-COPY . .
+# ── Stage 1: Dependencies ───────────────────────────────────────────────
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch --frozen-lockfile
+COPY apps/web/package.json apps/web/
+RUN pnpm install --offline --frozen-lockfile --filter web...
+
+# ── Stage 2: Builder ────────────────────────────────────────────────────
+FROM deps AS builder
+COPY apps/web/ apps/web/
 
 # Build args for NEXT_PUBLIC vars (must be present at build time)
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
@@ -29,10 +36,10 @@ ENV NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=$NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-RUN npm run build
+RUN pnpm --filter web build
 
-# ── Stage 3: Runner ───────────────────────────────────────────────────────
-FROM node:20-alpine AS runner
+# ── Stage 3: Runner ─────────────────────────────────────────────────────
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
@@ -41,9 +48,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Standalone output is rooted at the monorepo (outputFileTracingRoot),
+# so the server lives at apps/web/server.js inside it.
+COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=builder --chown=nextjs:nodejs /repo/apps/web/public ./apps/web/public
 
 USER nextjs
 
@@ -52,4 +61,4 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-CMD ["node", "server.js"]
+CMD ["node", "apps/web/server.js"]
