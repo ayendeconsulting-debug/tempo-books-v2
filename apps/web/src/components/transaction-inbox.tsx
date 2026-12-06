@@ -874,7 +874,7 @@ export function TransactionInbox({
 
       {/* Personal bulk bar */}
       {somePersonalSelected && (isPersonal || isFreelancer) && (
-        <div className="fixed bottom-0 left-0 sm:left-[220px] right-0 bg-card border-t-2 border-accent-teal/20 px-4 sm:px-6 py-3 flex items-center gap-3 shadow-2xl z-20 flex-wrap">
+        <div className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 md:left-[220px] right-0 bg-card border-t-2 border-accent-teal/20 px-4 sm:px-6 py-3 flex items-center gap-3 shadow-2xl z-20 flex-wrap">
           <div className="flex items-center gap-2 flex-shrink-0">
             <CheckSquare className="w-4 h-4 text-accent-teal" />
             <span className="text-sm font-semibold text-foreground">{personalSelectedIds.size} selected</span>
@@ -898,7 +898,7 @@ export function TransactionInbox({
 
       {/* Business bulk bar */}
       {someSelected && !isPersonal && (
-        <div className="fixed bottom-0 left-0 sm:left-[220px] right-0 bg-card border-t-2 border-accent-teal/20 px-4 sm:px-6 py-3 flex items-center gap-3 shadow-2xl z-20 flex-wrap">
+        <div className="fixed bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 md:left-[220px] right-0 bg-card border-t-2 border-accent-teal/20 px-4 sm:px-6 py-3 flex items-center gap-3 shadow-2xl z-20 flex-wrap">
           <div className="flex items-center gap-2 flex-shrink-0">
             <CheckSquare className="w-4 h-4 text-accent-teal" />
             <span className="text-sm font-semibold text-foreground">{selectedIds.size} selected</span>

@@ -216,7 +216,7 @@ export function AutopilotPanel({ review, ledger, accounts, categories }: Props) 
   const nothing = !ready.length && !needs.length && !posted.length;
 
   return (
-    <section className="border-b border-border bg-background" aria-label="Autopilot">
+    <section id="review" className="scroll-mt-4 border-b border-border bg-background" aria-label="Autopilot">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <button type="button" onClick={() => setOpen((v) => !v)} className="flex min-h-10 items-center gap-2 text-left">
           <Rocket className="h-4 w-4 text-accent-teal" aria-hidden="true" />

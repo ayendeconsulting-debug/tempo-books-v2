@@ -13,6 +13,7 @@ import { TrialBalanceService } from '../services/trial-balance.service';
 import { GeneralLedgerService } from '../services/general-ledger.service';
 import { ExportService } from '../services/export.service';
 import { SparklineService } from '../services/sparkline.service';
+import { HomeService } from '../services/home.service';
 import { ReportFilterDto, ExportFormat } from '../dto/report-filter.dto';
 import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
@@ -25,6 +26,7 @@ export class ReportsController {
     private readonly generalLedgerService: GeneralLedgerService,
     private readonly exportService: ExportService,
     private readonly sparklineService: SparklineService,
+    private readonly homeService: HomeService,
   ) {}
 
   // ── Sparkline ────────────────────────────────────────────────────────────
@@ -33,6 +35,12 @@ export class ReportsController {
   @Get('sparkline')
   getSparklineData(@Req() req: Request) {
     return this.sparklineService.getSparklineData(req.user!.businessId);
+  }
+
+  /** GET /reports/home — Phase 40.5c: three numbers, a 6-month chart and the review count for Home. */
+  @Get('home')
+  getHome(@Req() req: Request) {
+    return this.homeService.getHome(req.user!.businessId);
   }
 
   // ── Report Endpoints ──────────────────────────────────────────────────────

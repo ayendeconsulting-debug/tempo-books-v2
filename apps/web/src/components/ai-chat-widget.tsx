@@ -2,7 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Sparkles, X, Send, Loader2, ChevronDown } from 'lucide-react';
+import Link from 'next/link';
+import { Sparkles, X, Send, Loader2, Maximize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ChatMessage } from '@/types';
 import { sendChatMessage } from '@/lib/ai-actions';
@@ -35,8 +36,12 @@ function MarkdownMessage({ content }: { content: string }) {
   );
 }
 
-export function AiChatWidget() {
-  const [open, setOpen]         = useState(false);
+/**
+ * Phase 40.5c — the AI assistant panel. Opened from the header button or
+ * Ctrl K / Cmd K (see AppShell); Esc closes it.
+ */
+export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const setOpen = onOpenChange;
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [input, setInput]       = useState('');
   const [loading, setLoading]   = useState(false);
@@ -70,22 +75,12 @@ export function AiChatWidget() {
 
   return (
     <>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className={cn(
-          'fixed bottom-20 right-4 sm:right-6 z-50 w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200',
-          open ? 'bg-foreground/70 hover:bg-foreground/80' : 'bg-accent-teal hover:bg-accent-teal/80',
-        )}
-        aria-label="Toggle AI Assistant"
-      >
-        {open ? <ChevronDown className="w-5 h-5 text-primary-foreground" /> : <Sparkles className="w-5 h-5 text-primary-foreground" />}
-      </button>
-
       {open && (
-        <div className={cn(
-          'fixed bottom-24 right-4 sm:right-6 z-50',
+        <div role="dialog" aria-label="AI assistant" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+          className={cn(
+          'fixed bottom-20 right-4 md:bottom-6 sm:right-6 z-50',
           'w-[calc(100vw-2rem)] sm:w-[380px]',
-          'h-[480px] sm:h-[520px]',
+          'h-[min(480px,calc(100dvh-7rem))] sm:h-[min(520px,calc(100dvh-7rem))]',
           'rounded-xl border flex flex-col overflow-hidden bg-card border-border',
         )}>
           <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground flex-shrink-0">
@@ -98,7 +93,11 @@ export function AiChatWidget() {
                 className="text-xs text-primary-foreground/70 hover:text-primary-foreground transition-colors">
                 Clear
               </button>
-              <button onClick={() => setOpen(false)}
+              <Link href="/ai" onClick={() => setOpen(false)} aria-label="Open full page"
+                className="text-primary-foreground/70 hover:text-primary-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
+                <Maximize2 className="w-4 h-4" />
+              </Link>
+              <button onClick={() => setOpen(false)} aria-label="Close AI assistant"
                 className="text-primary-foreground/70 hover:text-primary-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2">
                 <X className="w-4 h-4" />
               </button>
