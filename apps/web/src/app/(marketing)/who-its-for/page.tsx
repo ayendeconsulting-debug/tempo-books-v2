@@ -39,8 +39,8 @@ export default function WhoItsForPage() {
     <>
       <PageIntro
         eyebrow="Who it's for"
-        title="One app, three ways people earn."
-        intro="Pick the description that sounds like you. Each one maps to a plan, and you can move up whenever your situation changes."
+        title="Stay in control of your money. Stop the slow leaks."
+        intro="Household, freelance or company: Tempo shows where every dollar goes, so nothing quietly bleeds away. Pick the description that sounds like you. Each one maps to a plan, and you can move up whenever your situation changes."
       />
 
       <section aria-label="Plans by situation" className="bg-card">

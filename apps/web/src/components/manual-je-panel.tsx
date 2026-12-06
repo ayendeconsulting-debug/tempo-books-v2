@@ -7,7 +7,7 @@ import {
   JournalEntry, JournalLine, CreateJEPayload,
   createJournalEntry, updateJournalEntry, postJournalEntry, deleteJournalEntry,
 } from '@/app/(app)/transactions/journal-entries/actions';
-import { cn } from '@/lib/utils';
+import { cn, parseDay } from '@/lib/utils';
 import { toastSuccess, toastError } from '@/lib/toast';
 
 const JE_TYPES = [
@@ -541,7 +541,7 @@ export function JournalEntriesDraftList({ drafts, accounts }: DraftListProps) {
                       {entry.entry_number ?? '--'}
                     </td>
                     <td className="px-4 py-3 text-foreground">
-                      {new Date(entry.entry_date).toLocaleDateString('en-CA')}
+                      {parseDay(entry.entry_date).toLocaleDateString('en-CA')}
                     </td>
                     <td className="px-4 py-3 text-foreground max-w-[240px] truncate">
                       {entry.description}

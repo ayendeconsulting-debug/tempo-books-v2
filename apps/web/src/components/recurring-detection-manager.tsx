@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { RecurringDetectionCandidate, ConfirmedRecurring } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { Card, CardContent } from '@tempo/ui/card';
 import { Button } from '@tempo/ui/button';
 import { Badge } from '@tempo/ui/badge';
@@ -168,7 +168,7 @@ export function RecurringDetectionManager({
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {candidate.occurrence_count} occurrences · Next:{' '}
-                        {new Date(candidate.next_date).toLocaleDateString('en-CA', {
+                        {parseDay(candidate.next_date).toLocaleDateString('en-CA', {
                           month: 'short', day: 'numeric', year: 'numeric',
                         })}
                       </p>

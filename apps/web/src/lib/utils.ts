@@ -24,7 +24,19 @@ export function formatDate(date: string | Date): string {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
-  }).format(new Date(date));
+  }).format(parseDay(date));
+}
+
+/**
+ * "2026-01-01" is a calendar day, not an instant. new Date() would read it as
+ * midnight UTC, which is the evening before in Canada, so show it as a local day.
+ */
+export function parseDay(date: string | Date): Date {
+  if (typeof date === 'string') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+  return new Date(date);
 }
 
 /**

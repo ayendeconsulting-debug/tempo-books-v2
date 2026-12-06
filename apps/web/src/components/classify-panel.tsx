@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { Sparkles, Loader2, AlertCircle, CheckCircle2, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
 import { Account, TaxCode, RawTransaction, AiClassificationSuggestion } from '@/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseDay } from '@/lib/utils';
 import { toastSuccess, toastError } from '@/lib/toast';
 import { classifyTransaction, postTransaction, getAiSuggestion } from '@/app/(app)/transactions/actions';
 import { AdminOnly } from '@/components/admin-only';
@@ -180,7 +180,7 @@ export function ClassifyPanel({
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">
-                  {new Date(transaction.transaction_date).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}
+                  {parseDay(transaction.transaction_date).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}
                 </span>
                 {transaction.source_account_name && (
                   <>

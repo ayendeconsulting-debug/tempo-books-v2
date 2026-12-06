@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { parseDay } from '@/lib/utils';
 import {
   Receipt, AlertCircle, Loader2, Download, FileText,
   Lock, CheckCircle2, Plus, ChevronDown,
@@ -354,7 +355,7 @@ export function HstReportClient({ initialPeriods, initialError }: Props) {
                       {report.transactions.map((tx, i) => (
                         <TableRow key={i}>
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                            {new Date(tx.entry_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                            {parseDay(tx.entry_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                           </TableCell>
                           <TableCell className="max-w-[200px] truncate text-sm">{tx.description}</TableCell>
                           <TableCell className="text-xs font-mono">{tx.tax_code}</TableCell>

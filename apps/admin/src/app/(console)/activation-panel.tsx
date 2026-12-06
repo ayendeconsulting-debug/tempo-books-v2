@@ -55,7 +55,7 @@ export function ActivationPanel({ range, rangeLabel }: { range: string; rangeLab
               <div key={f.plan}>
                 <div className="mb-3 flex items-center gap-2">
                   <PlanPill plan={f.plan} />
-                  <span className="text-[12px] text-muted-foreground">{count(f.businesses)} businesses</span>
+                  <span className="text-[12px] text-muted-foreground">{count(f.businesses)} {f.businesses === 1 ? 'business' : 'businesses'}</span>
                 </div>
                 <BarList
                   items={f.steps.map((s) => ({ label: s.optional ? `${s.title} (optional)` : s.title, value: s.pct, sub: `${count(s.done)}`, tone: s.optional ? 'muted' : 'primary' }))}

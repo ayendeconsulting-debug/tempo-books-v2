@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { UpcomingRemindersResult, UpcomingReminder } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { Card, CardContent } from '@tempo/ui/card';
 import { Button } from '@tempo/ui/button';
 import { snoozeReminder, dismissReminder } from '@/app/(app)/personal/reminders/actions';
@@ -293,7 +293,7 @@ function ReminderSection({
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">{r.merchant}</p>
                       <p className={cn('text-xs', r.is_due_soon ? 'text-amber-600 font-medium' : 'text-muted-foreground')}>
-                        {dueLabel} · {new Date(r.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                        {dueLabel} · {parseDay(r.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                       </p>
                     </div>
                     <div className="text-right flex-shrink-0">

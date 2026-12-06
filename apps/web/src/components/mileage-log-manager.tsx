@@ -4,7 +4,7 @@ import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { MileageLog, MileageLogResult } from '@/types';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseDay } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { Button } from '@tempo/ui/button';
 import { Input } from '@tempo/ui/input';
@@ -189,7 +189,7 @@ export function MileageLogManager({ initialData }: MileageLogManagerProps) {
                 {logs.map((log) => (
                   <TableRow key={log.id}>
                     <TableCell className="text-muted-foreground whitespace-nowrap">
-                      {new Date(log.trip_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                      {parseDay(log.trip_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                     </TableCell>
                     <TableCell>
                       <span className="text-sm text-foreground">

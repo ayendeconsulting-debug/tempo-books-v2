@@ -4,7 +4,7 @@ import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { SavingsGoalWithProgress } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { Button } from '@tempo/ui/button';
 import { Input } from '@tempo/ui/input';
@@ -309,7 +309,7 @@ function GoalCard({
             <p className="text-sm font-semibold text-foreground">{goal.name}</p>
             {goal.target_date && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                Target: {new Date(goal.target_date).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' })}
+                Target: {parseDay(goal.target_date).toLocaleDateString('en-CA', { month: 'short', year: 'numeric' })}
               </p>
             )}
           </div>
@@ -335,7 +335,7 @@ function GoalCard({
 
         {goal.projected_completion_date && !goal.required_monthly_contribution && (
           <p className="text-xs text-muted-foreground mb-3">
-            Projected: {new Date(goal.projected_completion_date).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}
+            Projected: {parseDay(goal.projected_completion_date).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}
           </p>
         )}
 

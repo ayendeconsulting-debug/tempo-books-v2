@@ -13,7 +13,7 @@ import { Label } from '@tempo/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { Badge } from '@tempo/ui/badge';
 import { Separator } from '@tempo/ui/separator';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseDay } from '@/lib/utils';
 
 interface DeductionTemplate {
   key: string;
@@ -375,7 +375,7 @@ export function PayrollWizard({ pastEntries, accounts, template }: PayrollWizard
                 <div>
                   <div className="text-sm font-medium text-foreground">{entry.description}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
-                    {new Date(entry.entry_date).toLocaleDateString('en-CA', {
+                    {parseDay(entry.entry_date).toLocaleDateString('en-CA', {
                       year: 'numeric', month: 'long', day: 'numeric',
                     })}
                   </div>

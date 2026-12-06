@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { X, CheckCircle2, Loader2, Wand2, Filter } from 'lucide-react';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, parseDay } from '@/lib/utils';
 import { bulkClassifyTransactions, createClassificationRule } from '@/app/(app)/transactions/actions';
 import { bulkAssignPersonalCategory, createPersonalRuleFromSimilar } from '@/app/(app)/personal/transactions/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
@@ -97,7 +97,7 @@ export function SimilarTransactionsModal({
                 <input type="checkbox" checked={selected.has(tx.id)} onChange={() => toggleOne(tx.id)} className="rounded border-border cursor-pointer flex-shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-foreground truncate">{tx.description}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(tx.transaction_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}</p>
+                  <p className="text-xs text-muted-foreground">{parseDay(tx.transaction_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}</p>
                 </div>
                 <span className={`text-xs font-semibold flex-shrink-0 ${tx.amount >= 0 ? 'text-primary' : 'text-foreground'}`}>
                   {tx.amount >= 0 ? '+' : ''}{formatCurrency(tx.amount)}

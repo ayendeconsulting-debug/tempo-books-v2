@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect } from 'react';
 import { Check, X, Tag, TrendingUp, TrendingDown } from 'lucide-react';
 import { RawTransaction, BudgetCategoryWithSpending } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { toastSuccess, toastError } from '@/lib/toast';
 import { assignPersonalCategory } from '@/app/(app)/personal/transactions/actions';
 import { Button } from '@tempo/ui/button';
@@ -94,7 +94,7 @@ export function PersonalCategoryPanel({
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">{transaction.description}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
-                {new Date(transaction.transaction_date).toLocaleDateString('en-CA', {
+                {parseDay(transaction.transaction_date).toLocaleDateString('en-CA', {
                   month: 'long', day: 'numeric', year: 'numeric',
                 })}
                 {transaction.source_account_name && ` · ${transaction.source_account_name}`}

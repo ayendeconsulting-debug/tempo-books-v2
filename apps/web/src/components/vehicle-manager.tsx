@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition, useEffect } from 'react';
+import { parseDay } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
 import { Car, Plus, ChevronRight, X, CheckCircle2, Loader2, TrendingDown, Percent, Calendar, CreditCard, BarChart3 } from 'lucide-react';
 import {
@@ -503,7 +504,7 @@ function VehicleDetail({
               <div key={p.id} className="flex items-center gap-4 px-5 py-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-foreground">
-                    {new Date(p.payment_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    {parseDay(p.payment_date).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {p.interest_amount > 0
