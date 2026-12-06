@@ -10,13 +10,19 @@ import { sendChatMessage } from '@/lib/ai-actions';
 
 const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
-  content: "Hi! I'm your Tempo AI assistant. Ask me anything about your books — transactions, reports, tax codes, or general accounting questions.",
+  content: "Hi! I'm Ask Tempo. Ask me anything about your books, or what to do next. I'll link you to the right screen.",
 };
 
-function MarkdownMessage({ content }: { content: string }) {
+const STARTERS = ['What should I do next?', 'How do I send an invoice?', 'How do I connect my bank?'];
+
+/** In-app links (/invoices...) open in place and close the panel; anything else opens a new tab. */
+function MarkdownMessage({ content, onNavigate }: { content: string; onNavigate?: () => void }) {
   return (
     <ReactMarkdown
       components={{
+        a: ({ href, children }) => href && href.startsWith('/') && !href.startsWith('//')
+          ? <Link href={href} onClick={onNavigate} className="font-medium text-accent-teal underline underline-offset-2">{children}</Link>
+          : <a href={href} target="_blank" rel="noreferrer noopener" className="font-medium underline underline-offset-2">{children}</a>,
         p:          ({ children }) => <p className="mb-1 last:mb-0">{children}</p>,
         strong:     ({ children }) => <strong className="font-semibold">{children}</strong>,
         em:         ({ children }) => <em className="italic">{children}</em>,
@@ -40,7 +46,9 @@ function MarkdownMessage({ content }: { content: string }) {
  * Phase 40.5c — the AI assistant panel. Opened from the header button or
  * Ctrl K / Cmd K (see AppShell); Esc closes it.
  */
-export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function AiChatWidget({ open, onOpenChange, question, onQuestionSent }: {
+  open: boolean; onOpenChange: (open: boolean) => void; question?: string | null; onQuestionSent?: () => void;
+}) {
   const setOpen = onOpenChange;
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [input, setInput]       = useState('');
@@ -52,8 +60,17 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, loading]);
   useEffect(() => { if (open) setTimeout(() => inputRef.current?.focus(), 100); }, [open]);
 
-  async function sendMessage() {
-    const text = input.trim();
+  // Phase 40.10: opened from an "Ask Tempo" button with a question: ask it.
+  useEffect(() => {
+    if (open && question && !loading) {
+      onQuestionSent?.();
+      void sendMessage(question);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, question]);
+
+  async function sendMessage(preset?: string) {
+    const text = (preset ?? input).trim();
     if (!text || loading) return;
     const userMsg: ChatMessage = { role: 'user', content: text };
     const updatedMessages = [...messages, userMsg];
@@ -76,7 +93,7 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
   return (
     <>
       {open && (
-        <div role="dialog" aria-label="AI assistant" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
+        <div role="dialog" aria-label="Ask Tempo" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
           className={cn(
           'fixed bottom-20 right-4 md:bottom-6 sm:right-6 z-50',
           'w-[calc(100vw-2rem)] sm:w-[380px]',
@@ -86,7 +103,7 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
           <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground flex-shrink-0">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4" />
-              <span className="text-sm font-semibold">Tempo AI</span>
+              <span className="text-sm font-semibold">Ask Tempo</span>
             </div>
             <div className="flex items-center gap-3">
               <button onClick={() => { setMessages([WELCOME_MESSAGE]); setError(null); }}
@@ -97,7 +114,7 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
                 className="text-primary-foreground/70 hover:text-primary-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center">
                 <Maximize2 className="w-4 h-4" />
               </Link>
-              <button onClick={() => setOpen(false)} aria-label="Close AI assistant"
+              <button onClick={() => setOpen(false)} aria-label="Close Ask Tempo"
                 className="text-primary-foreground/70 hover:text-primary-foreground transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2">
                 <X className="w-4 h-4" />
               </button>
@@ -113,10 +130,20 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
                     ? 'bg-primary text-primary-foreground rounded-br-sm'
                     : 'rounded-bl-sm bg-muted text-foreground',
                 )}>
-                  {msg.role === 'assistant' ? <MarkdownMessage content={msg.content} /> : msg.content}
+                  {msg.role === 'assistant' ? <MarkdownMessage content={msg.content} onNavigate={() => setOpen(false)} /> : msg.content}
                 </div>
               </div>
             ))}
+            {messages.length === 1 && !loading && (
+              <div className="flex flex-wrap gap-2">
+                {STARTERS.map((q) => (
+                  <button key={q} type="button" onClick={() => void sendMessage(q)}
+                    className="min-h-9 rounded-full border border-border px-3 text-left text-xs text-foreground transition-colors hover:border-accent-teal hover:bg-accent-teal-muted">
+                    {q}
+                  </button>
+                ))}
+              </div>
+            )}
             {loading && (
               <div className="flex justify-start">
                 <div className="bg-muted rounded-xl rounded-bl-sm px-3 py-2 flex items-center gap-1.5">
@@ -132,10 +159,10 @@ export function AiChatWidget({ open, onOpenChange }: { open: boolean; onOpenChan
           <div className="px-3 py-3 border-t border-border flex-shrink-0">
             <div className="flex items-center gap-2 bg-background rounded-lg px-3 py-2 border border-border focus-within:border-accent-teal transition-colors">
               <input ref={inputRef} type="text" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={handleKeyDown}
-                placeholder="Ask about your books…"
+                placeholder="Ask about your books or what to do next…"
                 className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
                 disabled={loading} />
-              <button onClick={sendMessage} disabled={!input.trim() || loading}
+              <button onClick={() => void sendMessage()} disabled={!input.trim() || loading}
                 className="text-accent-teal hover:text-accent-teal/80 disabled:text-muted-foreground transition-colors flex-shrink-0 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2">
                 <Send className="w-4 h-4" />
               </button>

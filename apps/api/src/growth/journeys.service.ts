@@ -13,6 +13,8 @@ import { GrowthGateService, type GateResult } from './growth-gate.service';
 import { Journey, type ConditionCheck, type Goto, type JourneyStep } from './journey.entity';
 import { JourneyEnrollment } from './journey-enrollment.entity';
 import { GROWTH_EVENTS } from './growth-bus';
+import { OnboardingService } from '../onboarding/onboarding.service';
+import { SETUP_STEP } from '@tempo/core';
 
 const MAX_STEPS_PER_RUN = 25;
 /** Goals that count as a conversion on the emails that led to them. */
@@ -67,6 +69,7 @@ export class JourneysService {
     private readonly gate: GrowthGateService,
     private readonly mailer: MailerService,
     private readonly templates: EmailTemplatesService,
+    private readonly onboarding: OnboardingService,
   ) {}
 
   /* ── Admin CRUD ─────────────────────────────────────────────────────── */
@@ -307,6 +310,7 @@ export class JourneysService {
       const sample = e.vars?.__test ? (sampleProps(step.email_id as EmailId) as Record<string, any>) : {};
       const props: Record<string, any> = { ...sample, ...e.vars, ...(step.props ?? {}) };
       if (!props.firstName || props.firstName === 'there') props.firstName = contact.first_name || 'there';
+      if (step.email_id === 'setup_nudge' && !e.vars?.__test) Object.assign(props, await this.setupNudgeProps(e, contact, app));
       const r = await this.mailer.send(step.email_id as EmailId, contact.email, props as never, {
         trigger: `journey:${j.key ?? j.id}`, meta, unsubscribeCategory: j.kind === 'cold' ? 'cold' : j.kind === 'marketing' ? 'tips' : undefined,
       });
@@ -322,6 +326,21 @@ export class JourneysService {
       trigger: `journey:${j.key ?? j.id}`, unsubscribeCategory: t.category, meta: { ...meta, variant: step.subject_b ? variant : null },
     });
     if (r.status === 'failed') throw new Error(r.error ?? 'send failed');
+  }
+
+  /**
+   * Phase 40.10 — the nudge names the next open checklist step (not a fixed
+   * one), so the email always matches what the person still has to do.
+   */
+  private async setupNudgeProps(e: JourneyEnrollment, contact: Contact, app: string): Promise<Record<string, any>> {
+    const businessId = (e.vars?.business_id as string) || contact.business_id;
+    const p = businessId ? await this.onboarding.progress(businessId) : null;
+    if (!p || !p.next) throw new Error('No open setup step to nudge');
+    const step = SETUP_STEP[p.next];
+    return {
+      stepTitle: step.title, stepWhy: step.why, ctaLabel: step.cta,
+      ctaUrl: `${app}${step.href}`, homeUrl: `${app}/dashboard`, done: p.done, total: p.total,
+    };
   }
 
   async evaluate(check: ConditionCheck, contact: Contact, e: JourneyEnrollment): Promise<boolean> {
@@ -340,6 +359,12 @@ export class JourneysService {
         return (contact.tags ?? []).includes(check.value);
       case 'autopilot_active':
         return !!businessId && one(`SELECT COUNT(*)::int AS n FROM autopilot_events WHERE business_id = $1 AND created_at >= now() - INTERVAL '14 days'`, [businessId]);
+      case 'setup_complete': {
+        if (!businessId) return true;
+        const p = await this.onboarding.progress(businessId);
+        // No live plan (cancelled, never paid): nothing to nudge, treat as done.
+        return !p || p.complete || p.finished;
+      }
       case 'opened_previous':
       case 'clicked_previous': {
         const col = check.kind === 'opened_previous' ? 'opened_at' : 'clicked_at';

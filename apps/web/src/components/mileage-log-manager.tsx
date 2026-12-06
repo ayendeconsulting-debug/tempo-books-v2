@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { MileageLog, MileageLogResult } from '@/types';
@@ -28,7 +29,7 @@ export function MileageLogManager({ initialData }: MileageLogManagerProps) {
   const [logs, setLogs] = useState<MileageLog[]>(initialData.data);
   const [totals, setTotals] = useState({ total_distance: initialData.total_distance, total_deduction: initialData.total_deduction });
   const [unit] = useState(initialData.unit);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(useOpenedFor('trip_or_receipt'));
   const [form, setForm] = useState(EMPTY_FORM);
   const [isPending, startTransition] = useTransition();
 
@@ -164,8 +165,12 @@ export function MileageLogManager({ initialData }: MileageLogManagerProps) {
         </CardHeader>
         <CardContent className="p-0">
           {logs.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              No trips logged yet. Click "Log Trip" to get started.
+            <div className="flex flex-col items-center px-6 py-12 text-center">
+              <p className="text-sm font-medium text-foreground">Your business trips will appear here</p>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Log each drive for work and Tempo works out the CRA deduction for you. It adds up fast.
+              </p>
+              <Button onClick={() => setShowForm(true)} className="mt-4 min-h-10">Log your first trip</Button>
             </div>
           ) : (
             <Table>

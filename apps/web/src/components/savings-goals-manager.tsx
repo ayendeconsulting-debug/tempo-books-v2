@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { SavingsGoalWithProgress } from '@/types';
@@ -26,7 +27,7 @@ const EMPTY_FORM = { name: '', target_amount: '', current_amount: '', target_dat
 export function SavingsGoalsManager({ initialGoals }: SavingsGoalsManagerProps) {
   const router = useRouter();
   const [goals, setGoals] = useState(initialGoals);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(useOpenedFor('create_goal'));
   const [depositGoalId, setDepositGoalId] = useState<string | null>(null);
   const [depositAmount, setDepositAmount] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);

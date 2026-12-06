@@ -22,12 +22,13 @@ import { loadRequestSubscription } from './subscription-context';
  * here so onboarding can save its answers; paid features are gated by
  * PlanGuard and the web app keeps the app closed until payment.
  *
- * Always allowed: /billing (to pay), /auth, /admin, /health, /webhooks, /legal.
+ * Always allowed: /billing (to pay), /auth, /admin, /health, /webhooks, /legal,
+ * /onboarding (checklist and tip switches only; it never touches the books).
  */
 @Injectable()
 export class BillingGuard implements CanActivate {
   private readonly logger = new Logger(BillingGuard.name);
-  private readonly exemptPrefixes = ['/billing', '/auth', '/admin', '/health', '/webhooks', '/legal'];
+  private readonly exemptPrefixes = ['/billing', '/auth', '/admin', '/health', '/webhooks', '/legal', '/onboarding'];
 
   constructor(
     @InjectRepository(Subscription)

@@ -7,6 +7,7 @@ import { DataSource, Repository } from 'typeorm';
 import { AdminAuditLog } from '../../entities/admin-audit-log.entity';
 import { ClerkAdminLookup } from './clerk-admin';
 import { recentErrors } from './recent-errors';
+import { OnboardingService } from '../../onboarding/onboarding.service';
 
 /** Every BullMQ queue the API uses (System page). */
 export const ADMIN_WATCHED_QUEUES = [
@@ -54,6 +55,7 @@ export class AdminConsoleService {
     private readonly clerk: ClerkAdminLookup,
     private readonly moduleRef: ModuleRef,
     @InjectRepository(AdminAuditLog) private readonly auditRepo: Repository<AdminAuditLog>,
+    private readonly onboarding: OnboardingService,
   ) {}
 
   // ── Customers: businesses ──────────────────────────────────────────────
@@ -139,7 +141,9 @@ export class AdminConsoleService {
     );
     const members = b.clerk_org_id ? await this.clerk.orgMembers(b.clerk_org_id) : [];
     const autopilot = (b.settings ?? {}).autopilot ?? null;
-    return { business: b, subscription: subscription ?? null, counts, team, members, autopilot, stripe_mode: stripeMode() };
+    // Phase 40.10: getting started checklist (real data only).
+    const setup = await this.onboarding.progress(id).catch(() => null);
+    return { business: b, subscription: subscription ?? null, counts, team, members, autopilot, setup, stripe_mode: stripeMode() };
   }
 
   // ── Customers: users ───────────────────────────────────────────────────

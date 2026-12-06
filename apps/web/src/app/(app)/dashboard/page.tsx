@@ -7,6 +7,11 @@ import { KpiTile } from '@tempo/ui/kpi-tile';
 import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { HomeChart, type HomeMonth } from '@/components/charts/home-chart';
 import type { AutopilotReview, ReviewGroup } from '@/lib/autopilot-types';
+import { PLAN_LABEL } from '@tempo/core';
+import { getSampleData, getSetupProgress } from '@/lib/onboarding-actions';
+import { SetupChecklist } from '@/components/onboarding/setup-checklist';
+import { SampleBanner, SampleDataOffer } from '@/components/onboarding/sample-data';
+import { AskTempoCard } from '@/components/onboarding/ask-tempo-card';
 
 interface HomeSummary {
   ledger: boolean;
@@ -24,6 +29,9 @@ async function getHome(): Promise<HomeSummary | null> {
 async function getReview(): Promise<AutopilotReview | null> {
   try { return await apiGet<AutopilotReview>('/autopilot/review'); } catch { return null; }
 }
+async function getReferral(): Promise<{ url: string; friend_discount_pct: number } | null> {
+  try { return await apiGet<{ url: string; friend_discount_pct: number }>('/referrals/me'); } catch { return null; }
+}
 
 const REVIEW_LIMIT = 6;
 
@@ -33,7 +41,19 @@ const REVIEW_LIMIT = 6;
  * there are books, and from bank transactions on Basic.
  */
 export default async function HomePage() {
-  const [home, review] = await Promise.all([getHome(), getReview()]);
+  const progress = await getSetupProgress();
+  // Phase 40.10: sample data is built in memory by the API and never stored.
+  // While it is on, Home shows it in place of the (empty) real numbers.
+  const sample = progress?.sample.active ? await getSampleData() : null;
+  const [realHome, realReview, referral] = await Promise.all([
+    sample ? Promise.resolve(null) : getHome(),
+    sample ? Promise.resolve(null) : getReview(),
+    progress?.complete && !progress.finished ? getReferral() : Promise.resolve(null),
+  ]);
+  const home: HomeSummary | null = sample ? sample.home : realHome;
+  const review: AutopilotReview | null = sample ? (sample.review as unknown as AutopilotReview) : realReview;
+  const showSetup = !!progress && !progress.finished && !progress.hidden && !progress.complete;
+  const offerSample = !!progress && progress.sample.available && !progress.sample.active;
 
   const ledger = home?.ledger ?? true;
   const inLabel = 'Money in';
@@ -55,6 +75,17 @@ export default async function HomePage() {
         </p>
       </div>
 
+      {sample && <SampleBanner name={sample.name} />}
+
+      <SetupChecklist initial={progress} referral={referral} />
+
+      {showSetup && (
+        <div className={`mb-4 grid grid-cols-1 gap-4 ${offerSample ? 'md:grid-cols-2' : ''}`}>
+          {offerSample && <SampleDataOffer planLabel={PLAN_LABEL[progress!.plan]} />}
+          <AskTempoCard />
+        </div>
+      )}
+
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <KpiTile className="min-w-0" label={inLabel} value={<Figure n={home?.money_in ?? 0} />} note={home?.period.label} />
         <KpiTile className="min-w-0" label={outLabel} value={<Figure n={home?.money_out ?? 0} />} note={home?.period.label} />
@@ -71,9 +102,14 @@ export default async function HomePage() {
             {hasMoney && home ? (
               <HomeChart months={home.months} inLabel={inLabel} outLabel={outLabel} />
             ) : (
-              <p className="py-12 text-center text-sm text-muted-foreground">
-                Your chart fills in as transactions are sorted.
-              </p>
+              <div className="flex flex-col items-center gap-2 py-10 text-center">
+                <p className="max-w-xs text-sm text-muted-foreground">
+                  Your money in and money out for the last 6 months shows here once your transactions come in.
+                </p>
+                <Link href="/banks?setup=connect_bank" className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent-teal hover:underline">
+                  <Building2 className="h-4 w-4" aria-hidden="true" /> Connect a bank
+                </Link>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -118,8 +154,8 @@ export default async function HomePage() {
               </div>
             ) : (
               <div className="flex flex-col gap-2 py-4">
-                <p className="text-sm text-muted-foreground">Bring in your transactions to get started.</p>
-                <Link href="/banks" className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent-teal hover:underline">
+                <p className="text-sm text-muted-foreground">Transactions Tempo isn&apos;t sure about wait here for a quick yes. Bring yours in to start.</p>
+                <Link href="/banks?setup=connect_bank" className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent-teal hover:underline">
                   <Building2 className="h-4 w-4" aria-hidden="true" /> Connect a bank
                 </Link>
                 <Link href="/transactions/import" className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent-teal hover:underline">

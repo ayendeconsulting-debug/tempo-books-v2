@@ -10,6 +10,8 @@ import { apiPost, useApi } from '@/lib/api';
 import { ago, count, date, dateTime, money, titleCase } from '@/lib/format';
 import { stripeUrl } from '@/lib/types';
 import { useConfirm } from '@/components/confirm';
+import { SetupPanel } from '@/components/setup-panel';
+import type { SetupProgress } from '@tempo/core';
 import {
   Avatar, CopyText, ErrorState, Field, KeyValues, NameCell, Page, Panel, Pill, PlanPill, StatusPill, inputCls,
 } from '@/components/kit';
@@ -32,6 +34,7 @@ interface Detail {
   team: { id: string; email: string; role: string; status: string; invited_at: string | null; accepted_at: string | null; access_expires_at: string | null }[];
   members: { user_id: string; name: string; email: string | null; role: string; joined_at: string | null }[];
   autopilot: { mode?: string; paused_reason?: string | null; paused_at?: string | null } | null;
+  setup?: SetupProgress | null;
   stripe_mode: 'test' | 'live';
 }
 
@@ -162,6 +165,7 @@ export function BusinessDetailClient({ id }: { id: string }) {
         </div>
 
         <div className="flex flex-col gap-6">
+          <SetupPanel setup={d.setup ?? null} />
           <Panel title="Business settings" description="As the owner set them">
             <KeyValues columns={1} items={[
               { label: 'Legal name', value: b.legal_name ?? '—' },

@@ -4,6 +4,7 @@ import { Request } from 'express';
 import { AdminGuard } from '../admin.guard';
 import { AdminConsoleService } from './console.service';
 import { TeamService } from '../../team/team.service';
+import { OnboardingService } from '../../onboarding/onboarding.service';
 
 /**
  * Phase 40.7 — read endpoints behind the standalone admin console, plus
@@ -16,7 +17,15 @@ export class AdminConsoleController {
   constructor(
     private readonly console: AdminConsoleService,
     private readonly team: TeamService,
+    private readonly onboarding: OnboardingService,
   ) {}
+
+  /** Phase 40.10 — activation rate, median time to activate, checklist drop-off. */
+  @Get('activation')
+  activation(@Query('range') range?: string) {
+    const days = range === 'all' ? null : ({ '7d': 7, '30d': 30, '90d': 90, '12mo': 365 } as Record<string, number>)[range ?? '90d'] ?? 90;
+    return this.onboarding.activation(days);
+  }
 
   @Get('businesses')
   businesses(@Query() q: Record<string, string>) {

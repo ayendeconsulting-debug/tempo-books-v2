@@ -25,6 +25,7 @@ const CONDITIONS = [
   { kind: 'opened_previous', label: 'Opened the previous email' },
   { kind: 'clicked_previous', label: 'Clicked the previous email' },
   { kind: 'autopilot_active', label: 'Autopilot active in last 14 days' },
+  { kind: 'setup_complete', label: 'Getting started checklist finished' },
 ];
 
 /** Phase 40.9 B — admin side of growth: settings, overview, AI drafts, test runs. */

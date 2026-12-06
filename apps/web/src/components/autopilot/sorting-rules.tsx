@@ -210,7 +210,8 @@ export function SortingRules({ rules, ledger, accounts, categories, taxCodes, ca
 
       {rules.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-          No rules yet. Confirm a few transactions and Autopilot will offer to make them for you.
+          Your sorting rules will appear here. Confirm a few transactions and Autopilot offers to make them for you, or add one yourself.
+          <a href="/transactions#review" className="mt-2 block min-h-10 font-medium text-accent-teal hover:underline">Review transactions</a>
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

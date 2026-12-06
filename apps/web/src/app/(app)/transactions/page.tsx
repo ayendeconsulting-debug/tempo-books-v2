@@ -4,6 +4,9 @@ import { Account, TaxCode, RawTransaction, Business, BusinessMode, BudgetCategor
 import { TransactionInbox } from '@/components/transaction-inbox';
 import { AutopilotPanel } from '@/components/autopilot/autopilot-panel';
 import { getAutopilotReview } from '@/app/(app)/transactions/autopilot-actions';
+import { getSampleData } from '@/lib/onboarding-actions';
+import { SampleBanner } from '@/components/onboarding/sample-data';
+import type { AutopilotReview } from '@/lib/autopilot-types';
 
 interface PageProps {
   searchParams: Promise<{
@@ -108,6 +111,9 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
     getBucketCounts(search, sourceAccountName, month),
   ]);
   const autopilot = await getAutopilotReview();
+  // Phase 40.10: in sample data mode the Autopilot review shows the example
+  // business (read only). The transaction list below stays real (and empty).
+  const sample = await getSampleData();
 
   const mode = (business?.mode ?? 'business') as BusinessMode;
 
@@ -117,7 +123,19 @@ export default async function TransactionsPage({ searchParams }: PageProps) {
 
   return (
     <Suspense fallback={<div className="p-8 text-center text-sm text-muted-foreground">Loading transactions...</div>}>
-      {autopilot.success && (
+      {sample && (
+        <>
+          <div className="px-4 pt-4 sm:px-6"><SampleBanner name={sample.name} /></div>
+          <AutopilotPanel
+            sample
+            review={sample.review as unknown as AutopilotReview}
+            ledger={mode !== 'personal'}
+            accounts={[]}
+            categories={[]}
+          />
+        </>
+      )}
+      {!sample && autopilot.success && (
         <AutopilotPanel
           review={autopilot.data}
           ledger={mode !== 'personal'}

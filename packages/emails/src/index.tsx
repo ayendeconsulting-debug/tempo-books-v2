@@ -27,6 +27,7 @@ export const EMAILS = {
   verification_code: account.verificationCode,
   autopilot_weekly: account.autopilotWeekly,
   lead_acknowledgement: account.leadAcknowledgement,
+  setup_nudge: account.setupNudge,
   payment_receipt: billing.paymentReceipt,
   payment_failed: billing.paymentFailed,
   account_read_only: billing.accountReadOnly,

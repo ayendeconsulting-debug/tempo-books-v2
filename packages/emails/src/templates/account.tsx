@@ -131,3 +131,41 @@ export const leadAcknowledgement = defineEmail<LeadAckProps>({
   ),
   sample: { firstName: 'Jordan' },
 });
+
+export interface SetupNudgeProps {
+  firstName: string;
+  stepTitle: string;
+  stepWhy: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  homeUrl: string;
+  done: number;
+  total: number;
+  day: 1 | 3;
+}
+/** Phase 40.10 — the onboarding journey names the next open getting started step. */
+export const setupNudge = defineEmail<SetupNudgeProps>({
+  id: 'setup_nudge',
+  name: 'Getting started nudge',
+  description: 'Onboarding journey, day 1 and day 3: one email about the next open step on the getting started checklist. Never sent once setup is complete.',
+  category: 'marketing',
+  audience: 'New customers who have not finished getting started',
+  trigger: 'Onboarding journey (1 and 3 days after onboarding)',
+  reason: 'you recently started using Tempo Books',
+  subject: (p) => p.day === 1 ? `Next up: ${p.stepTitle.toLowerCase()}` : `${p.done} of ${p.total} done. One more step?`,
+  preview: (p) => p.stepWhy,
+  body: (p) => (
+    <>
+      <H1>{p.day === 1 ? `Next up: ${p.stepTitle}` : `You're ${p.done} of ${p.total} steps in`}</H1>
+      <P>Hi {p.firstName || 'there'}, {p.day === 1 ? 'nice start.' : 'you are close.'} The next step on your getting started list is <strong>{p.stepTitle.toLowerCase()}</strong>.</P>
+      <P>{p.stepWhy}</P>
+      <Button href={p.ctaUrl}>{p.ctaLabel}</Button>
+      <P muted small>It takes a minute or two. You can see the whole list on your <A href={p.homeUrl}>Home page</A>. Questions? Just reply.</P>
+      <Signoff />
+    </>
+  ),
+  sample: {
+    firstName: 'Amara', stepTitle: 'Send your first invoice', stepWhy: 'Invoices sent from Tempo match themselves to the payment when it lands.',
+    ctaLabel: 'Create invoice', ctaUrl: 'https://gettempo.ca/invoices?setup=first_invoice', homeUrl: 'https://gettempo.ca/dashboard', done: 2, total: 6, day: 1,
+  },
+});

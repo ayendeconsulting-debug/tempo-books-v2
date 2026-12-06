@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useTransition, useMemo } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { Search, SlidersHorizontal, CheckSquare, Wand2, Sparkles, Split, ArrowLeftRight, AlertTriangle, Tag, X, ArrowDownToLine, Paperclip } from 'lucide-react';
+import { Search, SlidersHorizontal, CheckSquare, Wand2, Sparkles, Split, ArrowLeftRight, AlertTriangle, Tag, X, ArrowDownToLine, Paperclip, Landmark } from 'lucide-react';
+import Link from 'next/link';
 import { Account, TaxCode, RawTransaction, BusinessMode, BudgetCategoryWithSpending, BucketCounts } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
 import { ClassifyPanel } from '@/components/classify-panel';
@@ -585,8 +586,23 @@ export function TransactionInbox({
       )}
 
       {/* Table */}
-      <div className={cn('flex-1 overflow-auto bg-background', isPending && 'opacity-60 pointer-events-none')}>
-        {displayedTransactions.length === 0 ? (
+      <div data-tip="transactions-list" className={cn('flex-1 overflow-auto bg-background', isPending && 'opacity-60 pointer-events-none')}>
+        {displayedTransactions.length === 0 && (bucketCounts?.all ?? 0) === 0 && !currentSearch && !currentSourceAccount && !currentMonth ? (
+          // Phase 40.10: an empty account explains what lands here and offers the one action that fills it.
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="w-12 h-12 rounded-full bg-accent-teal-muted flex items-center justify-center mb-3">
+              <Landmark className="w-5 h-5 text-accent-teal" />
+            </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Your transactions will appear here</p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Connect your bank and every purchase and deposit comes in on its own, already sorted. You only check the few Tempo isn&apos;t sure about.
+            </p>
+            <div className="mt-5 flex flex-col items-center gap-2 sm:flex-row">
+              <Button asChild className="min-h-10"><Link href="/banks?setup=connect_bank">Connect your bank</Link></Button>
+              <Link href="/transactions/import" className="min-h-10 px-3 py-2 text-sm font-medium text-accent-teal hover:underline">or import a statement file</Link>
+            </div>
+          </div>
+        ) : displayedTransactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
               <Search className="w-5 h-5 text-muted-foreground" />

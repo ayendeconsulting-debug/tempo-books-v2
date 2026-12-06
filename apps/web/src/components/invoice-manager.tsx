@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -54,7 +55,7 @@ export function InvoiceManager({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [searchValue, setSearchValue] = useState(currentSearch);
-  const [formOpen, setFormOpen] = useState(false);
+  const [formOpen, setFormOpen] = useState(useOpenedFor('first_invoice', 'invoice_or_bill'));
   const [editingInvoice, setEditingInvoice] = useState<Invoice | null>(null);
   const [payingInvoice, setPayingInvoice] = useState<Invoice | null>(null);
   const [payDialogOpen, setPayDialogOpen] = useState(false);
@@ -130,7 +131,7 @@ export function InvoiceManager({
               <Button type="submit" variant="outline" size="sm">Filter</Button>
             </form>
             <AdminOnly>
-              <Button onClick={() => { setEditingInvoice(null); setFormOpen(true); }} className="flex items-center gap-2">
+              <Button data-tip="invoice-new" onClick={() => { setEditingInvoice(null); setFormOpen(true); }} className="flex items-center gap-2">
                 <Plus className="w-4 h-4" />New Invoice
               </Button>
             </AdminOnly>
@@ -157,8 +158,22 @@ export function InvoiceManager({
             <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
               <FileText className="w-5 h-5 text-muted-foreground" />
             </div>
-            <p className="text-sm font-medium text-foreground mb-1">No invoices found</p>
-            <p className="text-sm text-muted-foreground">Create your first invoice to get started.</p>
+            {currentSearch || (currentStatus && currentStatus !== 'all') ? (
+              <>
+                <p className="text-sm font-medium text-foreground mb-1">No invoices match</p>
+                <p className="text-sm text-muted-foreground">Try another search or status.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-foreground mb-1">Your invoices will appear here</p>
+                <p className="max-w-sm text-sm text-muted-foreground">
+                  Create an invoice, email it with a pay link, and see when it is viewed and paid. Payments match themselves when they land.
+                </p>
+                <Button onClick={() => { setEditingInvoice(null); setFormOpen(true); }} className="mt-5 min-h-10">
+                  <Plus className="w-4 h-4 mr-1" />Create your first invoice
+                </Button>
+              </>
+            )}
           </div>
         ) : (
           <Table>

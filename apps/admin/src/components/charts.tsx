@@ -48,8 +48,8 @@ export function TrendChart({
 
 /** Ranked horizontal bars with labels (plan mix, lead status...). */
 export function BarList({
-  items, format = (v) => String(v), className,
-}: { items: { label: string; value: number; sub?: string; tone?: 'primary' | 'info' | 'muted' }[]; format?: (v: number) => string; className?: string }) {
+  items, format = (v) => String(v), className, plainLabels = false,
+}: { items: { label: string; value: number; sub?: string; tone?: 'primary' | 'info' | 'muted' }[]; format?: (v: number) => string; className?: string; plainLabels?: boolean }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   if (!items.length) return <p className="py-6 text-center text-[13px] text-muted-foreground">Nothing yet.</p>;
   return (
@@ -57,7 +57,7 @@ export function BarList({
       {items.map((i) => (
         <li key={i.label}>
           <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px]">
-            <span className="font-medium capitalize text-foreground">{i.label}</span>
+            <span className={cn('font-medium text-foreground', !plainLabels && 'capitalize')}>{i.label}</span>
             <span className="tabular-nums text-muted-foreground">
               {i.sub ? <span className="mr-2">{i.sub}</span> : null}
               <span className="font-semibold text-foreground">{format(i.value)}</span>

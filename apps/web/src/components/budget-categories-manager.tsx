@@ -1,5 +1,6 @@
 'use client';
 
+import { useOpenedFor } from '@/hooks/use-setup-step';
 import { useState, useTransition, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { BudgetCategoryWithSpending } from '@/types';
@@ -65,7 +66,7 @@ interface BudgetCategoriesManagerProps {
 export function BudgetCategoriesManager({ initialCategories }: BudgetCategoriesManagerProps) {
   const router = useRouter();
   const [categories, setCategories] = useState(initialCategories);
-  const [showAddForm, setShowAddForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(useOpenedFor('set_budget'));
   const [editingId, setEditingId] = useState<string | null>(null);
   const [addForm, setAddForm] = useState({ name: '', monthly_target: '', color: '#0E5E6F' });
   const [editForm, setEditForm] = useState({ name: '', monthly_target: '', color: '#0E5E6F' });

@@ -118,7 +118,8 @@ describe('campaign helpers', () => {
 });
 
 describe('JourneysService.advance', () => {
-  function setup(steps: JourneyStep[], opts: { paying?: boolean; gateOk?: boolean } = {}) {
+  let lastProps: any = null;
+  function setup(steps: JourneyStep[], opts: { paying?: boolean; gateOk?: boolean; setup?: any } = {}) {
     const saved: JourneyEnrollment[] = [];
     const sends: string[] = [];
     const enrollRepo = { save: async (e: any) => { saved.push({ ...e }); return e; } };
@@ -127,8 +128,9 @@ describe('JourneysService.advance', () => {
       { query: async () => [{ n: opts.paying ? 1 : 0 }] } as any,
       { findById: async () => contact(), touchMarketing: async () => undefined, tag: async () => undefined } as any,
       { settings: async () => ({ wait_scale: 0.001 }), check: async () => (opts.gateOk === false ? { ok: false, stop: true, reason: 'unsubscribed' } : { ok: true }) } as any,
-      { appUrl: () => 'https://app', send: async (id: string) => { sends.push(id); return { status: 'sent' }; } } as any,
+      { appUrl: () => 'https://app', send: async (id: string, _to: string, props: any) => { sends.push(id); lastProps = props; return { status: 'sent' }; } } as any,
       {} as any,
+      { progress: async () => opts.setup ?? null } as any,
     );
     const j = { id: 'j1', key: 'checkout_recovery', kind: 'marketing', steps } as Journey;
     const e = { id: 'e1', journey_id: 'j1', contact_id: 'c1', status: 'active', step_index: 0, vars: {} } as unknown as JourneyEnrollment;
@@ -167,6 +169,30 @@ describe('JourneysService.advance', () => {
     expect(sends).toEqual([]);
     expect(e).toMatchObject({ status: 'exited', exit_reason: 'unsubscribed' });
   });
+
+  // Phase 40.10 — the onboarding journey follows the checklist.
+  const nudge: JourneyStep[] = [
+    { id: 'c1', type: 'condition', check: { kind: 'setup_complete' }, if_true: 'exit', if_false: 'next' },
+    { id: 's1', type: 'send', email_id: 'setup_nudge', props: { day: 1 } },
+  ];
+  const open = { plan: 'pro', done: 2, total: 6, next: 'first_invoice', complete: false, finished: false };
+
+  it('nudges the next open checklist step', async () => {
+    const { svc, j, e, sends } = setup(nudge, { setup: open });
+    e.vars = { business_id: 'b1' };
+    await svc.advance(e, j);
+    expect(sends).toEqual(['setup_nudge']);
+    expect(lastProps).toMatchObject({ stepTitle: 'Send your first invoice', done: 2, total: 6, ctaUrl: 'https://app/invoices?setup=first_invoice' });
+    expect(e.status).toBe('completed');
+  });
+
+  it('stops once setup is complete', async () => {
+    const { svc, j, e, sends } = setup(nudge, { setup: { ...open, done: 6, next: 'invite_accountant', complete: true } });
+    e.vars = { business_id: 'b1' };
+    await svc.advance(e, j);
+    expect(sends).toEqual([]);
+    expect(e).toMatchObject({ status: 'exited', exit_reason: 'condition: setup_complete was true' });
+  });
 });
 
 describe('prebuilt journeys', () => {
@@ -174,7 +200,7 @@ describe('prebuilt journeys', () => {
   const { PREBUILT_JOURNEYS } = require('./journey-seed.service');
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { STARTER_TEMPLATES, EMAILS } = require('@tempo/emails');
-  const svc = new JourneysService({} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+  const svc = new JourneysService({} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
 
   it('are valid and only use emails that exist', () => {
     const keys = new Set(STARTER_TEMPLATES.map((t: any) => t.key));
@@ -186,6 +212,13 @@ describe('prebuilt journeys', () => {
         if (s.type === 'condition') for (const g of [s.if_true, s.if_false]) if (g && typeof g === 'object') expect(j.steps.some((x: any) => x.id === g.step)).toBe(true);
       }
     }
+  });
+
+  it('onboarding follows the checklist and ends on setup.completed', () => {
+    const j = PREBUILT_JOURNEYS.find((x: any) => x.key === 'onboarding');
+    expect(j.goal_events).toContain('setup.completed');
+    expect(j.steps.filter((s: any) => s.type === 'send').map((s: any) => s.email_id)).toEqual(['setup_nudge', 'setup_nudge']);
+    expect(j.steps.filter((s: any) => s.type === 'wait').map((s: any) => s.minutes / 1440)).toEqual([1, 2]);
   });
 
   it('only account notices start on; cold intro only sends the cold template', () => {
