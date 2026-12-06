@@ -113,6 +113,14 @@ export interface Lead {
   enriched_company: string | null; enriched_title: string | null; enriched_size: string | null; enriched_location: string | null;
   enriched_linkedin: string | null; enriched_at: string | null;
   enrichment_status: 'pending' | 'complete' | 'failed' | 'skipped' | null; enrichment_error: string | null;
+  utm_source?: string | null; utm_medium?: string | null; utm_campaign?: string | null;
+  company_domain?: string | null; related_lead_id?: string | null; hubspot_id?: string | null; role_relevant?: boolean | null;
+}
+
+export interface LeadSources {
+  leads: { source: string; leads: number; converted: number; last_30_days: number }[];
+  revenue: { source: string; customers: number; mrr_cents: number }[];
+  utm: { utm_source: string; utm_campaign: string; leads: number; converted: number }[];
 }
 
 export const LEAD_STATUSES: LeadStatus[] = ['new', 'contacted', 'nurturing', 'converted', 'lost'];

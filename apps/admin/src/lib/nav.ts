@@ -1,6 +1,6 @@
 import {
   Activity, BadgeDollarSign, Bot, Building2, FileClock, FlaskConical, LayoutDashboard,
-  Link2, Mail, MailCheck, Megaphone, Server, Users, Workflow, type LucideIcon,
+  Link2, Mail, MailCheck, Megaphone, Plug, Server, Users, Workflow, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem { href: string; label: string; icon: LucideIcon }
@@ -25,6 +25,7 @@ export const NAV: NavGroup[] = [
       { href: '/growth/emails', label: 'Email previews', icon: MailCheck },
       { href: '/growth/journeys', label: 'Journeys', icon: Workflow },
       { href: '/growth/referrals', label: 'Referrals', icon: Link2 },
+      { href: '/growth/integrations', label: 'Integrations', icon: Plug },
     ],
   },
   {

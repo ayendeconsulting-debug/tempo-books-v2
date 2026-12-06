@@ -1,11 +1,11 @@
 import { BadRequestException, Controller, HttpCode, HttpStatus, Logger, Post, Req } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { DataSource } from 'typeorm';
 import { Webhook } from 'svix';
 import { Public } from '../auth/public.decorator';
 import { ContactsService } from './contacts.service';
 import { GrowthBus } from './growth-bus';
+import { IntegrationsService } from '../integrations/integrations.service';
 
 interface ResendEvent {
   type: string;
@@ -26,14 +26,14 @@ const STAMP: Record<string, string> = {
  * Phase 40.9 B — results from Resend (delivered, opened, clicked, bounced,
  * complained), verified with the svix signature Resend signs with. Hard
  * bounces and spam complaints suppress the contact for all marketing.
- * Secret: RESEND_WEBHOOK_SECRET (Railway env; Step C adds the Integrations page).
+ * Secret: Integrations page (Resend webhook signing secret), or RESEND_WEBHOOK_SECRET env.
  */
 @Controller('webhooks')
 export class ResendWebhookController {
   private readonly logger = new Logger(ResendWebhookController.name);
 
   constructor(
-    private readonly config: ConfigService,
+    private readonly integrations: IntegrationsService,
     private readonly dataSource: DataSource,
     private readonly contacts: ContactsService,
     private readonly bus: GrowthBus,
@@ -43,7 +43,7 @@ export class ResendWebhookController {
   @Post('resend')
   @HttpCode(HttpStatus.OK)
   async handle(@Req() req: Request & { rawBody?: Buffer }): Promise<{ received: boolean }> {
-    const secret = this.config.get<string>('RESEND_WEBHOOK_SECRET') ?? '';
+    const secret = (await this.integrations.get('resend_webhook_secret')) ?? '';
     if (!secret) throw new BadRequestException('Resend webhook is not configured');
     const headers = {
       'svix-id': req.headers['svix-id'] as string,

@@ -68,6 +68,18 @@ export class Lead {
   // -- End Phase 36 additions -----------------------------------------------
   @Column({ type: 'timestamptz', nullable: true })
   converted_at: Date | null;
+  // -- Phase 40.9 C: dedupe by company domain, HubSpot link, CASL role check --
+  /** Work-email domain (null for free mail). */
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  company_domain: string | null;
+  /** First lead from the same company domain, when this one is not it. */
+  @Column({ type: 'uuid', nullable: true })
+  related_lead_id: string | null;
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  hubspot_id: string | null;
+  /** Cold leads only: false when the title is not a relevant role, so it is never emailed (CASL). */
+  @Column({ type: 'boolean', nullable: true })
+  role_relevant: boolean | null;
   @Column({ type: 'timestamptz', nullable: true })
   deleted_at: Date | null;
   @CreateDateColumn()

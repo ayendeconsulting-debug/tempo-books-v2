@@ -2,7 +2,9 @@ import { Logger } from '@nestjs/common';
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Job } from 'bullmq';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
+import { Lead } from '../command-center/lead.entity';
+import { HubSpotClient } from '../integrations/hubspot.client';
 import type { ConsentType } from './contact.entity';
 import { ContactsService, type ContactInput } from './contacts.service';
 import { GrowthEvent } from './growth-event.entity';
@@ -46,6 +48,8 @@ export class GrowthEventsProcessor extends WorkerHost {
 
   constructor(
     @InjectRepository(GrowthEvent) private readonly eventRepo: Repository<GrowthEvent>,
+    @InjectRepository(Lead) private readonly leadRepo: Repository<Lead>,
+    private readonly hubspot: HubSpotClient,
     private readonly contacts: ContactsService,
     private readonly journeys: JourneysService,
   ) {
@@ -72,13 +76,37 @@ export class GrowthEventsProcessor extends WorkerHost {
       partner_id: payload.partner_id ?? null,
     });
 
-    const consent: ConsentType | undefined = payload.consent === 'express' ? 'express' : CONSENT_BY_EVENT[type];
+    // A source that knows better can override: express (ticked a box) or none (no consent recorded).
+    const consent: ConsentType | undefined = payload.consent === 'express' ? 'express'
+      : payload.consent === 'none' ? undefined
+        : payload.consent === 'implied_inquiry' ? 'implied_inquiry'
+          : CONSENT_BY_EVENT[type];
     let current = contact;
     if (consent) current = await this.contacts.grantConsent(email, consent, (payload.consent_source as string) || type);
     if (type === 'contact.unsubscribed') await this.contacts.markUnsubscribed(email);
 
+    // First touch (source + UTM) for revenue by source; never overwritten.
+    if (!contact.attributes?.first_source && (payload.source || payload.utm_source)) {
+      await this.contacts.setAttribute(contact.id, 'first_source', {
+        source: payload.source ?? null, utm_source: payload.utm_source ?? null,
+        utm_medium: payload.utm_medium ?? null, utm_campaign: payload.utm_campaign ?? null, at: new Date().toISOString(),
+      });
+    }
+
+    // Leads move on their own: a paying customer converts their lead.
+    if (type === 'payment.succeeded') await this.convertLead(email);
+
     const exited = await this.journeys.applyGoals(current, type);
     const entered = type === 'contact.unsubscribed' ? 0 : await this.journeys.trigger(current, type, { ...payload, email });
     if (exited || entered) this.logger.log(`${type} ${email}: exited ${exited}, entered ${entered}`);
+  }
+
+  private async convertLead(email: string): Promise<void> {
+    const lead = await this.leadRepo.findOne({ where: { email, deleted_at: IsNull() } });
+    if (!lead || lead.status === 'converted') return;
+    lead.status = 'converted';
+    lead.converted_at = new Date();
+    await this.leadRepo.save(lead);
+    void this.hubspot.writeBack(lead);
   }
 }

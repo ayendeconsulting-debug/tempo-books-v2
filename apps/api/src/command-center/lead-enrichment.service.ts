@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Lead, EnrichmentStatus } from './lead.entity';
 import { MailerService } from './mailer.service';
 import { GrowthBus } from '../growth/growth-bus';
+import { ApolloClient } from '../integrations/apollo.client';
 import { LlmService } from '../ai/services/llm.service';
 
 interface ApolloPerson {
@@ -55,6 +56,7 @@ export class LeadEnrichmentService {
     private readonly configService: ConfigService,
     private readonly mailer: MailerService,
     private readonly bus: GrowthBus,
+    private readonly apollo: ApolloClient,
   ) {
   }
 
@@ -136,28 +138,8 @@ export class LeadEnrichmentService {
   }
 
   private async callApollo(email: string): Promise<ApolloEnrichment | null> {
-    const apiKey = this.configService.get<string>('APOLLO_API_KEY');
-    if (!apiKey) throw new Error('APOLLO_API_KEY not configured');
-
-    const controller = new AbortController();
-    const timeout    = setTimeout(() => controller.abort(), 10000);
-
-    try {
-      const response = await fetch('https://api.apollo.io/v1/people/match', {
-        method:  'POST',
-        headers: {
-          'Content-Type':  'application/json',
-          'Cache-Control': 'no-cache',
-          'x-api-key':     apiKey,
-        },
-        body:   JSON.stringify({ email, reveal_personal_emails: false }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok) throw new Error(`Apollo HTTP ${response.status}`);
-
-      const data   = await response.json() as { person?: ApolloPerson };
-      const person = data.person;
+    {
+      const person = await this.apollo.match(email);
       if (!person) return null;
 
       const locationParts = [person.city, person.state, person.country].filter(Boolean);
@@ -178,8 +160,6 @@ export class LeadEnrichmentService {
         linkedin: person.linkedin_url ?? null,
         industry: person.organization?.industry ?? null,
       };
-    } finally {
-      clearTimeout(timeout);
     }
   }
 

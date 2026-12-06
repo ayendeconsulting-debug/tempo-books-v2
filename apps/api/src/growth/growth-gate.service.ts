@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
 import { Contact } from './contact.entity';
 import { GrowthSettings } from './growth-settings.entity';
 import { marketingBlock } from './contacts.service';
+import { IntegrationsService } from '../integrations/integrations.service';
 
 /** ok, or blocked: stop = never send (consent/suppression); otherwise retry at retryAt. */
 export interface GateResult {
@@ -49,6 +50,7 @@ export class GrowthGateService {
   constructor(
     @InjectRepository(GrowthSettings) private readonly settingsRepo: Repository<GrowthSettings>,
     @InjectRepository(Contact) private readonly contactRepo: Repository<Contact>,
+    @Optional() private readonly integrations?: IntegrationsService,
   ) {}
 
   async settings(): Promise<GrowthSettings> {
@@ -67,6 +69,15 @@ export class GrowthGateService {
     if (!settings.test_mode && contact.last_marketing_at) {
       const free = new Date(contact.last_marketing_at.getTime() + settings.marketing_gap_days * 24 * HOUR);
       if (free > now) return { ok: false, stop: false, reason: `one marketing email per ${settings.marketing_gap_days} days`, retryAt: free };
+    }
+
+    // Cold outreach stays low volume (CASL): its own, much smaller daily cap.
+    if (kind === 'cold') {
+      const coldCap = this.integrations ? await this.integrations.number('cold_daily_cap', 20) : 20;
+      const coldToday = await this.contactRepo.count({ where: { consent_type: 'cold', last_marketing_at: MoreThanOrEqual(startOfTodayToronto(now)) } });
+      if (coldToday >= coldCap) {
+        return { ok: false, stop: false, reason: 'cold daily cap reached', retryAt: new Date(startOfTodayToronto(now).getTime() + 24 * HOUR + settings.window_start_hour * HOUR) };
+      }
     }
 
     const sentToday = await this.contactRepo.count({ where: { last_marketing_at: MoreThanOrEqual(startOfTodayToronto(now)) } });

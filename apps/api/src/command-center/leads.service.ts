@@ -7,6 +7,10 @@ import { ConfigService } from '@nestjs/config';
 import { Lead, LeadStatus, LeadType, EnrichmentStatus } from './lead.entity';
 import { MailerService } from './mailer.service';
 import { GrowthBus } from '../growth/growth-bus';
+import { companyDomain } from '../growth/contacts.service';
+import { IntegrationsService } from '../integrations/integrations.service';
+import { HubSpotClient } from '../integrations/hubspot.client';
+import { titleIsRelevant } from '../integrations/apollo.client';
 
 export interface CreateLeadDto {
   first_name: string;
@@ -21,6 +25,12 @@ export interface CreateLeadDto {
   utm_source?:   string;
   utm_medium?:   string;
   utm_campaign?: string;
+  /** Phase 40.9 C: CASL basis when the source knows it (express = ticked a box; none = no consent recorded). */
+  consent?: 'express' | 'implied_inquiry' | 'none';
+  consent_source?: string;
+  hubspot_id?: string;
+  /** Contact's time zone when the source knows it. */
+  timezone?: string;
 }
 
 export interface UpdateLeadDto {
@@ -55,6 +65,8 @@ export class LeadsService {
     @InjectQueue('lead-enrichment')
     private readonly enrichmentQueue: Queue,
     private readonly configService: ConfigService,
+    private readonly integrations: IntegrationsService,
+    private readonly hubspot: HubSpotClient,
   ) {}
 
   findAll(status?: LeadStatus): Promise<Lead[]> {
@@ -71,6 +83,11 @@ export class LeadsService {
     let lead: Lead;
 
     if (existing) {
+      // Keep the first touch: UTM and HubSpot id only fill gaps.
+      if (dto.utm_source && !existing.utm_source) existing.utm_source = dto.utm_source;
+      if (dto.utm_medium && !existing.utm_medium) existing.utm_medium = dto.utm_medium;
+      if (dto.utm_campaign && !existing.utm_campaign) existing.utm_campaign = dto.utm_campaign;
+      if (dto.hubspot_id && !existing.hubspot_id) existing.hubspot_id = dto.hubspot_id;
       if (dto.first_name) existing.first_name = dto.first_name;
       if (dto.last_name)  existing.last_name  = dto.last_name;
       if (dto.company)    existing.company    = dto.company;
@@ -80,28 +97,41 @@ export class LeadsService {
       if (dto.type)       existing.type       = dto.type;
       lead = await this.repo.save(existing);
     } else {
+      const domain = companyDomain(normalised);
+      // Dedupe by company domain: link to the first lead from the same company.
+      const sibling = domain
+        ? await this.repo.findOne({ where: { company_domain: domain, deleted_at: IsNull() }, order: { created_at: 'ASC' } })
+        : null;
+      const { consent: _c, consent_source: _cs, timezone: _tz, ...fields } = dto;
+      const type = dto.type ?? 'inbound';
       lead = await this.repo.save(
         this.repo.create({
-          ...dto,
+          ...fields,
           email:  normalised,
           source: dto.source ?? 'manual',
-          type:   dto.type   ?? 'inbound',
+          type,
           status: 'new',
+          company_domain: domain,
+          related_lead_id: sibling?.id ?? null,
+          role_relevant: type === 'cold' ? titleIsRelevant(dto.title, await this.integrations.get('cold_titles')) : null,
         }),
       );
     }
 
-    if (isNew && lead.type === 'cold') {
-      this.bus.emit('lead.cold_created', this.eventPayload(lead));
+    // CASL: cold email only to relevant roles; others are kept but never emailed.
+    if (isNew && lead.type === 'cold' && lead.role_relevant) {
+      this.bus.emit('lead.cold_created', this.eventPayload(lead, dto));
     }
 
     if (isNew && lead.type === 'inbound') {
+      this.bus.emit('lead.created', this.eventPayload(lead, dto));
+      // Only people who actually reached out get the "thanks, we got it" email (not CRM imports).
+      if (dto.consent === 'none' || lead.source?.startsWith('hubspot')) return this.afterCreate(lead, isNew);
       try {
         await this.mailer.send('lead_acknowledgement', lead.email, {
           firstName: lead.first_name || 'there',
           bookUrl: `${this.mailer.appUrl()}/pricing`,
         }, { trigger: 'lead.created' });
-        this.bus.emit('lead.created', this.eventPayload(lead));
       } catch (err) {
         this.logger.error(
           `lead.created automation failed for ${lead.email}: ${(err as Error).message}`,
@@ -109,20 +139,25 @@ export class LeadsService {
       }
     }
 
+    return this.afterCreate(lead, isNew);
+  }
+
+  private async afterCreate(lead: Lead, isNew: boolean): Promise<Lead> {
     if (isNew) {
       await this.enqueueEnrichment(lead);
+      void this.hubspot.writeBack(lead);
     }
-
     return lead;
   }
 
   /** Growth event payload for a lead (journeys, consent, UTM kept for revenue by source). */
-  private eventPayload(lead: Lead) {
+  private eventPayload(lead: Lead, dto?: CreateLeadDto) {
     return {
       email: lead.email, first_name: lead.first_name, last_name: lead.last_name, company: lead.company ?? null,
-      lead_id: lead.id, lead_type: lead.type, source: lead.source,
+      lead_id: lead.id, lead_type: lead.type, source: lead.source, title: lead.title ?? null,
       utm_source: lead.utm_source ?? null, utm_medium: lead.utm_medium ?? null, utm_campaign: lead.utm_campaign ?? null,
-      consent_source: `lead form: ${lead.source}`,
+      consent: dto?.consent, timezone: dto?.timezone ?? null,
+      consent_source: dto?.consent_source || `lead: ${lead.source}`,
     };
   }
 
@@ -178,7 +213,9 @@ export class LeadsService {
     if (dto.status === 'converted' && !lead.converted_at) {
       lead.converted_at = new Date();
     }
-    return this.repo.save(lead);
+    const saved = await this.repo.save(lead);
+    if (dto.status && dto.status !== before) void this.hubspot.writeBack(saved);
+    return saved;
   }
 
   async softDelete(id: string): Promise<{ success: boolean }> {
