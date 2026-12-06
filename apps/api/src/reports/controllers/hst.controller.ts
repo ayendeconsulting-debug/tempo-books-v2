@@ -24,6 +24,7 @@ import { PdfJobsService } from '../pdf-jobs.service';
 import { Business } from '../../entities/business.entity';
 import { CreateHSTPeriodDto } from '../dto/hst-period.dto';
 import { Roles } from '../../auth/roles.decorator';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 @Controller('tax')
 export class HstController {
@@ -52,22 +53,26 @@ export class HstController {
   // ── HST Period endpoints ──────────────────────────────────────────────────
 
   @Roles('admin')
+  @RequiresFeature('hst')
   @Post('hst/periods')
   createPeriod(@Req() req: Request, @Body() dto: CreateHSTPeriodDto) {
     return this.hstPeriodService.create(req.user!.businessId, dto);
   }
 
+  @RequiresFeature('hst')
   @Get('hst/periods')
   findAllPeriods(@Req() req: Request) {
     return this.hstPeriodService.findAll(req.user!.businessId);
   }
 
+  @RequiresFeature('hst')
   @Get('hst/periods/:id')
   findOnePeriod(@Req() req: Request, @Param('id') id: string) {
     return this.hstPeriodService.findOne(req.user!.businessId, id);
   }
 
   @Roles('admin')
+  @RequiresFeature('hst')
   @Patch('hst/periods/:id/file')
   filePeriod(@Req() req: Request, @Param('id') id: string) {
     return this.hstPeriodService.file(
@@ -78,6 +83,7 @@ export class HstController {
   }
 
   @Roles('admin')
+  @RequiresFeature('hst')
   @Patch('hst/periods/:id/lock')
   lockPeriod(@Req() req: Request, @Param('id') id: string) {
     return this.hstPeriodService.lock(req.user!.businessId, id);
@@ -85,6 +91,7 @@ export class HstController {
 
   // ── HST Position ──────────────────────────────────────────────────────────
 
+  @RequiresFeature('hst')
   @Get('hst/position')
   getHstPosition(@Req() req: Request) {
     return this.hstReportService.getPosition(req.user!.businessId);
@@ -92,6 +99,7 @@ export class HstController {
 
   // ── HST Report ────────────────────────────────────────────────────────────
 
+  @RequiresFeature('hst')
   @Get('hst/report')
   getCraReport(
     @Req() req: Request,
@@ -116,6 +124,7 @@ export class HstController {
    * Changed from GET to POST to avoid browser tab auth issues (Phase 9 known issue).
    * The frontend calls this via fetch() with the JWT, then polls for the download URL.
    */
+  @RequiresFeature('hst')
   @Post('hst/report/export/pdf')
   @HttpCode(HttpStatus.ACCEPTED)
   async enqueuePdfExport(
@@ -136,6 +145,7 @@ export class HstController {
    * Poll for PDF job status.
    * Returns { job_id, status, download_url?, filename?, error? }
    */
+  @RequiresFeature('hst')
   @Get('hst/report/export/pdf/jobs/:id')
   getPdfJobStatus(@Param('id') jobId: string) {
     return this.pdfJobsService.getPdfJobStatus(jobId);
@@ -147,6 +157,7 @@ export class HstController {
    * Streams the temp file written by the PDF job processor.
    * Resolves the Phase 9 known issue where JWT was not passed to PDF download tab.
    */
+  @RequiresFeature('hst')
   @Get('hst/report/download/:jobId')
   async downloadPdf(
     @Req() req: Request,
@@ -177,6 +188,7 @@ export class HstController {
 
   // ── CSV Export (synchronous — fast, no queue needed) ─────────────────────
 
+  @RequiresFeature('hst')
   @Get('hst/report/export/csv')
   async exportCraCsv(
     @Req() req: Request,

@@ -49,8 +49,8 @@ export function abandonedCartTemplate(vars: AbandonedCartTemplateVars): string {
               You started setting up your Tempo subscription but didn't quite finish.
             </p>
             <p style="margin:0 0 28px;font-size:16px;color:#333333;line-height:1.6;">
-              Your books are waiting. Pick up where you left off — your free 60-day trial is still
-              available, with no charge until the trial ends.
+              Your books are waiting. Pick up where you left off and choose your plan.
+              You can cancel any time from Settings.
             </p>
 
             <!-- CTA -->

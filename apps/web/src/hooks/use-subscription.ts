@@ -1,48 +1,31 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useAuth } from '@clerk/nextjs';
-
-type SubscriptionPlan = 'starter' | 'pro' | 'accountant' | null;
+import { hasFeature, type Feature, type Plan } from '@tempo/core';
+import { livePlan, type SubscriptionView } from '@/lib/subscription-types';
 
 interface UseSubscriptionResult {
-  plan: SubscriptionPlan;
+  /** Plan the business can use now (null before checkout). */
+  plan: Plan | null;
+  subscription: SubscriptionView | null;
   loading: boolean;
+  can: (feature: Feature) => boolean;
 }
 
 export function useSubscription(): UseSubscriptionResult {
-  const { getToken } = useAuth();
-  const [plan, setPlan] = useState<SubscriptionPlan>(null);
+  const [subscription, setSubscription] = useState<SubscriptionView | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-
-    async function fetchSubscription() {
-      try {
-        const token = await getToken();
-        if (!token) { setLoading(false); return; }
-
-        const res = await fetch('/api/proxy/billing/subscription', {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: 'no-store',
-        });
-
-        if (!res.ok) { setLoading(false); return; }
-
-        const data = await res.json();
-        if (!cancelled) {
-          setPlan(data.plan ?? null);
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    fetchSubscription();
+    fetch('/api/proxy/billing/subscription', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (!cancelled) setSubscription(data); })
+      .catch(() => undefined)
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [getToken]);
+  }, []);
 
-  return { plan, loading };
+  const plan = livePlan(subscription);
+  return { plan, subscription, loading, can: (f) => hasFeature(plan, f) };
 }

@@ -14,7 +14,9 @@ import { Request } from 'express';
 import { ArApService } from '../services/ar-ap.service';
 import { CreateArApDto, UpdateArApDto, RecordArApPaymentDto } from '../dto/ar-ap.dto';
 import { Roles } from '../../auth/roles.decorator';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
+@RequiresFeature('bills')
 @Controller('ar-ap')
 export class ArApController {
   constructor(private readonly arApService: ArApService) {}

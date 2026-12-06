@@ -22,12 +22,11 @@ export interface SegmentInfo {
 const SEGMENT_META: Omit<SegmentInfo, 'count'>[] = [
   { key: 'all_users',          label: 'All Users',                description: 'Every user with a valid email' },
   { key: 'all_active',         label: 'Active Subscribers',       description: 'Paid subscriptions (status = active)' },
-  { key: 'trial_active',       label: 'Active Trials',            description: 'Users currently in trial' },
-  { key: 'trial_expiring_7d',  label: 'Trial Expiring (7 days)',  description: 'Trials ending within 7 days' },
-  { key: 'trial_expiring_3d',  label: 'Trial Expiring (3 days)',  description: 'Trials ending within 3 days' },
-  { key: 'plan_starter',       label: 'Personal Plan',            description: 'All Personal subscribers' },
+  { key: 'checkout_unfinished', label: 'Checkout Not Finished',   description: 'Signed up but never paid' },
+  { key: 'plan_basic',         label: 'Basic Plan',               description: 'All Basic subscribers' },
   { key: 'plan_pro',           label: 'Pro Plan',                 description: 'All Pro subscribers' },
-  { key: 'plan_accountant',    label: 'Accountant Plan',          description: 'All Accountant subscribers' },
+  { key: 'plan_business',      label: 'Business Plan',            description: 'All Business subscribers' },
+  { key: 'read_only',          label: 'Read Only',                description: 'Past due more than 7 days or ended' },
   { key: 'no_bank_connected',  label: 'No Bank Connected',        description: 'Signed up but no Plaid connection' },
   { key: 'payment_failed',     label: 'Payment Failed',           description: 'Subscriptions with past_due status' },
   { key: 'cold_leads',         label: 'Cold Leads',               description: 'Manually added cold leads not yet converted' },
@@ -52,12 +51,11 @@ export class SegmentationService {
     switch (segmentKey) {
       case 'all_users':          return this.querySubs([]);
       case 'all_active':         return this.querySubs([], 'active');
-      case 'trial_active':       return this.querySubs([], 'trialing');
-      case 'trial_expiring_7d':  return this.queryTrialExpiring(7);
-      case 'trial_expiring_3d':  return this.queryTrialExpiring(3);
-      case 'plan_starter':       return this.queryByPlan('starter');
+      case 'checkout_unfinished': return this.querySubs([], 'incomplete');
+      case 'plan_basic':         return this.queryByPlan('basic');
       case 'plan_pro':           return this.queryByPlan('pro');
-      case 'plan_accountant':    return this.queryByPlan('accountant');
+      case 'plan_business':      return this.queryByPlan('business');
+      case 'read_only':          return this.querySubs([], 'read_only');
       case 'no_bank_connected':  return this.queryNoBankConnected();
       case 'payment_failed':     return this.querySubs([], 'past_due');
       case 'cold_leads':         return this.queryColdLeads();
@@ -147,26 +145,7 @@ export class SegmentationService {
       .where('sub.customer_email IS NOT NULL')
       .andWhere('biz.deleted_at IS NULL')
       .andWhere('sub.plan = :plan', { plan })
-      .andWhere('sub.status IN (:...statuses)', { statuses: ['active', 'trialing'] })
-      .select('sub.customer_email', 'email')
-      .addSelect('biz.name', 'businessName')
-      .addSelect('sub.business_id', 'businessId');
-
-    return qb.getRawMany();
-  }
-
-  private async queryTrialExpiring(days: number): Promise<SegmentRecipient[]> {
-    const now = new Date();
-    const future = new Date();
-    future.setDate(future.getDate() + days);
-
-    const qb = this.subRepo
-      .createQueryBuilder('sub')
-      .innerJoin(Business, 'biz', 'biz.id::text = sub.business_id::text')
-      .where('sub.customer_email IS NOT NULL')
-      .andWhere('biz.deleted_at IS NULL')
-      .andWhere('sub.status = :status', { status: 'trialing' })
-      .andWhere('sub.trial_ends_at BETWEEN :now AND :future', { now, future })
+      .andWhere('sub.status IN (:...statuses)', { statuses: ['active', 'past_due'] })
       .select('sub.customer_email', 'email')
       .addSelect('biz.name', 'businessName')
       .addSelect('sub.business_id', 'businessId');
@@ -180,7 +159,7 @@ export class SegmentationService {
       .innerJoin(Business, 'biz', 'biz.id::text = sub.business_id::text')
       .where('sub.customer_email IS NOT NULL')
       .andWhere('biz.deleted_at IS NULL')
-      .andWhere('sub.status IN (:...statuses)', { statuses: ['active', 'trialing'] })
+      .andWhere('sub.status IN (:...statuses)', { statuses: ['active', 'past_due'] })
       .andWhere(
         `NOT EXISTS (
           SELECT 1 FROM plaid_items pi

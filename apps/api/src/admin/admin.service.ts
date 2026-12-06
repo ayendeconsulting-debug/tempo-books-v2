@@ -174,26 +174,29 @@ export class AdminService {
       await this.businessRepo.save(business);
     }
 
-    const trialEnd = new Date(dto.trialEndsAt);
+    // Demo and seeded accounts are complimentary: active, no Stripe.
+    // trialEndsAt is kept as the request field name; it is the access end date.
+    const accessEnd = new Date(dto.trialEndsAt);
     const existing = await this.subscriptionRepo.findOne({ where: { business_id: business.id } });
+    const compPatch = {
+      plan: dto.plan,
+      status: 'active' as const,
+      is_comp: true,
+      comp_note: 'Demo account',
+      current_period_end: accessEnd,
+      past_due_since: null,
+      read_only_since: null,
+    };
 
     if (existing) {
-      await this.subscriptionRepo.update(existing.id, {
-        plan: dto.plan,
-        status: 'active',
-        trial_ends_at: trialEnd,
-        current_period_end: trialEnd,
-      });
+      await this.subscriptionRepo.update(existing.id, compPatch);
     } else {
       await this.subscriptionRepo.save(
         this.subscriptionRepo.create({
           business_id: business.id,
-          plan: dto.plan,
-          status: 'active',
           billing_cycle: 'monthly',
           currency: 'cad',
-          trial_ends_at: trialEnd,
-          current_period_end: trialEnd,
+          ...compPatch,
         }),
       );
     }
@@ -593,7 +596,7 @@ export class AdminService {
     const trialEndsAt = dto.trialEndsAt ?? ONE_YEAR_FROM_NOW();
     const result = await this.seedAccount({
       businessName: dto.businessName, clerkOrgId: dto.orgId,
-      mode: BusinessMode.PERSONAL, plan: 'starter' as SubscriptionPlan, trialEndsAt,
+      mode: BusinessMode.PERSONAL, plan: 'basic' as SubscriptionPlan, trialEndsAt,
     });
     await this.seedTransactions(result.businessId, 'personal_6mo');
     return result;
@@ -619,7 +622,7 @@ export class AdminService {
     const trialEndsAt = dto.trialEndsAt ?? ONE_YEAR_FROM_NOW();
     const result = await this.seedAccount({
       businessName: dto.businessName, clerkOrgId: dto.orgId,
-      mode: BusinessMode.BUSINESS, plan: 'pro' as SubscriptionPlan, trialEndsAt,
+      mode: BusinessMode.BUSINESS, plan: 'business' as SubscriptionPlan, trialEndsAt,
     });
     await this.seedTransactions(result.businessId, 'business_enriched');
     return result;

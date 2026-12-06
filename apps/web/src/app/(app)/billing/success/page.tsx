@@ -1,133 +1,78 @@
 import Link from 'next/link';
-import { CheckCircle2, ArrowRight, Sparkles } from 'lucide-react';
-import { apiGet } from '@/lib/api';
+import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { auth } from '@clerk/nextjs/server';
+import { PLAN_LABEL, isPlan } from '@tempo/core';
+import { api } from '@/lib/api';
+import type { SubscriptionView } from '@/lib/subscription-types';
 
-interface SubscriptionStatus {
-  status: string;
-  plan: string | null;
-  billing_cycle: string | null;
-  trial_ends_at: string | null;
-  current_period_end: string | null;
-  days_remaining: number | null;
-  mbg_ends_at: string | null;
-  readonly_started_at: string | null;
-}
-
-const PLAN_LABELS: Record<string, string> = { starter: 'Personal', pro: 'Pro' };
-const API_URL = process.env.API_URL || 'http://localhost:3005';
-
-function formatLongDate(iso: string | null): string | null {
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-}
-
-function plus14Days(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + 14);
-  return d.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-}
-
+/**
+ * Stripe Checkout lands here. We confirm the session with the API straight
+ * away (the webhook may still be on its way) so the app opens at once.
+ * First-time buyers coming from onboarding go on to connect a bank.
+ */
 export default async function BillingSuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ trial?: string; session_id?: string }>;
+  searchParams: Promise<{ session_id?: string }>;
 }) {
-  const params         = await searchParams;
-  const cookieStore    = await cookies();
-  const fromOnboarding = cookieStore.get('onboarding_checkout');
+  const { session_id } = await searchParams;
+  const cookieStore = await cookies();
+  const fromOnboarding = !!cookieStore.get('onboarding_checkout');
 
-  // Onboarding completers short-circuit to next-step destination — never see this card.
-  if (fromOnboarding) {
-    try {
-      const { getToken } = await auth();
-      const token        = await getToken();
-      if (token) {
-        await fetch(`${API_URL}/businesses/me`, {
-          method:  'PATCH',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body:    JSON.stringify({ settings: { mode_selected: true } }),
-          cache:   'no-store',
-        });
-      }
-    } catch (err) {
-      console.error('[billing/success] Failed to mark onboarding complete:', err);
-    }
-    redirect('/banks');
+  let sub: SubscriptionView | null = null;
+  try {
+    sub = session_id
+      ? await api<SubscriptionView>('/billing/confirm-checkout', { method: 'POST', body: JSON.stringify({ session_id }) })
+      : await api<SubscriptionView>('/billing/subscription', { method: 'GET' });
+  } catch {
+    sub = null;
   }
 
-  // Branch detection. session_id wins if both ?trial=true and ?session_id= are present (SRD §4.6).
-  const isTrialBranch = params.trial === 'true' && !params.session_id;
+  const paid = !!sub && sub.status !== 'none' && sub.status !== 'incomplete';
+  if (paid && fromOnboarding) redirect('/banks');
 
-  let subscription: SubscriptionStatus | null = null;
-  if (!isTrialBranch) {
-    try {
-      subscription = await apiGet<SubscriptionStatus>('/billing/subscription');
-    } catch {
-      // Graceful degrade — fall through to generic confirmation card.
-    }
-  }
-
-  const planLabel           = subscription?.plan ? PLAN_LABELS[subscription.plan] ?? subscription.plan : null;
-
-  const trialEndDate = formatLongDate(subscription?.trial_ends_at ?? null) ?? plus14Days();
+  const planLabel = sub?.plan && isPlan(sub.plan) ? PLAN_LABEL[sub.plan] : null;
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-6 py-16">
-      <div className="max-w-lg w-full text-center">
-
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-light mb-6">
-          <CheckCircle2 className="w-8 h-8 text-primary" />
-        </div>
-
-        {/* Branch 1: Starter/Pro no-card 14-day trial */}
-        {isTrialBranch && (
+    <div className="flex min-h-[80vh] items-center justify-center px-4 py-16 sm:px-6">
+      <div className="w-full max-w-lg text-center">
+        {paid ? (
           <>
-            <h1 className="text-3xl font-bold text-foreground mb-3">Your free trial has started!</h1>
-            <p className="text-muted-foreground mb-8 leading-relaxed">
-              14 days of full access. No credit card required.
-            </p>
-            <div className="bg-card border border-primary/30 rounded-2xl p-6 mb-8 text-left">
-              <div className="flex items-start gap-3">
-                <Sparkles className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-primary mb-1">Trial ends {trialEndDate}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Your trial expires after 14 days. Upgrade anytime to keep full access — your data stays read-only for 90 days after expiry.
-                  </p>
-                </div>
-              </div>
+            <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary-light">
+              <CheckCircle2 className="h-8 w-8 text-primary" aria-hidden="true" />
             </div>
-          </>
-        )}
-
-        {/* Fallback: neither parameter set, OR session_id branch but subscription fetch failed (SRD §4.6) */}
-        {!isTrialBranch && (
-          <>
-            <h1 className="text-3xl font-bold text-foreground mb-3">You&apos;re all set!</h1>
-            <p className="text-muted-foreground mb-8 leading-relaxed">
-              Welcome to Tempo Books. Your account is ready.
+            <h1 className="mb-3 text-3xl font-bold text-foreground">You&apos;re all set</h1>
+            <p className="mb-8 leading-relaxed text-muted-foreground">
+              Thanks for your payment.
               {planLabel && <> You&apos;re on the <strong className="text-foreground">{planLabel}</strong> plan.</>}
             </p>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/banks" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-primary px-6 text-[15px] font-medium text-primary-foreground hover:bg-primary-hover">
+                Connect your bank <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <Link href="/dashboard" className="inline-flex min-h-12 items-center justify-center rounded-md border border-border px-6 text-[15px] font-medium text-foreground hover:bg-accent">
+                Go to your dashboard
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-full bg-muted">
+              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden="true" />
+            </div>
+            <h1 className="mb-3 text-3xl font-bold text-foreground">Confirming your payment</h1>
+            <p className="mb-8 leading-relaxed text-muted-foreground">
+              This usually takes a few seconds. Refresh the page if it doesn&apos;t move on.
+            </p>
+            <Link href={session_id ? `/billing/success?session_id=${encodeURIComponent(session_id)}` : '/billing/success'}
+              className="inline-flex min-h-12 items-center justify-center rounded-md bg-primary px-6 text-[15px] font-medium text-primary-foreground hover:bg-primary-hover">
+              Check again
+            </Link>
           </>
         )}
-
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link href="/dashboard"
-            className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-semibold text-sm hover:bg-primary/90 transition-colors">
-            Go to Dashboard <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="/banks"
-            className="inline-flex items-center justify-center gap-2 border border-border text-foreground px-6 py-3 rounded-xl font-semibold text-sm hover:border-primary hover:text-primary transition-colors">
-            Connect your bank
-          </Link>
-        </div>
-
-        <p className="text-xs text-muted-foreground mt-6">
-          Questions?{' '}
-          <a href="mailto:hello@gettempo.ca" className="text-primary hover:underline underline-offset-2">hello@gettempo.ca</a>
+        <p className="mt-6 text-xs text-muted-foreground">
+          Questions? <a href="mailto:hello@gettempo.ca" className="text-primary underline-offset-2 hover:underline">hello@gettempo.ca</a>
         </p>
       </div>
     </div>

@@ -21,48 +21,12 @@ async function getMyBusiness(): Promise<Business | null> {
   catch { return null; }
 }
 
-async function getBillingPlan(): Promise<string | null> {
-  try {
-    const res = await apiGet<{ plan_name?: string; status?: string }>('/billing/status');
-    return (res as any)?.plan_name ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export default async function ImportPage() {
-  const [accounts, business, planResult, batchesResult] = await Promise.all([
+  const [accounts, business, batchesResult] = await Promise.all([
     getAccounts(),
     getMyBusiness(),
-    getBillingPlan(),
     listImportBatches(1),
   ]);
-
-  const isStarter = planResult === 'starter';
-
-  if (isStarter) {
-    return (
-      <div className="p-8 max-w-xl mx-auto text-center space-y-4">
-        <div className="w-14 h-14 rounded-full bg-accent-teal-muted flex items-center justify-center mx-auto">
-          <svg className="w-7 h-7 text-accent-teal" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
-        </div>
-        <h1 className="text-xl font-semibold text-foreground">CSV & PDF Import</h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          File import is available on the Pro, Freelancer, and Accountant plans.
-          Upgrade to import bank statements and credit card exports directly into Tempo Books.
-        </p>
-        <Link
-          href="/settings/billing"
-          className="inline-block mt-2 px-5 py-2.5 rounded-lg text-sm font-semibold text-white"
-          style={{ backgroundColor: 'var(--accent-teal)' }}
-        >
-          Upgrade plan
-        </Link>
-      </div>
-    );
-  }
 
   const batches = batchesResult.success ? (batchesResult.data?.data ?? []) : [];
   const totalBatches = batchesResult.data?.total ?? 0;

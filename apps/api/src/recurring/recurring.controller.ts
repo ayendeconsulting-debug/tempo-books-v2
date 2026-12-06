@@ -14,7 +14,9 @@ import { Request } from 'express';
 import { RecurringService } from './recurring.service';
 import { CreateRecurringDto, UpdateRecurringDto } from './dto/recurring.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
+@RequiresFeature('recurring_entries')
 @Controller('recurring')
 export class RecurringController {
   constructor(private readonly recurringService: RecurringService) {}

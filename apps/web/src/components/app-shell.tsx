@@ -6,13 +6,16 @@ import { Menu } from 'lucide-react';
 import { Sidebar } from '@/components/sidebar';
 import { AiChatWidget } from '@/components/ai-chat-widget';
 import { BusinessMode } from '@/types';
+import type { Plan } from '@tempo/core';
 
 interface AppShellProps {
   mode: BusinessMode;
+  plan: Plan | null;
+  showAll?: boolean;
   children: React.ReactNode;
 }
 
-export function AppShell({ mode, children }: AppShellProps) {
+export function AppShell({ mode, plan, showAll = false, children }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
 
@@ -24,6 +27,8 @@ export function AppShell({ mode, children }: AppShellProps) {
     <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar
         mode={mode}
+        plan={plan}
+        showAll={showAll}
         isMobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />

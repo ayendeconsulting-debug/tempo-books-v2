@@ -1,131 +1,78 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   InternalServerErrorException,
   Logger,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import Stripe from 'stripe';
 import {
-  Subscription,
-  SubscriptionPlan,
-  SubscriptionStatus,
-  TrialType,
-} from '../entities/subscription.entity';
+  BillingCycle,
+  Plan,
+  PLAN_LABEL,
+  PLAN_PRICE_CAD,
+  pastDueDaysLeft,
+} from '@tempo/core';
+import { Subscription, SubscriptionStatus } from '../entities/subscription.entity';
 import { CreateCheckoutSessionDto } from './dto/billing.dto';
 import { EmailService } from '../email/email.service';
 import { ReferralsService } from '../referrals/referrals.service';
+import { BusinessesService } from '../businesses/businesses.service';
+import {
+  classifyPlanChange,
+  fromUnix,
+  mapStripeStatus,
+  monthlyAmountCents,
+  periodEnd,
+  planFromSubscription,
+  priceIdFor,
+  refId,
+} from './stripe-mapping';
 
-// -- Price ID helpers --------------------------------------------------------
-function getPriceId(
-  plan: 'starter' | 'pro' | 'accountant',
-  cycle: 'monthly' | 'annual',
-): string {
-  const map: Record<string, string | undefined> = {
-    starter_monthly:    process.env.STRIPE_STARTER_MONTHLY_PRICE_ID,
-    starter_annual:     process.env.STRIPE_STARTER_ANNUAL_PRICE_ID,
-    pro_monthly:        process.env.STRIPE_PRO_MONTHLY_PRICE_ID,
-    pro_annual:         process.env.STRIPE_PRO_ANNUAL_PRICE_ID,
-    accountant_monthly: process.env.STRIPE_ACCOUNTANT_MONTHLY_PRICE_ID,
-    accountant_annual:  process.env.STRIPE_ACCOUNTANT_ANNUAL_PRICE_ID,
-  };
-  const priceId = map[`${plan}_${cycle}`];
-  if (!priceId) {
-    throw new InternalServerErrorException(
-      `Stripe price ID not configured for ${plan} ${cycle}`,
-    );
-  }
-  return priceId;
-}
-
-function planFromPriceId(priceId: string): SubscriptionPlan {
-  const starterIds = [
-    process.env.STRIPE_STARTER_MONTHLY_PRICE_ID,
-    process.env.STRIPE_STARTER_ANNUAL_PRICE_ID,
-  ];
-  const proIds = [
-    process.env.STRIPE_PRO_MONTHLY_PRICE_ID,
-    process.env.STRIPE_PRO_ANNUAL_PRICE_ID,
-  ];
-  const accountantIds = [
-    process.env.STRIPE_ACCOUNTANT_MONTHLY_PRICE_ID,
-    process.env.STRIPE_ACCOUNTANT_ANNUAL_PRICE_ID,
-  ];
-  if (starterIds.includes(priceId))    return 'starter';
-  if (proIds.includes(priceId))        return 'pro';
-  if (accountantIds.includes(priceId)) return 'accountant';
-  return 'starter';
-}
-
-function billingCycleFromPriceId(priceId: string): 'monthly' | 'annual' {
-  const annualIds = [
-    process.env.STRIPE_STARTER_ANNUAL_PRICE_ID,
-    process.env.STRIPE_PRO_ANNUAL_PRICE_ID,
-    process.env.STRIPE_ACCOUNTANT_ANNUAL_PRICE_ID,
-  ];
-  return annualIds.includes(priceId) ? 'annual' : 'monthly';
-}
-
-function formatAmount(unitAmount: number | null, currency: string): string {
-  if (unitAmount === null) return 'your plan rate';
-  const dollars = unitAmount / 100;
-  const currencyUpper = (currency || 'cad').toUpperCase();
-  return '$' + dollars.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currencyUpper;
+function formatAmount(cents: number | null, currency: string): string {
+  if (cents === null) return 'your plan rate';
+  return '$' + (cents / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (currency || 'cad').toUpperCase();
 }
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-CA', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  return date.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-function planLabel(plan: SubscriptionPlan): string {
-  const labels: Record<SubscriptionPlan, string> = {
-    starter:    'Personal',
-    pro:        'Pro',
-    accountant: 'Accountant',
-  };
-  return labels[plan] ?? 'Personal';
-}
-
-/**
- * Compute normalised monthly revenue in cents from a Stripe price object.
- * Annual plans are divided by 12.
- */
-function computeMonthlyAmountCents(price: Stripe.Price | undefined): number {
-  if (!price) return 0;
-  const unitAmount = price.unit_amount ?? 0;
-  const interval   = price.recurring?.interval;
-  return interval === 'year' ? Math.round(unitAmount / 12) : unitAmount;
+export interface SubscriptionView {
+  status: SubscriptionStatus | 'none';
+  plan: Plan | null;
+  billing_cycle: BillingCycle | null;
+  current_period_end: Date | null;
+  cancel_at_period_end: boolean;
+  scheduled_plan: Plan | null;
+  scheduled_billing_cycle: BillingCycle | null;
+  scheduled_change_at: Date | null;
+  past_due_since: Date | null;
+  past_due_days_left: number | null;
+  read_only_since: Date | null;
+  is_comp: boolean;
+  has_stripe_customer: boolean;
+  next_charge_cents: number | null;
+  next_charge_at: Date | null;
 }
 
 /**
- * Phase 27.2 A-6: Safely parse a trial_type string from Stripe metadata.
- * Returns the parsed value if it matches the known enum set, otherwise null.
- * Used in webhook handlers to harvest trial_type written by A-2 signup pipelines.
+ * Phase 40.3 billing.
+ *
+ * - No free trial: onboarding ends at Stripe Checkout and the app opens
+ *   after payment (checkout.session.completed / customer.subscription.*).
+ * - Plan decides business mode (Basic personal, Pro freelancer, Business
+ *   business).
+ * - Upgrades apply at once with proration; downgrades are booked for the end
+ *   of the period with a Stripe subscription schedule. Data is always kept.
+ * - Failed payment: past_due with a banner for 7 days, then read_only (see
+ *   BillingStateProcessor). Cancelled subscriptions also become read only.
+ * - Comp / ambassador accounts: active with no Stripe subscription.
  */
-function parseTrialTypeFromMetadata(raw: string | undefined): TrialType | null {
-  if (raw === 'none' || raw === 'no_card_14d' || raw === 'mbg_30d') {
-    return raw;
-  }
-  return null;
-}
-
-/**
- * Phase 27.2 A-6: Safely parse an ISO-8601 timestamp string from Stripe metadata.
- * Returns a Date if the input is parseable, otherwise null. Used to harvest
- * mbg_ends_at written by buildAccountantCheckoutSession().
- */
-function parseTimestampFromMetadata(raw: string | undefined): Date | null {
-  if (!raw) return null;
-  const d = new Date(raw);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-// -- Service -----------------------------------------------------------------
 @Injectable()
 export class BillingService {
   private readonly logger = new Logger(BillingService.name);
@@ -136,6 +83,7 @@ export class BillingService {
     private readonly subscriptionRepo: Repository<Subscription>,
     private readonly emailService: EmailService,
     private readonly referralsService: ReferralsService,
+    private readonly businessesService: BusinessesService,
   ) {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     if (!secretKey) {
@@ -146,144 +94,297 @@ export class BillingService {
     });
   }
 
+  /** Test hook: swap in a fake Stripe client. */
+  setStripeClient(client: Stripe): void {
+    (this as unknown as { stripe: Stripe }).stripe = client;
+  }
+
+  private frontendUrl(): string {
+    return process.env.FRONTEND_URL?.split(',')[0]?.trim() || 'https://gettempo.ca';
+  }
+
+  private requirePrice(plan: Plan, cycle: BillingCycle): string {
+    const priceId = priceIdFor(plan, cycle);
+    if (!priceId) {
+      throw new InternalServerErrorException(`Checkout for ${PLAN_LABEL[plan]} (${cycle}) is not set up yet.`);
+    }
+    return priceId;
+  }
+
   // ==========================================================================
-  // Phase 27.2 A-2: createCheckoutSession is now a router by plan tier.
-  //
-  // Starter/Pro -> createTrialSubscriptionRecord() : no Stripe, local 14-day trial
-  //
-  // Both pipelines return { url } so the controller and frontend callers
-  // are unchanged. For the no-card trial pipeline the URL skips Stripe and
-  // points directly to the success page with ?trial=true.
+  // Checkout and plan management
   // ==========================================================================
+
+  /**
+   * Start Stripe Checkout for a plan. A business that already pays is sent
+   * through changePlan instead, so it never ends up with two subscriptions.
+   */
   async createCheckoutSession(
     businessId: string,
     userId: string,
     dto: CreateCheckoutSessionDto,
   ): Promise<{ url: string }> {
-    return this.createTrialSubscriptionRecord(businessId, userId, dto);
-  }
+    const existing = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
 
-  /**
-   * Phase 27.2 A-2 : No-card 14-day trial pipeline (Starter, Pro).
-   *
-   * Creates or updates a subscriptions row with trial_type='no_card_14d'.
-   * No Stripe customer, no Stripe subscription. Billing is deferred until
-   * the user explicitly subscribes via the in-app trial banner or settings.
-   *
-   * Idempotent behaviour: if a prior subscription row exists (legacy 60-day
-   * trial, cancelled, or partial state), we reset it to a fresh 14-day trial
-   * with all Phase 27.2 columns cleared. Stripe linkage is explicitly nulled.
-   */
-  private async createTrialSubscriptionRecord(
-    businessId: string,
-    userId: string,
-    dto: CreateCheckoutSessionDto,
-  ): Promise<{ url: string }> {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
-    const now         = new Date();
-    const trialEndsAt = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+    if (existing?.stripe_subscription_id && ['active', 'past_due'].includes(existing.status)) {
+      await this.changePlan(businessId, dto.plan, dto.billing_cycle);
+      return { url: this.frontendUrl() + '/settings?billing=updated' };
+    }
 
-    const existing = await this.subscriptionRepo.findOne({
-      where: { business_id: businessId },
+    const priceId = this.requirePrice(dto.plan, dto.billing_cycle);
+
+    let customerId = existing?.stripe_customer_id ?? null;
+    if (!customerId) {
+      const customer = await this.stripe.customers.create({
+        email: dto.email,
+        metadata: { business_id: businessId, clerk_user_id: userId },
+      });
+      customerId = customer.id;
+    }
+
+    const metadata = {
+      business_id: businessId,
+      clerk_user_id: userId,
+      plan: dto.plan,
+      billing_cycle: dto.billing_cycle,
+    };
+
+    const session = await this.stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: customerId,
+      client_reference_id: businessId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      subscription_data: { metadata },
+      metadata,
+      allow_promotion_codes: true,
+      success_url: this.frontendUrl() + '/billing/success?session_id={CHECKOUT_SESSION_ID}',
+      cancel_url: this.frontendUrl() + (dto.cancel_path ?? '/pricing'),
     });
+    if (!session.url) {
+      throw new InternalServerErrorException('Could not start Stripe Checkout.');
+    }
 
+    // Remember the choice so the app can show it while payment confirms.
     if (existing) {
       await this.subscriptionRepo.update(existing.id, {
-        plan:                   dto.plan,
-        billing_cycle:          dto.billing_cycle,
-        status:                 'trialing',
-        trial_type:             'no_card_14d',
-        trial_ends_at:          trialEndsAt,
-        trial_reminder_sent_at: null,
-        // Fresh trial: clear any prior Stripe linkage and Phase 27.2 state
-        stripe_customer_id:     null,
-        stripe_subscription_id: null,
-        card_collected_at:      null,
-        mbg_ends_at:            null,
-        readonly_started_at:    null,
-        archived_at:            null,
-        currency:               'cad',
+        stripe_customer_id: customerId,
+        ...(existing.status === 'incomplete' ? { plan: dto.plan, billing_cycle: dto.billing_cycle } : {}),
       });
     } else {
       await this.subscriptionRepo.save(
         this.subscriptionRepo.create({
-          business_id:   businessId,
-          plan:          dto.plan,
+          business_id: businessId,
+          stripe_customer_id: customerId,
+          plan: dto.plan,
           billing_cycle: dto.billing_cycle,
-          status:        'trialing',
-          trial_type:    'no_card_14d',
-          trial_ends_at: trialEndsAt,
-          currency:      'cad',
+          status: 'incomplete',
+          currency: 'cad',
         }),
       );
     }
 
-    this.logger.log(
-      'No-card trial started - business: ' + businessId +
-      ' plan: ' + dto.plan + ' cycle: ' + dto.billing_cycle +
-      ' user: ' + userId +
-      ' ends: ' + trialEndsAt.toISOString(),
-    );
-
-    // The frontend redirects to this URL. The success page will be updated
-    // in A-11 to render trial-specific copy when ?trial=true is present.
-    return { url: frontendUrl + '/billing/success?trial=true' };
+    this.logger.log(`Checkout started - business ${businessId} ${dto.plan}/${dto.billing_cycle}`);
+    return { url: session.url };
   }
 
-  async createPortalSession(
-    businessId: string,
-    returnUrl: string,
-  ): Promise<{ url: string }> {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
+  /** Change plan or billing cycle for a business that already pays. */
+  async changePlan(businessId: string, plan: Plan, cycle: BillingCycle): Promise<SubscriptionView> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (!sub) throw new NotFoundException('No subscription found for this business.');
+    if (sub.is_comp) throw new BadRequestException('This is a complimentary account. Contact support to change it.');
+    if (!sub.stripe_subscription_id) throw new BadRequestException('Choose a plan at checkout first.');
 
-    const subscription = await this.subscriptionRepo.findOne({
-      where: { business_id: businessId },
-    });
+    const kind = classifyPlanChange({ plan: sub.plan, cycle: sub.billing_cycle }, { plan, cycle });
+    const newPrice = this.requirePrice(plan, cycle);
+    const stripeSub = await this.stripe.subscriptions.retrieve(sub.stripe_subscription_id);
+    const current = planFromSubscription(stripeSub);
+    if (!current?.itemId) throw new InternalServerErrorException('Stripe subscription has no plan item.');
 
-    if (!subscription?.stripe_customer_id) {
-      return { url: frontendUrl + '/pricing' };
+    // Any booked change is replaced by this one.
+    await this.releaseSchedule(sub);
+
+    if (kind === 'none') {
+      return this.getSubscription(businessId);
     }
 
+    if (kind === 'immediate') {
+      const updated = await this.stripe.subscriptions.update(sub.stripe_subscription_id, {
+        items: [{ id: current.itemId, price: newPrice }],
+        proration_behavior: 'always_invoice',
+        cancel_at_period_end: false,
+        metadata: { business_id: businessId, plan, billing_cycle: cycle },
+      });
+      await this.subscriptionRepo.update(sub.id, {
+        plan,
+        billing_cycle: cycle,
+        cancel_at_period_end: false,
+        current_period_end: periodEnd(updated),
+        monthly_amount_cents: monthlyAmountCents(updated.items.data[0]?.price),
+        scheduled_plan: null,
+        scheduled_billing_cycle: null,
+        scheduled_change_at: null,
+        stripe_schedule_id: null,
+      });
+      await this.businessesService.applyPlan(businessId, plan);
+      this.logger.log(`Upgrade applied - business ${businessId} -> ${plan}/${cycle}`);
+      return this.getSubscription(businessId);
+    }
+
+    // Downgrade: keep the current price until the period ends, then switch.
+    const schedule = await this.stripe.subscriptionSchedules.create({
+      from_subscription: sub.stripe_subscription_id,
+    });
+    const phase = schedule.phases[0];
+    await this.stripe.subscriptionSchedules.update(schedule.id, {
+      end_behavior: 'release',
+      phases: [
+        {
+          items: [{ price: current.priceId!, quantity: 1 }],
+          start_date: phase.start_date,
+          end_date: phase.end_date,
+        },
+        {
+          items: [{ price: newPrice, quantity: 1 }],
+          iterations: 1,
+          metadata: { business_id: businessId, plan, billing_cycle: cycle },
+        },
+      ],
+      metadata: { business_id: businessId },
+    });
+    await this.subscriptionRepo.update(sub.id, {
+      scheduled_plan: plan,
+      scheduled_billing_cycle: cycle,
+      scheduled_change_at: fromUnix(phase.end_date),
+      stripe_schedule_id: schedule.id,
+      cancel_at_period_end: false,
+    });
+    this.logger.log(`Downgrade booked - business ${businessId} -> ${plan}/${cycle} at period end`);
+    return this.getSubscription(businessId);
+  }
+
+  /** Drop a booked downgrade. */
+  async cancelScheduledChange(businessId: string): Promise<SubscriptionView> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (!sub) throw new NotFoundException('No subscription found for this business.');
+    await this.releaseSchedule(sub);
+    return this.getSubscription(businessId);
+  }
+
+  private async releaseSchedule(sub: Subscription): Promise<void> {
+    if (!sub.stripe_schedule_id) return;
+    try {
+      await this.stripe.subscriptionSchedules.release(sub.stripe_schedule_id);
+    } catch (err: any) {
+      // Already released or completed: nothing to undo.
+      this.logger.warn(`Schedule release skipped (${sub.stripe_schedule_id}): ${err?.message ?? err}`);
+    }
+    await this.subscriptionRepo.update(sub.id, {
+      stripe_schedule_id: null,
+      scheduled_plan: null,
+      scheduled_billing_cycle: null,
+      scheduled_change_at: null,
+    });
+  }
+
+  /** Cancel at the end of the paid period (data is kept, account becomes read only). */
+  async cancelSubscription(businessId: string): Promise<SubscriptionView> {
+    const sub = await this.requireStripeSub(businessId);
+    await this.releaseSchedule(sub);
+    await this.stripe.subscriptions.update(sub.stripe_subscription_id, { cancel_at_period_end: true });
+    await this.subscriptionRepo.update(sub.id, { cancel_at_period_end: true });
+    return this.getSubscription(businessId);
+  }
+
+  async resumeSubscription(businessId: string): Promise<SubscriptionView> {
+    const sub = await this.requireStripeSub(businessId);
+    await this.stripe.subscriptions.update(sub.stripe_subscription_id, { cancel_at_period_end: false });
+    await this.subscriptionRepo.update(sub.id, { cancel_at_period_end: false });
+    return this.getSubscription(businessId);
+  }
+
+  private async requireStripeSub(businessId: string): Promise<Subscription> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (!sub?.stripe_subscription_id) throw new NotFoundException('No active Stripe subscription for this business.');
+    return sub;
+  }
+
+  async createPortalSession(businessId: string, returnUrl?: string): Promise<{ url: string }> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (!sub?.stripe_customer_id) {
+      return { url: this.frontendUrl() + '/pricing' };
+    }
     const session = await this.stripe.billingPortal.sessions.create({
-      customer:   subscription.stripe_customer_id,
-      return_url: returnUrl || frontendUrl + '/settings',
+      customer: sub.stripe_customer_id,
+      return_url: returnUrl || this.frontendUrl() + '/settings',
     });
     return { url: session.url };
   }
 
-  async getSubscription(businessId: string) {
-    const subscription = await this.subscriptionRepo.findOne({
-      where: { business_id: businessId },
-    });
-    if (!subscription) {
+  /** Grant or remove a complimentary (ambassador) account. Platform admin only. */
+  async setComp(businessId: string, input: { plan: Plan; note?: string; enabled: boolean }): Promise<SubscriptionView> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (input.enabled) {
+      if (sub?.stripe_subscription_id && ['active', 'past_due'].includes(sub.status)) {
+        throw new ConflictException('This business already pays through Stripe. Cancel that first.');
+      }
+      const patch = {
+        plan: input.plan,
+        status: 'active' as SubscriptionStatus,
+        is_comp: true,
+        comp_note: input.note ?? null,
+        past_due_since: null,
+        read_only_since: null,
+        cancel_at_period_end: false,
+      };
+      if (sub) await this.subscriptionRepo.update(sub.id, patch);
+      else await this.subscriptionRepo.save(this.subscriptionRepo.create({ business_id: businessId, currency: 'cad', ...patch }));
+      await this.businessesService.applyPlan(businessId, input.plan);
+    } else if (sub?.is_comp) {
+      await this.subscriptionRepo.update(sub.id, { is_comp: false, comp_note: null, status: 'read_only', read_only_since: new Date() });
+    }
+    return this.getSubscription(businessId);
+  }
+
+  async getSubscription(businessId: string): Promise<SubscriptionView> {
+    const sub = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+    if (!sub) {
       return {
-        status:             'none',
-        plan:               null,
-        trial_ends_at:      null,
-        current_period_end: null,
-        days_remaining:     null,
-        mbg_ends_at: null,
-        readonly_started_at: null,
-        stripe_customer_id: null,
+        status: 'none', plan: null, billing_cycle: null, current_period_end: null,
+        cancel_at_period_end: false, scheduled_plan: null, scheduled_billing_cycle: null,
+        scheduled_change_at: null, past_due_since: null, past_due_days_left: null,
+        read_only_since: null, is_comp: false, has_stripe_customer: false,
+        next_charge_cents: null, next_charge_at: null,
       };
     }
-    let daysRemaining: number | null = null;
-    if (subscription.status === 'trialing' && subscription.trial_ends_at) {
-      const diff = subscription.trial_ends_at.getTime() - Date.now();
-      daysRemaining = Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
-    }
+    const charges = sub.status === 'active' || sub.status === 'past_due';
+    const nextPlan = sub.scheduled_plan ?? sub.plan;
+    const nextCycle = sub.scheduled_billing_cycle ?? sub.billing_cycle;
+    const nextCharge =
+      charges && !sub.is_comp && !sub.cancel_at_period_end && sub.stripe_subscription_id
+        ? PLAN_PRICE_CAD[nextPlan][nextCycle] * 100
+        : null;
     return {
-      status:             subscription.status,
-      plan:               subscription.plan,
-      billing_cycle:      subscription.billing_cycle,
-      trial_ends_at:      subscription.trial_ends_at,
-      current_period_end: subscription.current_period_end,
-      days_remaining:     daysRemaining,
-      mbg_ends_at: subscription.mbg_ends_at,
-      readonly_started_at: subscription.readonly_started_at,
-      stripe_customer_id: subscription.stripe_customer_id,
+      status: sub.status,
+      plan: sub.plan,
+      billing_cycle: sub.billing_cycle,
+      current_period_end: sub.current_period_end,
+      cancel_at_period_end: sub.cancel_at_period_end,
+      scheduled_plan: sub.scheduled_plan,
+      scheduled_billing_cycle: sub.scheduled_billing_cycle,
+      scheduled_change_at: sub.scheduled_change_at,
+      past_due_since: sub.past_due_since,
+      past_due_days_left: sub.status === 'past_due' ? pastDueDaysLeft(sub.past_due_since) : null,
+      read_only_since: sub.read_only_since,
+      is_comp: sub.is_comp,
+      has_stripe_customer: !!sub.stripe_customer_id,
+      next_charge_cents: nextCharge,
+      next_charge_at: nextCharge !== null ? sub.current_period_end : null,
     };
   }
+
+  // ==========================================================================
+  // Webhooks
+  // ==========================================================================
 
   async handleWebhook(rawBody: Buffer, signature: string): Promise<void> {
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -291,484 +392,285 @@ export class BillingService {
     try {
       event = webhookSecret
         ? this.stripe.webhooks.constructEvent(rawBody, signature, webhookSecret)
-        : JSON.parse(rawBody.toString()) as Stripe.Event;
+        : (JSON.parse(rawBody.toString()) as Stripe.Event);
     } catch (err) {
       this.logger.error('Stripe webhook signature verification failed', err);
       throw new BadRequestException('Invalid Stripe webhook signature');
     }
+    await this.dispatchEvent(event);
+  }
 
+  /** Separated from signature checking so tests can drive it directly. */
+  async dispatchEvent(event: Stripe.Event): Promise<void> {
     this.logger.log('Stripe webhook received: ' + event.type);
-
     switch (event.type) {
       case 'checkout.session.completed':
-        await this.handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
-        break;
+        return this.handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
       case 'checkout.session.expired':
-        await this.handleCheckoutExpired(event.data.object as Stripe.Checkout.Session);
-        break;
+        return this.handleCheckoutExpired(event.data.object as Stripe.Checkout.Session);
+      case 'customer.subscription.created':
       case 'customer.subscription.updated':
-        await this.handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
-        break;
+        return this.handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
       case 'customer.subscription.deleted':
-        await this.handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
-        break;
+        return this.handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
       case 'invoice.payment_failed':
-        await this.handlePaymentFailed(event.data.object as Stripe.Invoice);
-        break;
+        return this.handlePaymentFailed(event.data.object as Stripe.Invoice);
+      case 'invoice.paid':
       case 'invoice.payment_succeeded':
-        await this.handlePaymentSucceeded(event.data.object as Stripe.Invoice);
-        break;
+        return this.handlePaymentSucceeded(event.data.object as Stripe.Invoice, event.type);
       case 'invoice.upcoming':
-        await this.handleInvoiceUpcoming(event.data.object as Stripe.Invoice);
-        break;
-      case 'customer.subscription.trial_will_end':
-        await this.handleTrialWillEnd(event.data.object as Stripe.Subscription);
-        break;
+        return this.handleInvoiceUpcoming(event.data.object as Stripe.Invoice);
       default:
         this.logger.log('Unhandled Stripe event: ' + event.type);
     }
   }
 
-  // -- Webhook handlers -------------------------------------------------------
-
   /**
-   * Phase 27.2 A-6: checkout.session.completed handler.
-   *
-   * Behaviour (changed from pre-A-6):
-   *   - status is now derived from Stripe subscription state via mapStripeStatus()
-   *     instead of hardcoded 'trialing'. This is correct for:
-   *       - Starter/Pro (late card collection via Portal): Stripe reports the
-   *         real subscription state (trialing or active); we mirror it.
-   *       - Accountant Monthly: Stripe reports 'active' immediately (no
-   *         trial_period_days); local status becomes 'active', not 'trialing'.
-   *       - Accountant Annual: same as monthly - straight to 'active'.
-   *   - card_collected_at is populated with the current timestamp, since a
-   *     successful checkout session means a payment method was attached.
-   *   - trial_type is harvested from Stripe subscription metadata if present.
-   *     D-4-A safety: metadata-absence does NOT overwrite an existing value
-   *     to null - TypeORM's update() skips undefined fields.
-   *   - mbg_ends_at is harvested from Stripe subscription metadata if present
-   *     (populated by A-2's buildAccountantCheckoutSession for monthly only).
-   *
-   * Event-ordering note (D-1-B): This handler is the authoritative source of
-   * A-1 column population. customer.subscription.updated is update-only and
-   * will NOT create a row, so handleSubscriptionUpdated silently no-ops if
-   * it arrives before this handler. Stripe guarantees checkout.session.completed
-   * as the terminal event of a checkout flow, so this ordering is safe in practice.
+   * Find the local row for a Stripe subscription: by business_id metadata,
+   * then by subscription id, then by customer id (metadata is missing on
+   * subscriptions created outside our checkout, e.g. in the dashboard).
    */
-  private async handleCheckoutCompleted(
-    session: Stripe.Checkout.Session,
-  ): Promise<void> {
-    const businessId   = session.metadata?.business_id;
-    const plan         = (session.metadata?.plan ?? 'starter') as SubscriptionPlan;
-    const billingCycle = (session.metadata?.billing_cycle ?? 'monthly') as 'monthly' | 'annual';
-    if (!businessId) {
-      this.logger.warn('checkout.session.completed missing business_id');
+  async findRowForStripe(ref: {
+    businessId?: string | null;
+    subscriptionId?: string | null;
+    customerId?: string | null;
+  }): Promise<Subscription | null> {
+    if (ref.businessId) {
+      const row = await this.subscriptionRepo.findOne({ where: { business_id: ref.businessId } });
+      if (row) return row;
+    }
+    if (ref.subscriptionId) {
+      const row = await this.subscriptionRepo.findOne({ where: { stripe_subscription_id: ref.subscriptionId } });
+      if (row) return row;
+    }
+    if (ref.customerId) {
+      const row = await this.subscriptionRepo.findOne({ where: { stripe_customer_id: ref.customerId } });
+      if (row) return row;
+    }
+    return null;
+  }
+
+  /** Sync a finished Checkout session for this business (webhook may lag). */
+  async confirmCheckout(businessId: string, sessionId: string): Promise<SubscriptionView> {
+    const session = await this.stripe.checkout.sessions.retrieve(sessionId);
+    const owner = session.metadata?.business_id ?? session.client_reference_id ?? null;
+    if (owner !== businessId) throw new ForbiddenException('This checkout belongs to a different business.');
+    if (session.status === 'complete') await this.handleCheckoutCompleted(session);
+    return this.getSubscription(businessId);
+  }
+
+  private async handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
+    const businessId = session.metadata?.business_id ?? session.client_reference_id ?? null;
+    const subscriptionId = refId(session.subscription as any);
+    if (!subscriptionId) {
+      this.logger.warn('checkout.session.completed without a subscription - ignored');
       return;
     }
-    const stripeCustomerId     = session.customer as string;
-    const stripeSubscriptionId = session.subscription as string;
+    const stripeSub = await this.stripe.subscriptions.retrieve(subscriptionId);
+    await this.syncFromStripe(stripeSub, {
+      businessId,
+      customerEmail: session.customer_details?.email ?? null,
+      fromCheckout: true,
+    });
+  }
 
-    // Phase 13: capture customer email for trial reminder CRON
-    const customerEmail = session.customer_details?.email ?? null;
+  private async handleSubscriptionUpdated(stripeSub: Stripe.Subscription): Promise<void> {
+    await this.syncFromStripe(stripeSub, { businessId: stripeSub.metadata?.business_id ?? null });
+  }
 
-    // Defaults - overridden from Stripe subscription retrieve below.
-    let mappedStatus:       SubscriptionStatus = 'trialing';
-    let trialEnd:           Date | null = null;
-    let periodEnd:          Date | null = null;
-    let monthlyAmountCents: number | null = null;
-
-    // Phase 27.2 A-6: safety-net signals harvested from Stripe subscription metadata.
-    // Set to undefined (not null) so TypeORM's update() skips them on absence,
-    // preserving any pre-existing local value (D-4-A safety).
-    let trialTypeFromMeta: TrialType | undefined;
-    let mbgEndsAtFromMeta: Date | null | undefined;
-
-    if (stripeSubscriptionId) {
-      try {
-        const stripeSub = await this.stripe.subscriptions.retrieve(stripeSubscriptionId);
-        mappedStatus = this.mapStripeStatus(stripeSub.status);
-        trialEnd     = stripeSub.trial_end          ? new Date(stripeSub.trial_end * 1000)          : null;
-        periodEnd    = stripeSub.current_period_end ? new Date(stripeSub.current_period_end * 1000) : null;
-        // Phase 26: capture normalised monthly revenue for Insights dashboard
-        monthlyAmountCents = computeMonthlyAmountCents(stripeSub.items.data[0]?.price);
-
-        // Phase 27.2 A-6: harvest metadata signals written by A-2 signup pipelines.
-        const metaTrialType = parseTrialTypeFromMetadata(stripeSub.metadata?.trial_type);
-        if (metaTrialType !== null) {
-          trialTypeFromMeta = metaTrialType;
-        }
-        const metaMbgEndsAt = parseTimestampFromMetadata(stripeSub.metadata?.mbg_ends_at);
-        if (metaMbgEndsAt !== null) {
-          mbgEndsAtFromMeta = metaMbgEndsAt;
-        }
-      } catch (err) {
-        this.logger.error('Failed to retrieve Stripe subscription', err);
-      }
+  /**
+   * Bring the local row in line with a Stripe subscription. Creates the row
+   * when needed, always records stripe_subscription_id, and sets the business
+   * mode from the plan.
+   */
+  async syncFromStripe(
+    stripeSub: Stripe.Subscription,
+    opts: { businessId?: string | null; customerEmail?: string | null; fromCheckout?: boolean },
+  ): Promise<Subscription | null> {
+    const customerId = refId(stripeSub.customer as any);
+    let row = await this.findRowForStripe({
+      businessId: opts.businessId,
+      subscriptionId: stripeSub.id,
+      customerId,
+    });
+    const businessId = row?.business_id ?? opts.businessId ?? null;
+    if (!businessId) {
+      this.logger.warn(`Stripe subscription ${stripeSub.id} has no matching business - ignored`);
+      return null;
     }
 
-    const cardCollectedAt = new Date();
+    // An older, different subscription must not overwrite the live one.
+    if (
+      row?.stripe_subscription_id &&
+      row.stripe_subscription_id !== stripeSub.id &&
+      ['active', 'past_due'].includes(row.status) &&
+      ['canceled', 'incomplete_expired'].includes(stripeSub.status)
+    ) {
+      this.logger.log(`Ignoring ended subscription ${stripeSub.id}; business ${businessId} uses ${row.stripe_subscription_id}`);
+      return row;
+    }
 
-    const basePatch = {
-      stripe_customer_id:     stripeCustomerId,
-      stripe_subscription_id: stripeSubscriptionId,
-      plan,
-      billing_cycle:          billingCycle,
-      status:                 mappedStatus,
-      trial_ends_at:          trialEnd,
-      current_period_end:     periodEnd,
-      currency:               'cad',
-      customer_email:         customerEmail,
-      monthly_amount_cents:   monthlyAmountCents,
-      card_collected_at:      cardCollectedAt,
-      // trial_type and mbg_ends_at applied conditionally below to avoid
-      // overwriting pre-existing values with null/undefined (D-4-A).
+    const mapped = planFromSubscription(stripeSub);
+    const status = mapStripeStatus(stripeSub.status, row?.status);
+    const now = new Date();
+    const patch: Partial<Subscription> = {
+      stripe_subscription_id: stripeSub.id,
+      stripe_customer_id: customerId ?? row?.stripe_customer_id ?? null,
+      status,
+      current_period_end: periodEnd(stripeSub),
+      cancel_at_period_end: !!stripeSub.cancel_at_period_end,
+      monthly_amount_cents: monthlyAmountCents(stripeSub.items?.data?.[0]?.price),
+      is_comp: false,
+      past_due_since:
+        status === 'past_due' || status === 'read_only' ? row?.past_due_since ?? now : null,
+      read_only_since: status === 'read_only' || status === 'cancelled' ? row?.read_only_since ?? now : null,
     };
+    if (mapped) {
+      patch.plan = mapped.plan;
+      patch.billing_cycle = mapped.cycle;
+    }
+    if (opts.customerEmail) patch.customer_email = opts.customerEmail;
 
-    const existing = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
-    if (existing) {
-      const updatePatch: Record<string, unknown> = { ...basePatch };
-      if (trialTypeFromMeta !== undefined) {
-        updatePatch.trial_type = trialTypeFromMeta;
-      }
-      if (mbgEndsAtFromMeta !== undefined) {
-        updatePatch.mbg_ends_at = mbgEndsAtFromMeta;
-      }
-      await this.subscriptionRepo.update(existing.id, updatePatch);
+    // A booked downgrade has taken effect, or the schedule is gone.
+    const scheduleId = refId((stripeSub as any).schedule);
+    const downgradeLanded =
+      !!row?.scheduled_plan && !!mapped && mapped.plan === row.scheduled_plan && mapped.cycle === row.scheduled_billing_cycle;
+    if (downgradeLanded || (!scheduleId && row?.stripe_schedule_id)) {
+      patch.scheduled_plan = null;
+      patch.scheduled_billing_cycle = null;
+      patch.scheduled_change_at = null;
+      patch.stripe_schedule_id = null;
+    }
+
+    if (row) {
+      await this.subscriptionRepo.update(row.id, patch as any);
     } else {
-      // Insert path: metadata-absence is OK to write as null explicitly
-      // since there is no prior value to preserve.
-      await this.subscriptionRepo.save(
-        this.subscriptionRepo.create({
-          business_id:            businessId,
-          ...basePatch,
-          trial_type:             trialTypeFromMeta ?? null,
-          mbg_ends_at:            mbgEndsAtFromMeta ?? null,
-        }),
+      row = await this.subscriptionRepo.save(
+        this.subscriptionRepo.create({ business_id: businessId, currency: 'cad', ...patch }),
       );
     }
 
-    this.logger.log(
-      'Subscription created - business: ' + businessId +
-      ' plan: ' + plan +
-      ' status: ' + mappedStatus +
-      ' trial_type: ' + (trialTypeFromMeta ?? 'unset') +
-      ' card_collected: yes' +
-      ' mbg_ends_at: ' + (mbgEndsAtFromMeta ? mbgEndsAtFromMeta.toISOString() : 'none'),
-    );
-
-    // Phase 27.2 A-8: send MBG receipt email for Accountant Monthly signups.
-    // Fires only for trial_type='mbg_30d' (Accountant Monthly specifically).
-    // Accountant Annual (trial_type='none') does not receive this email.
-    if (
-      trialTypeFromMeta === 'mbg_30d' &&
-      customerEmail &&
-      mbgEndsAtFromMeta
-    ) {
-      try {
-        const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
-        const amountCharged = monthlyAmountCents !== null
-          ? formatAmount(monthlyAmountCents, 'cad')
-          : 'your subscription amount';
-        await this.emailService.sendMbgReceipt(customerEmail, {
-          firstName:     'there',
-          planName:      'Accountant Monthly',
-          amountCharged,
-          mbgEndDate:    formatDate(mbgEndsAtFromMeta),
-          portalUrl:     frontendUrl + '/settings/billing',
-        });
-      } catch (err: any) {
-        this.logger.warn(
-          `MBG receipt email failed for ${businessId}: ${err?.message ?? err}`,
-        );
-      }
+    if (mapped && (status === 'active' || status === 'past_due')) {
+      await this.businessesService.applyPlan(businessId, mapped.plan, { completeOnboarding: opts.fromCheckout });
     }
+
+    this.logger.log(`Subscription synced - business ${businessId} ${mapped?.plan ?? '?'} ${status} (${stripeSub.id})`);
+    return this.subscriptionRepo.findOne({ where: { business_id: businessId } });
   }
 
-  /**
-   * Phase 27.2 A-6: checkout.session.expired handler.
-   *
-   * Behaviour (changed from pre-A-6):
-   *   - Abandoned-cart recovery no longer injects trial_period_days: 60.
-   *     Under the new model there is no universal 60-day trial. The regenerated
-   *     checkout is now a straight paid subscription. In practice this path
-   *     is primarily triggered by abandoned Accountant flows (Starter/Pro do
-   *     not reach Stripe Checkout via A-2), so paid recovery is the correct
-   *     default.
-   */
-  private async handleCheckoutExpired(
-    session: Stripe.Checkout.Session,
-  ): Promise<void> {
-    if (process.env.NODE_ENV !== 'production') {
-      this.logger.log('checkout.session.expired - skipping abandoned cart email in non-production');
+  /** Only the matching subscription can cancel a business. */
+  private async handleSubscriptionDeleted(stripeSub: Stripe.Subscription): Promise<void> {
+    const row = await this.subscriptionRepo.findOne({ where: { stripe_subscription_id: stripeSub.id } });
+    if (!row) {
+      this.logger.log(`customer.subscription.deleted for unknown subscription ${stripeSub.id} - ignored`);
       return;
     }
-    const customerEmail = session.customer_details?.email ?? session.customer_email;
-    if (!customerEmail) {
-      this.logger.warn('checkout.session.expired - no customer email, skipping abandoned cart');
-      return;
-    }
-    const originalPriceId = session.line_items?.data?.[0]?.price?.id
-      ?? process.env.STRIPE_ACCOUNTANT_MONTHLY_PRICE_ID;
-    try {
-      const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
-      const newSession  = await this.stripe.checkout.sessions.create({
-        mode: 'subscription',
-        payment_method_collection: 'always',
-        line_items: [{ price: originalPriceId, quantity: 1 }],
-        // Phase 27.2 A-6: no trial_period_days under new model.
-        success_url: frontendUrl + '/billing/success?session_id={CHECKOUT_SESSION_ID}',
-        cancel_url:  frontendUrl + '/pricing',
-        currency:    'cad',
-        expires_at:  Math.floor(Date.now() / 1000) + 86400,
-      });
-      if (newSession.url) {
-        void this.emailService.sendAbandonedCart(customerEmail, { checkoutUrl: newSession.url });
-        this.logger.log('Abandoned cart email sent -> ' + customerEmail);
-      }
-    } catch (err) {
-      this.logger.error('Failed to create abandoned cart checkout session', err);
-    }
-  }
+    await this.subscriptionRepo.update(row.id, {
+      status: 'cancelled',
+      cancel_at_period_end: false,
+      read_only_since: row.read_only_since ?? new Date(),
+      stripe_schedule_id: null,
+      scheduled_plan: null,
+      scheduled_billing_cycle: null,
+      scheduled_change_at: null,
+    });
+    this.logger.log(`Subscription ended - business ${row.business_id} (${stripeSub.id})`);
 
-  /**
-   * Phase 27.2 A-6: customer.subscription.updated handler.
-   *
-   * Behaviour (changed from pre-A-6):
-   *   - If card_collected_at is NULL on the local row, populate it with the
-   *     current timestamp (D-2-A self-healing). Any successful Stripe
-   *     subscription update implies a payment method is attached.
-   *
-   * Deliberately NOT changed (D-1-B):
-   *   - This remains an update-only handler. No row is created here. If the
-   *     row does not yet exist (Accountant signup with out-of-order events),
-   *     the update silently no-ops. handleCheckoutCompleted is the insert path.
-   */
-  private async handleSubscriptionUpdated(
-    stripeSub: Stripe.Subscription,
-  ): Promise<void> {
-    const businessId = stripeSub.metadata?.business_id;
-    if (!businessId) return;
-    const priceId   = stripeSub.items.data[0]?.price?.id ?? '';
-    const plan      = planFromPriceId(priceId);
-    const status    = this.mapStripeStatus(stripeSub.status);
-    const trialEnd  = stripeSub.trial_end          ? new Date(stripeSub.trial_end * 1000)          : null;
-    const periodEnd = stripeSub.current_period_end ? new Date(stripeSub.current_period_end * 1000) : null;
-    // Phase 26: keep monthly revenue in sync on plan changes
-    const monthlyAmountCents = computeMonthlyAmountCents(stripeSub.items.data[0]?.price);
-
-    // Phase 27.2 A-6: self-healing card_collected_at population.
-    const existing = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
-    if (!existing) {
-      this.logger.log('customer.subscription.updated - no local row yet, skipping (will be created by checkout.session.completed)');
-      return;
-    }
-
-    const updatePatch: Record<string, unknown> = {
-      plan,
-      status,
-      trial_ends_at:        trialEnd,
-      current_period_end:   periodEnd,
-      monthly_amount_cents: monthlyAmountCents,
-    };
-    if (!existing.card_collected_at) {
-      updatePatch.card_collected_at = new Date();
-    }
-
-    await this.subscriptionRepo.update({ business_id: businessId }, updatePatch);
-    this.logger.log(
-      'Subscription updated - business: ' + businessId +
-      ' plan: ' + plan +
-      ' status: ' + status +
-      (updatePatch.card_collected_at ? ' (card_collected_at backfilled)' : ''),
-    );
-  }
-
-  private async handleSubscriptionDeleted(
-    stripeSub: Stripe.Subscription,
-  ): Promise<void> {
-    const businessId = stripeSub.metadata?.business_id;
-    if (!businessId) return;
-    await this.subscriptionRepo.update({ business_id: businessId }, { status: 'cancelled' });
-    this.logger.log('Subscription cancelled - business: ' + businessId);
-
-    // Phase 13: send cancellation confirmation email
-    try {
-      const customerId = stripeSub.customer as string;
-      const customer   = await this.stripe.customers.retrieve(customerId);
-      if (customer.deleted) return;
-      const email = (customer as Stripe.Customer).email;
-      if (!email) return;
-      const frontendUrl   = process.env.FRONTEND_URL || 'https://gettempo.ca';
-      const priceId       = stripeSub.items.data[0]?.price?.id ?? '';
-      const plan          = planFromPriceId(priceId);
-      const accessEndDate = stripeSub.current_period_end
-        ? formatDate(new Date(stripeSub.current_period_end * 1000))
-        : 'the end of your billing period';
+    const email = row.customer_email ?? (await this.customerEmail(refId(stripeSub.customer as any)));
+    if (email) {
       void this.emailService.sendCancellationConfirmation(email, {
-        planName:       planLabel(plan),
-        accessEndDate,
-        resubscribeUrl: frontendUrl + '/pricing',
+        planName: PLAN_LABEL[row.plan],
+        accessEndDate: formatDate(new Date()),
+        resubscribeUrl: this.frontendUrl() + '/settings',
       });
-    } catch (err) {
-      this.logger.error('Failed to send cancellation confirmation email', err);
     }
   }
 
   private async handlePaymentFailed(invoice: Stripe.Invoice): Promise<void> {
-    const customerId = invoice.customer as string;
-    if (!customerId) return;
-    await this.subscriptionRepo.update({ stripe_customer_id: customerId }, { status: 'past_due' });
-    this.logger.log('Payment failed - Stripe customer: ' + customerId);
-    try {
-      const customer = await this.stripe.customers.retrieve(customerId);
-      if (customer.deleted) return;
-      const email = (customer as Stripe.Customer).email;
-      if (!email) return;
-      const subscription  = await this.subscriptionRepo.findOne({ where: { stripe_customer_id: customerId } });
-      const frontendUrl   = process.env.FRONTEND_URL || 'https://gettempo.ca';
-      const portalUrl     = frontendUrl + '/settings/billing';
-      const amountStr     = formatAmount(invoice.amount_due, invoice.currency ?? 'cad');
-      const nextRetryDate = invoice.next_payment_attempt
-        ? formatDate(new Date(invoice.next_payment_attempt * 1000))
-        : undefined;
-      void this.emailService.sendPaymentFailed(email, {
-        firstName:     'there',
-        amount:        amountStr,
-        planName:      planLabel(subscription?.plan ?? 'starter'),
-        nextRetryDate,
-        portalUrl,
+    const row = await this.findRowForStripe({
+      subscriptionId: refId(invoice.subscription as any),
+      customerId: refId(invoice.customer as any),
+    });
+    if (!row || row.is_comp) return;
+    if (row.status !== 'read_only') {
+      await this.subscriptionRepo.update(row.id, {
+        status: 'past_due',
+        past_due_since: row.past_due_since ?? new Date(),
       });
-    } catch (err) {
-      this.logger.error('Failed to send payment failed email', err);
+    }
+    this.logger.log(`Payment failed - business ${row.business_id}`);
+    const email = row.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
+    if (email) {
+      void this.emailService.sendPaymentFailed(email, {
+        firstName: 'there',
+        amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
+        planName: PLAN_LABEL[row.plan],
+        nextRetryDate: invoice.next_payment_attempt ? formatDate(new Date(invoice.next_payment_attempt * 1000)) : undefined,
+        portalUrl: this.frontendUrl() + '/settings',
+      });
     }
   }
 
-  // Phase 26: invoice.payment_succeeded - referral commission accrual
-  private async handlePaymentSucceeded(invoice: Stripe.Invoice): Promise<void> {
-    const customerId = invoice.customer as string;
-    if (!customerId) return;
-
-    const subscription = await this.subscriptionRepo.findOne({
-      where: { stripe_customer_id: customerId },
+  private async handlePaymentSucceeded(invoice: Stripe.Invoice, type: string): Promise<void> {
+    const row = await this.findRowForStripe({
+      subscriptionId: refId(invoice.subscription as any),
+      customerId: refId(invoice.customer as any),
     });
-    if (!subscription) return;
+    if (!row) return;
 
-    const periodStart = invoice.period_start
-      ? new Date(invoice.period_start * 1000)
-      : new Date();
-    const periodEnd = invoice.period_end
-      ? new Date(invoice.period_end * 1000)
-      : new Date();
+    if (row.status === 'past_due' || row.status === 'read_only') {
+      await this.subscriptionRepo.update(row.id, { status: 'active', past_due_since: null, read_only_since: null });
+      this.logger.log(`Payment recovered - business ${row.business_id} active again`);
+    }
 
+    // Referral commission once per invoice (Stripe sends both events).
+    if (type !== 'invoice.paid') return;
     try {
       await this.referralsService.processPaymentCommission(
-        subscription.business_id,
-        subscription.monthly_amount_cents ?? 0,
-        periodStart,
-        periodEnd,
+        row.business_id,
+        row.monthly_amount_cents ?? 0,
+        fromUnix(invoice.period_start) ?? new Date(),
+        fromUnix(invoice.period_end) ?? new Date(),
       );
     } catch (err) {
       this.logger.error('Failed to process referral commission', err);
     }
   }
 
-  // Phase 13: invoice.upcoming - send renewal reminder
   private async handleInvoiceUpcoming(invoice: Stripe.Invoice): Promise<void> {
-    const customerId = invoice.customer as string;
-    if (!customerId) return;
+    const row = await this.findRowForStripe({
+      subscriptionId: refId(invoice.subscription as any),
+      customerId: refId(invoice.customer as any),
+    });
+    const email = row?.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
+    if (!email) return;
+    void this.emailService.sendUpcomingPayment(email, {
+      amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
+      renewalDate: invoice.period_end ? formatDate(new Date(invoice.period_end * 1000)) : 'your next billing date',
+      planName: PLAN_LABEL[row?.scheduled_plan ?? row?.plan ?? 'basic'],
+      portalUrl: this.frontendUrl() + '/settings',
+    });
+  }
+
+  private async handleCheckoutExpired(session: Stripe.Checkout.Session): Promise<void> {
+    if (process.env.NODE_ENV !== 'production') return;
+    const email = session.customer_details?.email ?? session.customer_email;
+    const plan = session.metadata?.plan as Plan | undefined;
+    const cycle = session.metadata?.billing_cycle as BillingCycle | undefined;
+    if (!email || !plan || !cycle) return;
+    void this.emailService.sendAbandonedCart(email, {
+      checkoutUrl: this.frontendUrl() + `/pricing?plan=${plan}&cycle=${cycle}`,
+    });
+  }
+
+  private async customerEmail(customerId: string | null): Promise<string | null> {
+    if (!customerId) return null;
     try {
       const customer = await this.stripe.customers.retrieve(customerId);
-      if (customer.deleted) return;
-      const email = (customer as Stripe.Customer).email;
-      if (!email) return;
-      const subscription  = await this.subscriptionRepo.findOne({ where: { stripe_customer_id: customerId } });
-      const frontendUrl   = process.env.FRONTEND_URL || 'https://gettempo.ca';
-      const amountStr     = formatAmount(invoice.amount_due, invoice.currency ?? 'cad');
-      const renewalDate   = invoice.period_end
-        ? formatDate(new Date(invoice.period_end * 1000))
-        : 'your next billing date';
-      void this.emailService.sendUpcomingPayment(email, {
-        amount:      amountStr,
-        renewalDate,
-        planName:    planLabel(subscription?.plan ?? 'starter'),
-        portalUrl:   frontendUrl + '/settings',
-      });
-      this.logger.log('Upcoming payment email sent -> ' + email);
-    } catch (err) {
-      this.logger.error('Failed to send upcoming payment email', err);
-    }
-  }
-
-  private async handleTrialWillEnd(
-    stripeSub: Stripe.Subscription,
-  ): Promise<void> {
-    const businessId = stripeSub.metadata?.business_id;
-    const trialEnd   = stripeSub.trial_end ? new Date(stripeSub.trial_end * 1000) : null;
-    this.logger.log(
-      'Trial ending soon - business: ' + (businessId ?? 'unknown') +
-      ' ends: ' + (trialEnd?.toISOString() ?? 'unknown'),
-    );
-    if (!trialEnd) return;
-    const msRemaining   = trialEnd.getTime() - Date.now();
-    const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
-    const validThresholds = [14, 3, 0];
-    if (!validThresholds.includes(daysRemaining)) {
-      this.logger.log('Trial ending in ' + daysRemaining + ' days - no email threshold matched, skipping');
-      return;
-    }
-    try {
-      const customerId = stripeSub.customer as string;
-      const customer   = await this.stripe.customers.retrieve(customerId);
-      if (customer.deleted) return;
-      const email = (customer as Stripe.Customer).email;
-      if (!email) return;
-      const priceItem    = stripeSub.items.data[0];
-      const priceId      = priceItem?.price?.id ?? '';
-      const unitAmount   = priceItem?.price?.unit_amount ?? null;
-      const currency     = priceItem?.price?.currency ?? 'cad';
-      const billingCycle = billingCycleFromPriceId(priceId);
-      const plan         = planFromPriceId(priceId);
-      const frontendUrl  = process.env.FRONTEND_URL || 'https://gettempo.ca';
-      let portalUrl = frontendUrl + '/settings/billing';
-      try {
-        const portalSession = await this.stripe.billingPortal.sessions.create({
-          customer:   customerId,
-          return_url: frontendUrl + '/settings/billing',
-        });
-        portalUrl = portalSession.url;
-      } catch (err) {
-        this.logger.warn('Could not create portal session for trial email, using fallback URL');
-      }
-      void this.emailService.sendTrialEnding(email, {
-        firstName:     'there',
-        daysRemaining,
-        trialEndDate:  formatDate(trialEnd),
-        planName:      planLabel(plan),
-        planPrice:     formatAmount(unitAmount, currency),
-        billingCycle,
-        portalUrl,
-      });
-      this.logger.log('Trial ending email (' + daysRemaining + 'd) sent -> ' + email);
-    } catch (err) {
-      this.logger.error('Failed to send trial ending email', err);
-    }
-  }
-
-  // -- Helpers ----------------------------------------------------------------
-
-  private mapStripeStatus(
-    stripeStatus: Stripe.Subscription.Status,
-  ): SubscriptionStatus {
-    switch (stripeStatus) {
-      case 'trialing':           return 'trialing';
-      case 'active':             return 'active';
-      case 'past_due':           return 'past_due';
-      case 'canceled':           return 'cancelled';
-      case 'unpaid':             return 'past_due';
-      case 'incomplete':         return 'past_due';
-      case 'incomplete_expired': return 'cancelled';
-      default:                   return 'active';
+      if (customer.deleted) return null;
+      return (customer as Stripe.Customer).email ?? null;
+    } catch {
+      return null;
     }
   }
 }

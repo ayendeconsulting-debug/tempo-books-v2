@@ -276,7 +276,7 @@ export class ReferralsService {
       JOIN subscriptions s ON s.business_id = bu.business_id
       WHERE re.partner_id = $1
         AND re.event_type = 'converted'
-        AND s.status IN ('active', 'trialing')
+        AND s.status IN ('active', 'past_due')
     `, [partner.id]);
 
     // Commission summary

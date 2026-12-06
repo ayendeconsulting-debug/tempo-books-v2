@@ -11,8 +11,10 @@ WORKDIR /repo
 FROM base AS builder
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
+COPY packages/core/ packages/core/
 COPY apps/api/ apps/api/
 RUN pnpm install --offline --frozen-lockfile --filter api...
+RUN pnpm --filter @tempo/core build
 RUN pnpm --filter api build
 # Slim, self-contained production node_modules for the api package
 RUN pnpm --filter api deploy --prod --legacy /prod/api

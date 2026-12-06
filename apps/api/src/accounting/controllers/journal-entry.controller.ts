@@ -16,6 +16,7 @@ import { JournalEntryService } from '../services/journal-entry.service';
 import { CreateJournalEntryDto } from '../services/dto/create-journal-entry.dto';
 import { JournalEntryStatus } from '../../entities/journal-entry.entity';
 import { Roles } from '../../auth/roles.decorator';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 @Controller('journal-entries')
 export class JournalEntryController {
@@ -26,6 +27,7 @@ export class JournalEntryController {
    * POST /journal-entries
    */
   @Roles('admin')
+  @RequiresFeature('ledger')
   @Post()
   async createJournalEntry(
     @Req() req: Request,
@@ -40,6 +42,7 @@ export class JournalEntryController {
    * POST /journal-entries/:id/post
    */
   @Roles('admin')
+  @RequiresFeature('ledger')
   @Post(':id/post')
   async postJournalEntry(
     @Param('id') id: string,
@@ -80,6 +83,7 @@ export class JournalEntryController {
    * PATCH /journal-entries/:id
    */
   @Roles('admin')
+  @RequiresFeature('ledger')
   @Patch(':id')
   async updateJournalEntry(
     @Param('id') id: string,
@@ -100,6 +104,7 @@ export class JournalEntryController {
    * DELETE /journal-entries/:id
    */
   @Roles('admin')
+  @RequiresFeature('ledger')
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteJournalEntry(

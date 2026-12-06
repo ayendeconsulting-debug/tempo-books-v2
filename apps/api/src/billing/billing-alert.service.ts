@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Subscription, SubscriptionPlan } from '../entities/subscription.entity';
+import { pastDueDaysLeft } from '@tempo/core';
+import { Subscription } from '../entities/subscription.entity';
+import { aiCallCap } from './ai-cap';
 import { AiUsageLog } from '../entities/ai-usage-log.entity';
 
 export type AlertSeverity = 'info' | 'warning' | 'danger';
@@ -14,11 +16,6 @@ export interface AlertState {
   ctaUrl: string;
 }
 
-const PLAN_AI_CAPS: Record<SubscriptionPlan, number> = {
-  starter:    50,
-  pro:        200,
-  accountant: 500,
-};
 
 @Injectable()
 export class BillingAlertService {
@@ -41,73 +38,57 @@ export class BillingAlertService {
 
     const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
     const portalUrl   = `${frontendUrl}/settings`;
-    const pricingUrl  = `${frontendUrl}/pricing`;
-
-    // ── Trial ending alerts ─────────────────────────────────────────────────
-    if (subscription.status === 'trialing' && subscription.trial_ends_at) {
-      const msRemaining   = subscription.trial_ends_at.getTime() - Date.now();
-      const daysRemaining = Math.max(0, Math.ceil(msRemaining / (1000 * 60 * 60 * 24)));
-
-      if (daysRemaining <= 1) {
-        alerts.push({
-          type:     'trial_ending_1',
-          severity: 'danger',
-          message:  'Your free trial ends today. Add a payment method to keep access.',
-          ctaLabel: 'Manage Subscription',
-          ctaUrl:   portalUrl,
-        });
-      } else if (daysRemaining <= 3) {
-        alerts.push({
-          type:     'trial_ending_3',
-          severity: 'warning',
-          message:  `Your free trial ends in ${daysRemaining} days.`,
-          ctaLabel: 'Manage Subscription',
-          ctaUrl:   portalUrl,
-        });
-      } else if (daysRemaining <= 7) {
-        alerts.push({
-          type:     'trial_ending_7',
-          severity: 'warning',
-          message:  `Your free trial ends in ${daysRemaining} days.`,
-          ctaLabel: 'Manage Subscription',
-          ctaUrl:   portalUrl,
-        });
-      } else if (daysRemaining <= 14) {
-        alerts.push({
-          type:     'trial_ending_14',
-          severity: 'info',
-          message:  `Your free trial ends in ${daysRemaining} days.`,
-          ctaLabel: 'View Plans',
-          ctaUrl:   pricingUrl,
-        });
-      }
-    }
 
     // ── Payment failed ──────────────────────────────────────────────────────
     if (subscription.status === 'past_due') {
+      const days = pastDueDaysLeft(subscription.past_due_since);
       alerts.push({
         type:     'payment_failed',
         severity: 'danger',
-        message:  'Your last payment failed. Update your payment method to avoid losing access.',
+        message:  days > 0
+          ? `Your last payment failed. Update your payment details within ${days} day${days === 1 ? '' : 's'} to keep making changes.`
+          : 'Your last payment failed. Update your payment details to keep making changes.',
         ctaLabel: 'Update Payment',
         ctaUrl:   portalUrl,
       });
     }
 
-    // ── Subscription cancelled ──────────────────────────────────────────────
+    // ── Read only ───────────────────────────────────────────────────────────
+    if (subscription.status === 'read_only') {
+      alerts.push({
+        type:     'read_only',
+        severity: 'danger',
+        message:  'Your books are read only because a payment failed. Nothing is lost: update your payment details to make changes again.',
+        ctaLabel: 'Update payment',
+        ctaUrl:   portalUrl,
+      });
+    }
+
+    // ── Subscription ended ──────────────────────────────────────────────────
     if (subscription.status === 'cancelled') {
       alerts.push({
         type:     'subscription_cancelled',
         severity: 'danger',
-        message:  'Your subscription has been cancelled.',
-        ctaLabel: 'Resubscribe',
-        ctaUrl:   pricingUrl,
+        message:  'Your subscription has ended, so your books are read only. Nothing is lost.',
+        ctaLabel: 'Choose a plan',
+        ctaUrl:   portalUrl,
       });
     }
 
-    // ── AI usage alerts (Starter and Pro only) ──────────────────────────────
-    if (subscription.plan === 'starter' || subscription.plan === 'pro') {
-      const cap        = PLAN_AI_CAPS[subscription.plan];
+    // ── Cancellation booked ─────────────────────────────────────────────────
+    if (subscription.status === 'active' && subscription.cancel_at_period_end && subscription.current_period_end) {
+      alerts.push({
+        type:     'cancel_scheduled',
+        severity: 'info',
+        message:  `Your subscription ends on ${subscription.current_period_end.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}. Your books stay available to view after that.`,
+        ctaLabel: 'Keep my plan',
+        ctaUrl:   portalUrl,
+      });
+    }
+
+    // ── AI usage alerts ─────────────────────────────────────────────────────
+    const cap = aiCallCap(subscription);
+    if (cap > 0) {
       const now        = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -123,17 +104,17 @@ export class BillingAlertService {
         alerts.push({
           type:     'ai_cap_reached',
           severity: 'danger',
-          message:  `You've used all ${cap} AI credits for this month. Upgrade to Pro for more.`,
+          message:  `You've used all ${cap} AI calls for this month. They reset on the 1st, or upgrade for more.`,
           ctaLabel: 'Upgrade Plan',
-          ctaUrl:   pricingUrl,
+          ctaUrl:   portalUrl,
         });
       } else if (usagePct >= 0.8) {
         alerts.push({
           type:     'ai_cap_warning',
           severity: 'warning',
-          message:  `You've used ${usageCount} of ${cap} AI credits this month (${Math.round(usagePct * 100)}%).`,
+          message:  `You've used ${usageCount} of ${cap} AI calls this month (${Math.round(usagePct * 100)}%).`,
           ctaLabel: 'Upgrade Plan',
-          ctaUrl:   pricingUrl,
+          ctaUrl:   portalUrl,
         });
       }
     }

@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { Business, BusinessMode } from '../entities/business.entity';
 import { Account, AccountType, AccountSubtype } from '../entities/account.entity';
 import { UpdateTaxSettingsDto } from '../reports/dto/update-tax-settings.dto';
+import { PLAN_MODE, type Plan } from '@tempo/core';
 import { TaxSeedService } from '../reports/services/tax-seed.service';
 import { ProvinceConfigService } from '../reports/services/province-config.service';
 import { AutomationsService } from '../command-center/automations.service';
@@ -107,7 +108,8 @@ export class BusinessesService {
     if (updates.name !== undefined) business.name = updates.name;
     if (updates.fiscal_year_end !== undefined) business.fiscal_year_end = updates.fiscal_year_end as any;
     if (updates.currency_code !== undefined) business.currency_code = updates.currency_code;
-    if (updates.mode !== undefined) business.mode = updates.mode;
+    // Phase 40.3: once a plan is paid for (or comp), the plan decides the mode.
+    if (updates.mode !== undefined && !(await this.hasLivePlan(id))) business.mode = updates.mode;
     if (updates.country !== undefined) business.country = updates.country;
 
     if (updates.settings !== undefined) {
@@ -128,6 +130,36 @@ export class BusinessesService {
     }
 
     return saved;
+  }
+
+  /**
+   * Phase 40.3: the plan decides the business mode (Basic personal, Pro
+   * freelancer, Business business). Called when a plan is paid for or
+   * changes. completeOnboarding marks onboarding done after first payment.
+   */
+  /** True when the business has a subscription past checkout (any status but incomplete). */
+  private async hasLivePlan(id: string): Promise<boolean> {
+    const rows: Array<{ status: string }> = await this.businessRepo.query(
+      `SELECT status FROM subscriptions WHERE business_id = $1 LIMIT 1`,
+      [id],
+    );
+    return !!rows[0] && rows[0].status !== 'incomplete';
+  }
+
+  async applyPlan(id: string, plan: Plan, opts: { completeOnboarding?: boolean } = {}): Promise<void> {
+    const business = await this.businessRepo.findOne({ where: { id } });
+    if (!business) return;
+    const mode = PLAN_MODE[plan] as BusinessMode;
+    let changed = false;
+    if (business.mode !== mode) {
+      business.mode = mode;
+      changed = true;
+    }
+    if (opts.completeOnboarding && business.settings?.mode_selected !== true) {
+      business.settings = { ...(business.settings ?? {}), mode_selected: true };
+      changed = true;
+    }
+    if (changed) await this.businessRepo.save(business);
   }
 
   // Phase 32b: fetch verified user details from Clerk and fire automation rules.

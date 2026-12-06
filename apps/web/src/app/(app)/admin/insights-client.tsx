@@ -13,7 +13,8 @@ interface InsightsData {
   users: {
     total: number;
     active: number;
-    trialing: number;
+    incomplete: number;
+    read_only: number;
     past_due: number;
     cancelled: number;
     trialToPaidRate: number;
@@ -301,8 +302,8 @@ export function InsightsClient() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard label="Total Users" value={fmtNumber(users.total)} icon={Users} color="green" />
           <StatCard label="Active" value={fmtNumber(users.active)}
-            sub={`${users.trialing} trialing · ${users.past_due} past due`} color="blue" />
-          <StatCard label="Trial → Paid" value={`${users.trialToPaidRate}%`} icon={TrendingUp} color="purple" />
+            sub={`${users.past_due} past due · ${users.read_only} read only · ${users.incomplete} not paid`} color="blue" />
+          <StatCard label="Still paying" value={`${users.trialToPaidRate}%`} icon={TrendingUp} color="purple" />
           <StatCard label="Monthly Churn" value={`${users.churnRate}%`} icon={TrendingDown}
             color={users.churnRate > 5 ? 'red' : 'default'} />
         </div>

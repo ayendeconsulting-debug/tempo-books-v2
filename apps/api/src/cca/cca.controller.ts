@@ -4,7 +4,9 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { CcaService, CreateCcaAssetDto, UpdateCcaAssetDto } from './cca.service';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
+@RequiresFeature('cca')
 @Controller('cca')
 export class CcaController {
   constructor(private readonly ccaService: CcaService) {}

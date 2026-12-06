@@ -15,11 +15,26 @@ import { AdminGuard } from './admin.guard';
 import { AdminService, SeedScenario } from './admin.service';
 import { BusinessMode } from '../entities/business.entity';
 import { SubscriptionPlan } from '../entities/subscription.entity';
+import { BillingService } from '../billing/billing.service';
+import { SetCompDto } from '../billing/dto/billing.dto';
 
 @Controller('admin')
 @UseGuards(AuthGuard('jwt'), AdminGuard)
 export class AdminController {
-  constructor(private readonly adminService: AdminService) {}
+  constructor(
+    private readonly adminService: AdminService,
+    private readonly billingService: BillingService,
+  ) {}
+
+  /**
+   * POST /admin/businesses/:id/comp — turn a complimentary / ambassador
+   * plan on or off. Comp businesses get the plan with no Stripe charge.
+   */
+  @Post('businesses/:id/comp')
+  @HttpCode(HttpStatus.OK)
+  setComp(@Param('id') id: string, @Body() dto: SetCompDto) {
+    return this.billingService.setComp(id, { plan: dto.plan, enabled: dto.enabled, note: dto.note });
+  }
 
   /** GET /admin/check — verify admin access */
   @Get('check')

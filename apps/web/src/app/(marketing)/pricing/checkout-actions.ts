@@ -14,7 +14,7 @@ export async function createCheckoutSession(
     const token = await getToken();
 
     if (!token) {
-      return { error: 'Please sign in to start your trial.' };
+      return { error: 'Please sign in to choose a plan.' };
     }
 
     const res = await fetch(`${API_URL}/billing/create-checkout-session`, {
@@ -26,7 +26,6 @@ export async function createCheckoutSession(
       body: JSON.stringify({
         plan,
         billing_cycle: billingCycle,
-        ai_addon: aiAddon ?? false,
       }),
     });
 

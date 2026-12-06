@@ -13,14 +13,8 @@ import { AiUsageLog, AiFeature } from '../entities/ai-usage-log.entity';
 import { Subscription } from '../entities/subscription.entity';
 import { AiUsageService } from './services/ai-usage.service';
 import { AI_FEATURE_KEY } from './decorators/ai-feature.decorator';
+import { aiCallCap } from '../billing/ai-cap';
 
-/** Monthly AI call caps per subscription plan */
-const PLAN_CAPS: Record<string, number> = {
-  starter:    100,  // Phase 34g: raised from 50
-  pro:        1000, // Phase 34g: raised from 200
-  accountant: 2000, // Phase 34g: raised from 500
-  trialing:   1000, // Phase 34g: raised from 200 // grace cap during trial – matches Pro
-};
 
 @Injectable()
 export class AiUsageGuard implements CanActivate {
@@ -50,11 +44,7 @@ export class AiUsageGuard implements CanActivate {
       where: { business_id: businessId },
     });
 
-    let capKey = 'starter';
-    if (subscription) {
-      capKey = subscription.status === 'trialing' ? 'trialing' : subscription.plan;
-    }
-    const cap = PLAN_CAPS[capKey] ?? PLAN_CAPS.starter;
+    const cap = aiCallCap(subscription);
     const monthStart = this.aiUsageService.getCurrentMonthStart();
 
     // ── Per-business cap ────────────────────────────────────

@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { UserProfile } from '@clerk/nextjs';
-import type { SubscriptionStatusUI } from '@/lib/subscription-types';
+import type { SubscriptionStatusUI, SubscriptionView } from '@/lib/subscription-types';
+import { BillingSection } from '@/components/settings/billing-section';
+import { TeamSection, type TeamView } from '@/components/settings/team-section';
 import {
   Settings, Building2, User, ShieldCheck,
   CheckCircle2, AlertCircle, Loader2, Save, RefreshCw, DollarSign,
@@ -19,192 +21,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTheme } from '@/components/theme-provider';
 import {
   updateBusinessSettings, verifyAccountingIntegrity, getCurrencyRates,
-  createPortalSession, updateTaxSettings,
+  updateTaxSettings,
 } from '@/app/(app)/settings/actions';
 
 interface Province { id: string; province_code: string; province_name: string; hst_rate: number | null; gst_rate: number; is_hst_province: boolean; }
 interface Business { id: string; name: string; legal_name?: string; tax_id?: string; currency_code: string; fiscal_year_end: string; created_at: string; province_code?: string | null; hst_registration_number?: string | null; hst_reporting_frequency?: 'monthly' | 'quarterly' | 'annual' | null; mode?: 'business' | 'freelancer' | 'personal'; settings?: Record<string, any>; }
-interface Subscription { status: SubscriptionStatusUI; plan: 'starter' | 'pro' | 'accountant' | null; billing_cycle: 'monthly' | 'annual' | null; trial_ends_at: string | null; current_period_end: string | null; days_remaining: number | null; mbg_ends_at?: string | null; readonly_started_at?: string | null; stripe_customer_id?: string | null; }
-interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; }
+type Subscription = SubscriptionView;
+interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; team: TeamView | null; }
 
 const selectCls = 'text-sm border border-border rounded-lg px-3 py-2 outline-none focus:border-accent-teal bg-background text-foreground';
-
-function StatusBadge({ status }: { status: Subscription['status'] }) {
-  const config: Record<string, { label: string; className: string }> = {
-    trialing:  { label: 'Trial',     className: 'bg-accent-blue-muted text-accent-blue border-accent-blue/30' },
-    active:    { label: 'Active',    className: 'bg-accent-teal-muted text-accent-teal border-accent-teal/30' },
-    past_due:  { label: 'Past Due',  className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400 border-amber-200 dark:border-amber-800' },
-    cancelled: { label: 'Cancelled', className: 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800' },
-    none:      { label: 'No plan',   className: 'bg-muted text-muted-foreground border-border' },
-    trial_expired_readonly: { label: 'Read-only', className: 'bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400 border-red-200 dark:border-red-800' },
-    archived:  { label: 'Archived',  className: 'bg-muted text-muted-foreground border-border' },
-  };
-  const { label, className } = config[status] ?? config.none;
-  return <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${className}`}>{label}</span>;
-}
-
-function BillingSection({ subscription }: { subscription: Subscription | null }) {
-  const [loading, startLoading] = useTransition();
-  const [error, setError]       = useState<string | null>(null);
-
-  function handleManage() {
-    setError(null);
-    startLoading(async () => {
-      const result = await createPortalSession();
-      if (result.success && result.url) window.open(result.url, '_blank', 'noopener,noreferrer');
-      else { const msg = result.error ?? 'Could not open billing portal.'; setError(msg); toastError('Billing portal error', msg); }
-    });
-  }
-
-  const planLabel: Record<string, string> = { starter: 'Personal', pro: 'Pro', accountant: 'Accountant' };
-  const formatDate = (iso: string | null) => iso ? new Date(iso).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '–';
-  const status = subscription?.status ?? 'none'; const plan = subscription?.plan ?? null;
-  const billingCycle = subscription?.billing_cycle ?? null; const trialEndsAt = subscription?.trial_ends_at ?? null;
-  const periodEnd = subscription?.current_period_end ?? null; const daysLeft = subscription?.days_remaining ?? null;
-  const readonlyStartedAt = subscription?.readonly_started_at ?? null;
-  const stripeCustomerId  = subscription?.stripe_customer_id ?? null;
-
-  // Phase 27.2 S4 A-12.3 + A-12.4 derived flags
-  const hasStripeCustomer = Boolean(stripeCustomerId);
-  const isAccountant      = plan === 'accountant';
-  const isPreCardTrial    = status === 'trialing' && !hasStripeCustomer;
-  const isReadonly        = status === 'trial_expired_readonly';
-  const isArchived        = status === 'archived';
-
-  // 90-day archive countdown for readonly state
-  const archiveDaysLeft = (() => {
-    if (!isReadonly || !readonlyStartedAt) return null;
-    const start = new Date(readonlyStartedAt);
-    if (Number.isNaN(start.getTime())) return null;
-    const archiveAt = start.getTime() + 90 * 24 * 60 * 60 * 1000;
-    return Math.max(0, Math.ceil((archiveAt - Date.now()) / (24 * 60 * 60 * 1000)));
-  })();
-
-  return (
-    <Card>
-      <CardHeader className="flex-row items-center justify-between pb-4">
-        <div className="flex items-center gap-2"><CreditCard className="w-4 h-4 text-muted-foreground" /><CardTitle>Billing</CardTitle></div>
-        <StatusBadge status={status} />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-muted rounded-lg px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">Plan</p>
-            <p className="text-sm font-medium text-foreground">{plan ? `${planLabel[plan]} – ${billingCycle === 'annual' ? 'Annual' : 'Monthly'}` : '–'}</p>
-          </div>
-          <div className="bg-muted rounded-lg px-4 py-3">
-            <p className="text-xs text-muted-foreground mb-1">Status</p>
-            <p className="text-sm font-medium text-foreground capitalize">{status === 'none' ? 'No active plan' : status.replace('_', ' ')}</p>
-          </div>
-          {status === 'trialing' && trialEndsAt && (
-            <div className="bg-info-light border border-info/20 rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-info mb-1">Trial ends</p>
-              <p className="text-sm font-medium text-info">
-                {formatDate(trialEndsAt)}{daysLeft !== null && <span className="text-xs font-normal ml-2">({daysLeft} day{daysLeft !== 1 ? 's' : ''} remaining)</span>}
-              </p>
-            </div>
-          )}
-          {status === 'active' && periodEnd && (
-            <div className="bg-muted rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-muted-foreground mb-1">Next billing date</p>
-              <p className="text-sm font-medium text-foreground">{formatDate(periodEnd)}</p>
-            </div>
-          )}
-          {status === 'past_due' && (
-            <div className="bg-warning-light border border-warning/20 rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-warning font-medium flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 flex-none" aria-hidden="true" />Payment past due — update your payment method to avoid losing access.</p>
-            </div>
-          )}
-          {status === 'cancelled' && (
-            <div className="bg-danger-light border border-danger/20 rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-danger font-medium">Your subscription has been cancelled. Reactivate below to restore access.</p>
-            </div>
-          )}
-          {/* Phase 27.2 S4 A-12.3: trial_expired_readonly callout */}
-          {isReadonly && (
-            <div className="bg-danger-light border border-danger/20 rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-danger font-medium">
-                Your trial ended.{' '}
-                {archiveDaysLeft !== null && archiveDaysLeft > 0
-                  ? `Read-only access for ${archiveDaysLeft} more day${archiveDaysLeft === 1 ? '' : 's'} before archive.`
-                  : archiveDaysLeft === 0
-                    ? 'Your account will be archived today.'
-                    : 'Read-only access window active.'}
-                {' '}Upgrade to restore full access, or export your data before archive.
-              </p>
-            </div>
-          )}
-          {/* Phase 27.2 S4 A-12.3: archived callout */}
-          {isArchived && (
-            <div className="bg-muted border border-border rounded-lg px-4 py-3 col-span-2">
-              <p className="text-xs text-muted-foreground font-medium flex items-start gap-2">
-                <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span>Your account is archived. Bank connections have been disconnected. Contact support to restore access.</span>
-              </p>
-            </div>
-          )}
-        </div>
-        {error && <div className="flex items-center gap-1.5 text-sm text-destructive"><AlertCircle className="w-4 h-4" />{error}</div>}
-        {/* Phase 27.2 S4 A-12.3: action buttons — conditional by status */}
-        <div className="flex flex-wrap justify-end gap-2">
-          {/* Read-only: Upgrade primary + Export Data */}
-          {isReadonly && (
-            <Link href="/pricing"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors">
-              Upgrade to restore access
-            </Link>
-          )}
-          {isReadonly && (
-            <Link href="/reports"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-border text-foreground hover:border-primary hover:text-primary transition-colors">
-              <Download className="w-4 h-4" />
-              Export your data
-            </Link>
-          )}
-          {/* Pre-card trial (Starter/Pro): Upgrade primary */}
-          {isPreCardTrial && !isAccountant && (
-            <Link href="/pricing"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors">
-              Upgrade plan
-            </Link>
-          )}
-          {/* Manage Subscription — disabled in pre-card, hidden in archived */}
-          {!isArchived && (
-            <Button
-              variant="outline"
-              onClick={handleManage}
-              disabled={loading || isPreCardTrial}
-              className="flex items-center gap-2"
-              title={isPreCardTrial ? 'Upgrade your plan to set up billing.' : undefined}
-            >
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
-              {loading ? 'Opening…' : 'Manage Subscription'}
-            </Button>
-          )}
-          {/* Archived — contact support */}
-          {isArchived && (
-            <a
-              href="mailto:hello@gettempo.ca"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-border text-foreground hover:border-primary hover:text-primary transition-colors"
-            >
-              Contact support
-            </a>
-          )}
-        </div>
-        {/* Phase 27.2 S4 A-12.4: plan-specific footer copy */}
-        {isPreCardTrial && !isAccountant ? (
-          <p className="text-xs text-muted-foreground">You&apos;re on a free trial. Upgrade your plan to set up billing and access invoices.</p>
-        ) : isArchived ? (
-          <p className="text-xs text-muted-foreground">Your account has been archived. Contact support to restore access or recover data.</p>
-        ) : isReadonly ? (
-          <p className="text-xs text-muted-foreground">Your trial has ended. Upgrade to restore full access. Bank syncs are paused; data remains read-only until you upgrade.</p>
-        ) : (
-          <p className="text-xs text-muted-foreground">Manage your plan, update payment methods, and download invoices via the Stripe billing portal.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
 
 function TaxSettingsSection({ business, provinces }: { business: Business | null; provinces: Province[] }) {
   const [provinceCode, setProvinceCode] = useState(business?.province_code ?? '');
@@ -280,7 +105,7 @@ function TaxSettingsSection({ business, provinces }: { business: Business | null
 }
 
 function SmartSortSection({ business, status }: { business: Business | null; status: SubscriptionStatusUI }) {
-  const isEntitled   = status !== 'trial_expired_readonly' && status !== 'archived';
+  const isEntitled   = status !== 'read_only' && status !== 'cancelled';
   const isFreelancer = business?.mode === 'freelancer';
   const s            = business?.settings ?? {};
   const [enabled, setEnabled]               = useState<boolean>(s.auto_sort_enabled === true);
@@ -544,7 +369,7 @@ function IntegritySection() {
   );
 }
 
-export function SettingsClient({ business, subscription, provinces }: SettingsClientProps) {
+export function SettingsClient({ business, subscription, provinces, team }: SettingsClientProps) {
   const [showProfile, setShowProfile] = useState(false);
 
   return (
@@ -559,6 +384,7 @@ export function SettingsClient({ business, subscription, provinces }: SettingsCl
         <SmartSortSection business={business} status={subscription?.status ?? 'none'} />
         <TaxSettingsSection business={business} provinces={provinces} />
         <BillingSection subscription={subscription} />
+        <TeamSection team={team} />
         <DisplaySection />
         <CurrencyRatesSection baseCurrency={business?.currency_code ?? 'CAD'} />
 

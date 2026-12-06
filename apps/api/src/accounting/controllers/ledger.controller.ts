@@ -1,7 +1,9 @@
 import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import { Request } from 'express';
 import { LedgerService } from '../services/ledger.service';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
+@RequiresFeature('reports')
 @Controller('ledger')
 export class LedgerController {
   constructor(private readonly ledgerService: LedgerService) {}

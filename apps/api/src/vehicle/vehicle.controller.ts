@@ -11,7 +11,9 @@ import {
   AllocateUsageDto,
 } from './dto/vehicle.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
+@RequiresFeature('mileage')
 @Controller('vehicles')
 export class VehicleController {
   constructor(private readonly vehicleService: VehicleService) {}

@@ -13,6 +13,7 @@ import { ClassifiedTransaction } from '../entities/classified-transaction.entity
 import { VendorLibrary } from '../entities/vendor-library.entity';
 import { MccCategoryMap } from '../entities/mcc-category-map.entity';
 import { BusinessesModule } from '../businesses/businesses.module';
+import { BillingModule } from '../billing/billing.module';
 import { AdminController } from './admin.controller';
 import { DemoController } from './demo.controller';
 import { DemoGuard } from './demo.guard';
@@ -38,6 +39,7 @@ import { InsightsService } from './insights.service';
       MccCategoryMap,
     ]),
     BusinessesModule,
+    BillingModule,
   ],
   controllers: [AdminController, InsightsController, DemoController],
   providers: [AdminService, AdminGuard, InsightsService, DemoGuard],

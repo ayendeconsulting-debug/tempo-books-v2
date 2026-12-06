@@ -4,17 +4,11 @@ import { headers } from 'next/headers';
 import { AppShell } from '@/components/app-shell';
 import { AlertBanner, AlertState } from '@/components/alert-banner';
 import { BusinessMode } from '@/types';
+import { isPlan, type Plan } from '@tempo/core';
+import { featureForPath, canOpenPath } from '@/lib/page-features';
+import { PlanUpgradePrompt } from '@/components/plan-upgrade-prompt';
 
 const API_URL = process.env.API_URL || 'http://localhost:3005';
-
-const GRACE_PERIOD_DAYS = 7;
-
-const BILLING_EXEMPT_PATHS = [
-  '/billing/success',
-  '/billing/cancel',
-  '/settings',
-  '/dashboard',
-];
 
 async function provisionBusiness(clerkOrgId: string, orgName: string): Promise<void> {
   try {
@@ -86,14 +80,6 @@ async function getBillingAlerts(token: string): Promise<AlertState[]> {
   }
 }
 
-function isGracePeriodExpired(createdAt: string | undefined): boolean {
-  if (!createdAt) return false;
-  const created = new Date(createdAt).getTime();
-  const now = Date.now();
-  const diffDays = (now - created) / (1000 * 60 * 60 * 24);
-  return diffDays > GRACE_PERIOD_DAYS;
-}
-
 export default async function AppLayout({
   children,
 }: {
@@ -114,7 +100,7 @@ export default async function AppLayout({
 
   const token = await getToken();
   let business: { settings?: Record<string, unknown>; mode?: string; created_at?: string } | null = null;
-  let subscription = null;
+  let subscription: { status: string; plan: string | null } | null = null;
   let alerts: AlertState[] = [];
 
   if (token) {
@@ -125,38 +111,29 @@ export default async function AppLayout({
     ]);
 
     if (!isPlatformAdmin) {
-      // ── Onboarding gate ────────────────────────────────────────────────────
-      const onboardingExempt = ['/billing/success', '/billing/cancel', '/admin'];
-      const currentPath = (await headers()).get('x-pathname') ?? '';
-      if (!onboardingExempt.some((p) => currentPath.startsWith(p)) && business && !business.settings?.mode_selected) {
+      // ── Payment gate (Phase 40.3: no free trial) ───────────────────────────
+      // The app opens only after the plan is paid for. Onboarding ends at
+      // Stripe Checkout, so an unpaid business goes back to onboarding.
+      // Read-only and cancelled businesses can still view and export.
+      const exempt = ['/billing/success', '/billing/cancel', '/admin'];
+      const pathname = (await headers()).get('x-pathname') ?? '';
+      const paid = subscription && subscription.status !== 'none' && subscription.status !== 'incomplete';
+      if (business && !paid && !exempt.some((p) => pathname.startsWith(p))) {
         redirect('/onboarding');
-      }
-
-      // ── Subscription gate ──────────────────────────────────────────────────
-      const headersList = await headers();
-      const pathname    = headersList.get('x-pathname') ?? '';
-      const isExempt    = BILLING_EXEMPT_PATHS.some((p) => pathname.startsWith(p));
-
-      if (!isExempt && business?.settings?.mode_selected) {
-        if (subscription?.status === 'cancelled') {
-          redirect('/pricing?start=1');
-        }
-        if (
-          subscription?.status === 'none' &&
-          isGracePeriodExpired(business.created_at)
-        ) {
-          redirect('/pricing?start=1');
-        }
       }
     }
   }
 
   const mode = (business?.mode ?? 'business') as BusinessMode;
+  const live = subscription && subscription.status !== 'none' && subscription.status !== 'incomplete';
+  const plan: Plan | null = live && isPlan(subscription?.plan) ? subscription!.plan as Plan : null;
+  const pathname = (await headers()).get('x-pathname') ?? '';
+  const blockedFeature = !isPlatformAdmin && !canOpenPath(plan, pathname) ? featureForPath(pathname) : null;
 
   return (
-    <AppShell mode={mode}>
+    <AppShell mode={mode} plan={plan} showAll={isPlatformAdmin}>
       <AlertBanner alerts={alerts} />
-      {children}
+      {blockedFeature ? <PlanUpgradePrompt feature={blockedFeature} plan={plan} /> : children}
     </AppShell>
   );
 }

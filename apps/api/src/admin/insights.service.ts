@@ -52,7 +52,7 @@ export class InsightsService {
           COUNT(*) FILTER (WHERE status = 'active')::text AS converted,
           COUNT(*) FILTER (WHERE status IN ('active', 'cancelled', 'past_due'))::text AS completed
         FROM subscriptions
-        WHERE trial_ends_at IS NOT NULL AND trial_ends_at < NOW()
+        WHERE is_comp = false AND status <> 'incomplete'
       `);
     const converted  = parseInt(convRow?.converted ?? '0', 10);
     const completed  = parseInt(convRow?.completed ?? '0', 10);
@@ -63,7 +63,7 @@ export class InsightsService {
       await this.dataSource.query(`
         SELECT
           COUNT(*) FILTER (WHERE status = 'cancelled' AND updated_at >= NOW() - INTERVAL '30 days')::text AS churned,
-          COUNT(*) FILTER (WHERE status IN ('active', 'trialing', 'past_due'))::text AS base
+          COUNT(*) FILTER (WHERE status IN ('active', 'past_due'))::text AS base
         FROM subscriptions
       `);
     const churned  = parseInt(churnRow?.churned ?? '0', 10);
@@ -73,7 +73,8 @@ export class InsightsService {
     return {
       total,
       active:    statusMap['active'] ?? 0,
-      trialing:  statusMap['trialing'] ?? 0,
+      incomplete: statusMap['incomplete'] ?? 0,
+      read_only: statusMap['read_only'] ?? 0,
       past_due:  statusMap['past_due'] ?? 0,
       cancelled: statusMap['cancelled'] ?? 0,
       trialToPaidRate,
@@ -92,7 +93,7 @@ export class InsightsService {
           COALESCE(SUM(monthly_amount_cents), 0)::text AS mrr_cents,
           COUNT(*)::text AS active_count
         FROM subscriptions
-        WHERE status IN ('active', 'trialing')
+        WHERE status IN ('active', 'past_due') AND is_comp = false
       `);
     const mrrCents   = parseInt(mrrRow?.mrr_cents ?? '0', 10);
     const activeCount = parseInt(mrrRow?.active_count ?? '0', 10);
@@ -105,7 +106,7 @@ export class InsightsService {
           COALESCE(SUM(monthly_amount_cents), 0)::text AS mrr_cents,
           COUNT(*)::text AS count
         FROM subscriptions
-        WHERE status IN ('active', 'trialing')
+        WHERE status IN ('active', 'past_due') AND is_comp = false
         GROUP BY plan
         ORDER BY plan
       `);
@@ -120,7 +121,7 @@ export class InsightsService {
       await this.dataSource.query(`
         SELECT
           COUNT(*) FILTER (WHERE status = 'past_due')::text AS failed,
-          COUNT(*) FILTER (WHERE status IN ('active', 'trialing', 'past_due'))::text AS total
+          COUNT(*) FILTER (WHERE status IN ('active', 'past_due'))::text AS total
         FROM subscriptions
       `);
     const failedCount = parseInt(failRow?.failed ?? '0', 10);

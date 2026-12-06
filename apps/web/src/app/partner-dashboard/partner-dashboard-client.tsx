@@ -22,7 +22,8 @@ function fmtNumber(n: number): string { return n.toLocaleString('en-CA'); }
 
 const STATUS_STYLE: Record<string, string> = {
   active:   'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400',
-  trialing: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
+  incomplete: 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
+  read_only: 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400',
   past_due: 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',
   cancelled:'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400',
   accrued:  'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',

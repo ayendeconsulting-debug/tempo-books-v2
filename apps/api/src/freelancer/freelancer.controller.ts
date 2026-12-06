@@ -12,6 +12,7 @@ import { Request } from 'express';
 import { FreelancerService } from './freelancer.service';
 import { CreateMileageLogDto, TaxEstimateQueryDto } from './dto/freelancer.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
 @Controller('freelancer')
 export class FreelancerController {
@@ -20,6 +21,7 @@ export class FreelancerController {
   // ── Mileage ──────────────────────────────────────────────────────────
 
   /** GET /freelancer/mileage — all roles */
+  @RequiresFeature('mileage')
   @Get('mileage')
   getMileageLogs(
     @Req() req: Request,
@@ -31,6 +33,7 @@ export class FreelancerController {
 
   /** POST /freelancer/mileage — admin only */
   @Roles('admin')
+  @RequiresFeature('mileage')
   @Post('mileage')
   createMileageLog(@Req() req: Request, @Body() dto: CreateMileageLogDto) {
     return this.freelancerService.createMileageLog(
@@ -42,6 +45,7 @@ export class FreelancerController {
 
   /** DELETE /freelancer/mileage/:id — admin only */
   @Roles('admin')
+  @RequiresFeature('mileage')
   @Delete('mileage/:id')
   deleteMileageLog(@Req() req: Request, @Param('id') id: string) {
     return this.freelancerService.deleteMileageLog(req.user!.businessId, id);
@@ -50,6 +54,7 @@ export class FreelancerController {
   // ── Tax Estimate ──────────────────────────────────────────────────────
 
   /** GET /freelancer/tax-estimate — all roles */
+  @RequiresFeature('t2125')
   @Get('tax-estimate')
   getTaxEstimate(@Req() req: Request, @Query() query: TaxEstimateQueryDto) {
     const year = query.year ? parseInt(query.year, 10) : undefined;
