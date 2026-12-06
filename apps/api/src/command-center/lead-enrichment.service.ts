@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
 import { Lead, EnrichmentStatus } from './lead.entity';
+import { MailerService } from './mailer.service';
 import { LlmService } from '../ai/services/llm.service';
 
 interface ApolloPerson {
@@ -46,16 +46,14 @@ interface ScoreResult {
 @Injectable()
 export class LeadEnrichmentService {
   private readonly logger = new Logger(LeadEnrichmentService.name);
-  private readonly resend: Resend;
 
   constructor(
     @InjectRepository(Lead)
     private readonly leadRepo: Repository<Lead>,
     private readonly llmService: LlmService,
     private readonly configService: ConfigService,
+    private readonly mailer: MailerService,
   ) {
-    const resendKey = this.configService.get<string>('RESEND_API_KEY') ?? '';
-    this.resend = new Resend(resendKey);
   }
 
   async enrichLead(leadId: string): Promise<void> {
@@ -265,64 +263,23 @@ Return ONLY this JSON:
   }
 
   private async sendEmailAlert(lead: Lead, result: ScoreResult): Promise<void> {
-    const to      = this.configService.get<string>('LEAD_ALERT_EMAIL') ?? 'hello@gettempo.ca';
-    const cc      = this.configService.get<string>('LEAD_ALERT_EMAIL_CC');
-    const tier    = result.score >= 8 ? '[HOT]' : result.score >= 5 ? '[WARM]' : '[COLD]';
-    const subject = `[${result.score}/10] ${tier} ${lead.first_name} ${lead.last_name} - ${lead.enriched_company ?? lead.company ?? 'Unknown'}`;
-    const html    = this.buildEmailHtml(lead, result);
-
-    await this.resend.emails.send({
-      from: 'Tempo Books <noreply@gettempo.ca>',
-      to,
-      ...(cc ? { cc: [cc] } : {}),
-      subject,
-      html,
-    });
-  }
-
-  private buildEmailHtml(lead: Lead, result: ScoreResult): string {
-    const tier         = result.score >= 8 ? '[HOT]' : result.score >= 5 ? '[WARM]' : '[COLD]';
-    const badgeColor   = result.score >= 8 ? '#C53030' : result.score >= 5 ? '#D69E2E' : '#718096';
-    const greenBrand   = '#0F6E56';
-    const displayTitle = lead.enriched_title ?? lead.title ?? null;
-
-    const titleRow = displayTitle
-      ? `<tr><td style="padding:6px 0;color:#718096;">Title</td><td style="padding:6px 0;text-align:right;">${displayTitle}</td></tr>`
-      : `<tr><td style="padding:6px 0;color:#718096;">Title</td><td style="padding:6px 0;text-align:right;">-</td></tr>`;
-
-    const linkedinRow = lead.enriched_linkedin
-      ? `<tr><td style="padding:6px 0;color:#718096;">LinkedIn</td><td style="padding:6px 0;text-align:right;"><a href="${lead.enriched_linkedin}" style="color:${greenBrand};">View profile</a></td></tr>`
-      : '';
-
-    const notesRow = lead.notes
-      ? `<tr><td style="padding:6px 0;color:#718096;vertical-align:top;">Message</td><td style="padding:6px 0;text-align:right;color:#2d3748;">${lead.notes}</td></tr>`
-      : '';
-
-    return `<div style="font-family:-apple-system,system-ui,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#1a1a1a;">
-  <div style="background:${greenBrand};color:white;padding:20px;border-radius:12px 12px 0 0;">
-    <div style="display:inline-block;background:${badgeColor};color:white;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;margin-bottom:8px;">${tier} ${result.score}/10</div>
-    <h1 style="margin:8px 0 4px 0;font-size:22px;font-weight:700;">${lead.first_name} ${lead.last_name}</h1>
-    <p style="margin:0;font-size:14px;opacity:0.9;">${lead.enriched_company ?? lead.company ?? 'Unknown company'}</p>
-  </div>
-  <div style="background:white;padding:20px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 12px 12px;">
-    <p style="margin:0 0 16px 0;font-size:14px;color:#4a5568;"><strong>Why this score:</strong> ${result.reason}</p>
-    <p style="margin:0 0 16px 0;font-size:14px;color:#4a5568;"><strong>Recommended action:</strong> ${result.recommended_action}</p>
-    <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
-      <tr><td style="padding:6px 0;color:#718096;">Email</td><td style="padding:6px 0;text-align:right;"><a href="mailto:${lead.email}" style="color:${greenBrand};text-decoration:none;">${lead.email}</a></td></tr>
-      ${titleRow}
-      <tr><td style="padding:6px 0;color:#718096;">Size</td><td style="padding:6px 0;text-align:right;">${lead.enriched_size ?? '-'}</td></tr>
-      <tr><td style="padding:6px 0;color:#718096;">Location</td><td style="padding:6px 0;text-align:right;">${lead.enriched_location ?? '-'}</td></tr>
-      <tr><td style="padding:6px 0;color:#718096;">Intent</td><td style="padding:6px 0;text-align:right;">${lead.intent ?? '-'} / ${lead.urgency ?? '-'}</td></tr>
-      ${linkedinRow}
-      ${notesRow}
-    </table>
-    <div style="background:#f7fafc;padding:16px;border-radius:8px;margin:16px 0;">
-      <p style="margin:0 0 8px 0;font-size:12px;color:#718096;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">Drafted reply</p>
-      <p style="margin:0;font-size:13px;color:#2d3748;line-height:1.5;white-space:pre-line;">${result.drafted_reply}</p>
-    </div>
-    <p style="margin:16px 0 0 0;font-size:11px;color:#a0aec0;text-align:center;">Tempo Books - Lead Enrichment Engine - Score generated by Claude</p>
-  </div>
-</div>`;
+    const to = this.configService.get<string>('LEAD_ALERT_EMAIL') ?? 'hello@gettempo.ca';
+    const cc = this.configService.get<string>('LEAD_ALERT_EMAIL_CC');
+    await this.mailer.send('admin_hot_lead_alert', to, {
+      name: `${lead.first_name} ${lead.last_name}`.trim() || lead.email,
+      email: lead.email,
+      company: lead.enriched_company ?? lead.company ?? undefined,
+      title: lead.enriched_title ?? lead.title ?? undefined,
+      size: lead.enriched_size ?? undefined,
+      location: lead.enriched_location ?? undefined,
+      intent: lead.intent ? `${lead.intent} / ${lead.urgency ?? '-'}` : undefined,
+      score: result.score,
+      reason: result.reason,
+      action: result.recommended_action,
+      draftedReply: result.drafted_reply,
+      source: lead.source,
+      adminUrl: `${this.mailer.adminUrl()}/growth/leads`,
+    }, { trigger: 'lead.scored', cc: cc ? [cc] : undefined });
   }
 
   private async sendSmsAlert(lead: Lead, result: ScoreResult): Promise<void> {

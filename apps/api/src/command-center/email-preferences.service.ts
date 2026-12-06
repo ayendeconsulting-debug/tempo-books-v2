@@ -68,4 +68,11 @@ export class EmailPreferencesService {
   async getAllUnsubscribes(): Promise<EmailPreferences[]> {
     return this.repo.find({ order: { updated_at: 'DESC' } });
   }
+
+  /** Immediate unsubscribe from one bucket, or from all marketing when null. */
+  async unsubscribe(email: string, category: UnsubscribeCategory | null): Promise<void> {
+    const current = await this.getPreferences(email);
+    const key = category ? (`unsubscribe_${category}` as keyof PreferenceFlags) : 'unsubscribed_all';
+    await this.upsertPreferences(email, { ...current, [key]: true });
+  }
 }

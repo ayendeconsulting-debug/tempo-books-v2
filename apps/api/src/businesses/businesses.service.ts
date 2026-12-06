@@ -8,6 +8,7 @@ import { UpdateTaxSettingsDto } from '../reports/dto/update-tax-settings.dto';
 import { PLAN_MODE, type Plan } from '@tempo/core';
 import { TaxSeedService } from '../reports/services/tax-seed.service';
 import { ProvinceConfigService } from '../reports/services/province-config.service';
+import { MailerService } from '../command-center/mailer.service';
 import { AutomationsService } from '../command-center/automations.service';
 
 type AccountTypeStr = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
@@ -76,6 +77,7 @@ export class BusinessesService {
     private readonly taxSeedService: TaxSeedService,
     private readonly provinceConfigService: ProvinceConfigService,
     private readonly automationsService: AutomationsService,
+    private readonly mailer: MailerService,
   ) {}
 
   async findByClerkOrgId(clerkOrgId: string): Promise<Business | null> {
@@ -185,6 +187,14 @@ export class BusinessesService {
         this.logger.warn(`fireOnboardingCompleted ${clerkUserId}: no email found`);
         return;
       }
+
+      const app = this.mailer.appUrl();
+      await this.mailer.send('welcome', email, {
+        firstName: user.firstName || 'there',
+        planName: 'Tempo Books',
+        dashboardUrl: `${app}/dashboard`,
+        connectBankUrl: `${app}/settings`,
+      }, { trigger: 'onboarding.completed' });
 
       await this.automationsService.fireRules('onboarding.completed', {
         email,

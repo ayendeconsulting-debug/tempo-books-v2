@@ -579,6 +579,7 @@ export class BillingService {
     const email = row.customer_email ?? (await this.customerEmail(refId(stripeSub.customer as any)));
     if (email) {
       void this.emailService.sendCancellationConfirmation(email, {
+        firstName: await this.firstName(refId(stripeSub.customer as any)),
         planName: PLAN_LABEL[row.plan],
         accessEndDate: formatDate(new Date()),
         resubscribeUrl: this.frontendUrl() + '/settings',
@@ -602,7 +603,7 @@ export class BillingService {
     const email = row.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
     if (email) {
       void this.emailService.sendPaymentFailed(email, {
-        firstName: 'there',
+        firstName: await this.firstName(refId(invoice.customer as any)),
         amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
         planName: PLAN_LABEL[row.plan],
         nextRetryDate: invoice.next_payment_attempt ? formatDate(new Date(invoice.next_payment_attempt * 1000)) : undefined,
@@ -623,8 +624,24 @@ export class BillingService {
       this.logger.log(`Payment recovered - business ${row.business_id} active again`);
     }
 
-    // Referral commission once per invoice (Stripe sends both events).
+    // Referral commission and receipt once per invoice (Stripe sends both events).
     if (type !== 'invoice.paid') return;
+    if ((invoice.amount_paid ?? 0) > 0) {
+      const email = row.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
+      if (email) {
+        const start = fromUnix(invoice.period_start);
+        const end = fromUnix(invoice.period_end);
+        void this.emailService.sendReceipt(email, {
+          firstName: await this.firstName(refId(invoice.customer as any)),
+          amount: formatAmount(invoice.amount_paid, invoice.currency ?? 'cad'),
+          planName: PLAN_LABEL[row.plan],
+          periodLabel: start && end && end > start ? `${formatDate(start)} to ${formatDate(end)}` : formatDate(new Date()),
+          paidOn: formatDate(new Date()),
+          invoiceUrl: invoice.hosted_invoice_url ?? undefined,
+          billingUrl: this.frontendUrl() + '/settings',
+        });
+      }
+    }
     try {
       await this.referralsService.processPaymentCommission(
         row.business_id,
@@ -645,6 +662,7 @@ export class BillingService {
     const email = row?.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
     if (!email) return;
     void this.emailService.sendUpcomingPayment(email, {
+      firstName: await this.firstName(refId(invoice.customer as any)),
       amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
       renewalDate: invoice.period_end ? formatDate(new Date(invoice.period_end * 1000)) : 'your next billing date',
       planName: PLAN_LABEL[row?.scheduled_plan ?? row?.plan ?? 'basic'],
@@ -658,9 +676,24 @@ export class BillingService {
     const plan = session.metadata?.plan as Plan | undefined;
     const cycle = session.metadata?.billing_cycle as BillingCycle | undefined;
     if (!email || !plan || !cycle) return;
-    void this.emailService.sendAbandonedCart(email, {
+    void this.emailService.sendCheckoutReminder(email, {
+      firstName: session.customer_details?.name?.split(' ')[0] || undefined,
+      planName: PLAN_LABEL[plan],
       checkoutUrl: this.frontendUrl() + `/pricing?plan=${plan}&cycle=${cycle}`,
+      step: 1,
     });
+  }
+
+  /** First name from the Stripe customer, or "there". */
+  private async firstName(customerId: string | null): Promise<string> {
+    if (!customerId) return 'there';
+    try {
+      const customer = await this.stripe.customers.retrieve(customerId);
+      if (customer.deleted) return 'there';
+      return (customer as Stripe.Customer).name?.trim().split(/\s+/)[0] || 'there';
+    } catch {
+      return 'there';
+    }
   }
 
   private async customerEmail(customerId: string | null): Promise<string | null> {

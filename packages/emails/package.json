@@ -1,0 +1,28 @@
+{
+  "name": "@tempo/emails",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase 40.9: the one Tempo Books email layout (React Email) and every email built on it. Used by the API to send and by the admin console to preview.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test dist/render.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@react-email/components": "^1.0.12",
+    "@react-email/render": "^2.3.1",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  }
+}

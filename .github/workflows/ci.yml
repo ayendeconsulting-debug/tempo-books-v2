@@ -16,6 +16,29 @@ jobs:
           node-version: 24
       - run: node scripts/check-encoding.mjs
 
+  style:
+    name: Style (Calm ledger tokens only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/check-style.mjs
+
+  tests:
+    name: Tests (API + emails)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @tempo/emails test
+      - run: pnpm --filter api test
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest

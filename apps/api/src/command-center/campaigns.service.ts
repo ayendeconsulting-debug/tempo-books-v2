@@ -49,12 +49,7 @@ export class CampaignsService {
   }
 
   async create(dto: CreateCampaignDto): Promise<Campaign> {
-    const template = await this.templatesService.findOne(dto.template_id);
-    if (!template.is_active) {
-      throw new BadRequestException(
-        'Template is inactive -- activate it before creating a campaign',
-      );
-    }
+    await this.templatesService.findSendable(dto.template_id);
 
     const campaign = this.campaignRepo.create({
       name:               dto.name.trim(),

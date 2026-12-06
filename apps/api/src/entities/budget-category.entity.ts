@@ -27,7 +27,7 @@ export class BudgetCategory {
   @Column({ type: 'decimal', precision: 12, scale: 2, nullable: true })
   monthly_target: number | null;
 
-  // Hex color for UI display (e.g. '#0F6E56')
+  // Hex color for UI display (e.g. '#0E5E6F')
   @Column({ type: 'varchar', length: 7, default: '#6B7280' })
   color: string;
 

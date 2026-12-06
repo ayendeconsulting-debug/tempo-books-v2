@@ -28,6 +28,10 @@ import { AdminGuard } from '../admin/admin.guard';
 import { LeadEnrichmentService } from './lead-enrichment.service';
 import { LeadEnrichmentProcessor } from './lead-enrichment.processor';
 import { AiModule } from '../ai/ai.module';
+import { MailerService } from './mailer.service';
+import { EmailPreviewsService } from './email-previews.service';
+import { EmailPreviewsController } from './email-previews.controller';
+import { ClerkAdminLookup } from '../admin/console/clerk-admin';
 
 @Module({
   imports: [
@@ -49,6 +53,7 @@ import { AiModule } from '../ai/ai.module';
   ],
   controllers: [
     EmailTemplatesController,
+    EmailPreviewsController,
     CampaignsController,
     SegmentationController,
     AdminLeadsController,
@@ -57,6 +62,9 @@ import { AiModule } from '../ai/ai.module';
     UnsubscribeController,
   ],
   providers: [
+    MailerService,
+    EmailPreviewsService,
+    ClerkAdminLookup,
     EmailTemplatesService,
     CampaignsService,
     SegmentationService,
@@ -70,6 +78,7 @@ import { AiModule } from '../ai/ai.module';
     LeadEnrichmentProcessor,
   ],
   exports: [
+    MailerService,
     EmailTemplatesService,
     SegmentationService,
     LeadsService,

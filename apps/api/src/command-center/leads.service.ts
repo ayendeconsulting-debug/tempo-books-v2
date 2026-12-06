@@ -5,6 +5,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { ConfigService } from '@nestjs/config';
 import { Lead, LeadStatus, LeadType, EnrichmentStatus } from './lead.entity';
+import { MailerService } from './mailer.service';
 import { AutomationsService } from './automations.service';
 
 export interface CreateLeadDto {
@@ -50,6 +51,7 @@ export class LeadsService {
     @InjectRepository(Lead)
     private readonly repo: Repository<Lead>,
     private readonly automationsService: AutomationsService,
+    private readonly mailer: MailerService,
     @InjectQueue('lead-enrichment')
     private readonly enrichmentQueue: Queue,
     private readonly configService: ConfigService,
@@ -106,6 +108,10 @@ export class LeadsService {
 
     if (isNew && lead.type === 'inbound') {
       try {
+        await this.mailer.send('lead_acknowledgement', lead.email, {
+          firstName: lead.first_name || 'there',
+          bookUrl: `${this.mailer.appUrl()}/pricing`,
+        }, { trigger: 'lead.created' });
         await this.automationsService.fireRules('lead.created', {
           email:      lead.email,
           first_name: lead.first_name,
