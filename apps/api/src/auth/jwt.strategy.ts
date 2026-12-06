@@ -43,6 +43,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
   async validate(req: Request, payload: Record<string, any>): Promise<ClerkUser> {
     const clerkOrgId = payload.org_id as string | undefined;
+    const fva = Array.isArray(payload.fva) && payload.fva.length === 2 ? (payload.fva as [number, number]) : null;
+
+    // Phase 40.7: the admin console works across all businesses, so a
+    // platform admin may call admin endpoints without an org selected. No
+    // business is attached, and only admin paths accept this.
+    if (!clerkOrgId && payload.platform_role === 'admin' && isAdminConsolePath(req)) {
+      return { userId: payload.sub as string, businessId: '', role: null, platform_role: 'admin', fva };
+    }
+
     if (!clerkOrgId) {
       throw new UnauthorizedException(
         'No organization context in token. Please select an organization in Tempo.',
@@ -61,6 +70,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       businessId:    business.id,
       role:          (payload.org_role    as string) ?? null,
       platform_role: (payload.platform_role as string) ?? null,
+      fva,
     };
   }
+}
+
+/** Admin endpoints (all behind AdminGuard) that may run with no business. */
+export function isAdminConsolePath(req: Request): boolean {
+  const path = req.path ?? req.url ?? '';
+  return path.startsWith('/admin/') || /^\/referrals\/(partners|events|commissions)(\/|$)/.test(path);
 }

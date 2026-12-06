@@ -18,6 +18,11 @@ async function bootstrap() {
   const allowedOrigins = process.env.FRONTEND_URL
     ? process.env.FRONTEND_URL.split(',').map((s) => s.trim())
     : ['http://localhost:3006', 'http://127.0.0.1:3006'];
+  // Phase 40.7: the standalone admin console (admin.gettempo.ca in production).
+  const adminOrigins = process.env.ADMIN_URL
+    ? process.env.ADMIN_URL.split(',').map((s) => s.trim())
+    : ['http://localhost:3007', 'http://127.0.0.1:3007'];
+  allowedOrigins.push(...adminOrigins.filter(Boolean));
 
   app.enableCors({
     origin: allowedOrigins,
