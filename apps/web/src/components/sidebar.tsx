@@ -6,7 +6,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { ChevronRight, Home, Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DemoPortalLink } from '@/components/demo-portal-link';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@tempo/ui/theme-provider';
 import type { Plan } from '@tempo/core';
 import { HOME_HREF, activeGroup, activeHref, navFor, type NavGroup } from '@/lib/nav';
 

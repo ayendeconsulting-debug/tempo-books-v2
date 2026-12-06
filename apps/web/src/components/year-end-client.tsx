@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Wand2, Download, RefreshCw, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { cn } from '@/lib/utils';
 import {
   generateYearEndReport, checkYearEndJob, exportYearEndPdf,

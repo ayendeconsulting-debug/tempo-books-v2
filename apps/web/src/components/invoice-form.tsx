@@ -5,11 +5,11 @@ import { Plus, Trash2, Loader2, RefreshCw } from 'lucide-react';
 import { Account, TaxCode, Invoice } from '@/types';
 import { createInvoice, updateInvoice } from '@/app/(app)/invoices/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@tempo/ui/dialog';
+import { Separator } from '@tempo/ui/separator';
 
 interface LineItem {
   description: string;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
 import { ShieldAlert, AlertTriangle, Info, TrendingUp, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 
 interface AnomalyFlag {
   journal_entry_id: string;

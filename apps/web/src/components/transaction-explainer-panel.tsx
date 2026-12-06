@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { X, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { RawTransaction } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { explainTransaction, pollAiJob } from '@/app/(app)/transactions/actions';
 
 interface ExplainerResult {

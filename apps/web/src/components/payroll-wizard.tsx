@@ -7,12 +7,12 @@ import { Account, JournalEntry } from '@/types';
 import { postPayroll } from '@/app/(app)/payroll/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 import { AdminOnly } from '@/components/admin-only';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Badge } from '@tempo/ui/badge';
+import { Separator } from '@tempo/ui/separator';
 import { formatCurrency } from '@/lib/utils';
 
 interface DeductionTemplate {

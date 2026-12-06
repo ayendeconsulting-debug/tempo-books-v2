@@ -17,9 +17,9 @@ import { TransactionDetailPanel, type PanelAction } from '@/components/transacti
 import { TransactionTagToggle } from '@/components/transaction-tag-toggle';
 import { SmartMatchChip } from '@/components/smart-match-chip';
 import { SmartMatchConfirmBar } from '@/components/smart-match-confirm-bar';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Badge } from '@tempo/ui/badge';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
 import {
   bulkClassifyTransactions,
   unclassifyTransaction,
@@ -32,7 +32,7 @@ import { bulkAssignPersonalCategory, findSimilarPersonalTransactions } from '@/a
 import { toastSuccess, toastError } from '@/lib/toast';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
-} from '@/components/ui/table';
+} from '@tempo/ui/table';
 
 interface TransactionInboxProps {
   initialTransactions: RawTransaction[];

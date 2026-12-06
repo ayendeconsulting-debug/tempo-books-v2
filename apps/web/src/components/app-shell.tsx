@@ -8,7 +8,7 @@ import { Logo, NavTree, Sidebar, ThemeToggle } from '@/components/sidebar';
 import { AiChatWidget } from '@/components/ai-chat-widget';
 import { BusinessSwitcher } from '@/components/business-switcher';
 import { AdminPortalLink } from '@/components/admin-portal-link';
-import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@tempo/ui/sheet';
 import { cn } from '@/lib/utils';
 import { HOME_HREF } from '@/lib/nav';
 import { BusinessMode } from '@/types';

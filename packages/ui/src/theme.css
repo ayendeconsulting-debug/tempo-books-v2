@@ -1,0 +1,297 @@
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Tempo Books v2 – "Calm ledger" design tokens (Phase 40.5b, shared in 40.7)
+
+   Every colour in the app comes from the variables below. Components use
+   the Tailwind utilities they generate (bg-primary, text-muted-foreground,
+   border-border, bg-success-light ...). Do not hard-code hex colours in
+   components; add a token here instead.
+   ────────────────────────────────────────────────────────────────────────── */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Brand accent (teal) */
+  --color-primary:            hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary-hover:      var(--tb-accent-hover);
+  --color-primary-light:      var(--tb-accent-tint);
+
+  /* Status (accessible: text on its light tint is 4.5:1 or better) */
+  --color-success:       var(--tb-success);
+  --color-success-light: var(--tb-success-tint);
+  --color-warning:       var(--tb-warning);
+  --color-warning-light: var(--tb-warning-tint);
+  --color-danger:        var(--tb-danger);
+  --color-danger-light:  var(--tb-danger-tint);
+  --color-info:          var(--tb-info);
+  --color-info-light:    var(--tb-info-tint);
+
+  /* Ink and surfaces */
+  --color-ink:     var(--tb-ink);
+  --color-on-ink:  var(--tb-on-ink);
+  --color-on-accent-muted: var(--tb-on-accent-muted);
+  --color-control-border: var(--tb-control-border);
+  --color-page:    hsl(var(--background));
+  --color-surface: hsl(var(--card));
+  --color-line:    hsl(var(--border));
+
+  /* shadcn-style semantic bridge (used across all existing screens) */
+  --color-background:             hsl(var(--background));
+  --color-foreground:             hsl(var(--foreground));
+  --color-card:                   hsl(var(--card));
+  --color-card-foreground:        hsl(var(--card-foreground));
+  --color-popover:                hsl(var(--popover));
+  --color-popover-foreground:     hsl(var(--popover-foreground));
+  --color-secondary:              hsl(var(--secondary));
+  --color-secondary-foreground:   hsl(var(--secondary-foreground));
+  --color-muted:                  hsl(var(--muted));
+  --color-muted-foreground:       hsl(var(--muted-foreground));
+  --color-accent:                 hsl(var(--accent));
+  --color-accent-foreground:      hsl(var(--accent-foreground));
+  --color-destructive:            hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border:                 hsl(var(--border));
+  --color-input:                  hsl(var(--input));
+  --color-ring:                   hsl(var(--ring));
+
+  /* Legacy accent names, now mapped onto the Calm ledger palette */
+  --color-accent-teal:         var(--de-accent-teal);
+  --color-accent-teal-muted:   var(--de-accent-teal-muted);
+  --color-accent-purple:       var(--de-accent-purple);
+  --color-accent-purple-muted: var(--de-accent-purple-muted);
+  --color-accent-blue:         var(--de-accent-blue);
+  --color-accent-blue-muted:   var(--de-accent-blue-muted);
+  --color-accent-coral:        var(--de-accent-coral);
+  --color-accent-coral-muted:  var(--de-accent-coral-muted);
+  --color-accent-amber:        var(--de-accent-amber);
+  --color-accent-amber-muted:  var(--de-accent-amber-muted);
+  --color-accent-red:          var(--de-accent-red);
+  --color-accent-red-muted:    var(--de-accent-red-muted);
+  --color-table-header:        var(--de-table-header);
+  --color-table-header-text:   var(--de-table-header-text);
+  --color-card-hover:          var(--de-card-hover);
+
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted:     var(--text-muted);
+  --color-text-tertiary:  var(--text-tertiary);
+}
+
+@theme {
+  /* Cool neutral greys matched to the ink colour */
+  --color-gray-50:  #F6F7F9;
+  --color-gray-100: #EEF1F4;
+  --color-gray-200: #E6E9EE;
+  --color-gray-300: #D5DBE2;
+  --color-gray-400: #A3ADBA;
+  --color-gray-500: #6B7685;
+  --color-gray-600: #5B6675;
+  --color-gray-700: #44505F;
+  --color-gray-800: #263244;
+  --color-gray-900: #0F1B2D;
+
+  /* Type: Inter; 13 caption, 14/15 body, 18 title, 26 heading, display */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", monospace;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.45;
+  --text-body: 15px;
+  --text-body--line-height: 1.55;
+  --text-title: 18px;
+  --text-title--line-height: 1.35;
+  --text-heading: 26px;
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.02em;
+  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 3.25rem);
+  --text-display--line-height: 1.06;
+  --text-display--letter-spacing: -0.03em;
+
+  /* Radii: 8 / 12 / 16 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(15 27 45 / 0.06);
+  --shadow-raised: 0 1px 2px rgb(15 27 45 / 0.06), 0 24px 48px -16px rgb(15 27 45 / 0.18);
+}
+
+/* ── Light theme ─────────────────────────────────────────────────────────── */
+
+:root {
+  --background:             220 20% 97%;   /* #F6F7F9 page */
+  --foreground:             216 50% 12%;   /* #0F1B2D ink */
+  --card:                   0 0% 100%;     /* #FFFFFF surface */
+  --card-foreground:        216 50% 12%;
+  --popover:                0 0% 100%;
+  --popover-foreground:     216 50% 12%;
+  --primary:                191 78% 25%;   /* #0E5E6F accent */
+  --primary-foreground:     0 0% 100%;
+  --secondary:              210 17% 95%;   /* #F1F3F5 */
+  --secondary-foreground:   216 50% 12%;
+  --muted:                  210 17% 95%;   /* #F1F3F5 */
+  --muted-foreground:       215 12% 41%;   /* #5B6675 */
+  --accent:                 210 21% 95%;   /* #EEF1F4 hover tint */
+  --accent-foreground:      216 50% 12%;
+  --destructive:            4 76% 40%;     /* #B42318 */
+  --destructive-foreground: 0 0% 100%;
+  --border:                 218 19% 92%;   /* #E6E9EE line */
+  --input:                  212 18% 86%;   /* #D5DBE2 */
+  --ring:                   191 78% 25%;
+  --radius:                 0.5rem;
+  --sidebar-width:          232px;
+
+  --tb-ink:          #0F1B2D;
+  --tb-on-ink:       #C9D3DC;
+  --tb-on-accent-muted: #CFE3E8;
+  --tb-control-border: #D5DBE2;
+  --tb-accent-hover: #0A4654;
+  --tb-accent-tint:  #E7F0F3;
+  --tb-success:      #1B6B47;
+  --tb-success-tint: #E6F2EC;
+  --tb-warning:      #9A5B13;
+  --tb-warning-tint: #FBF1E4;
+  --tb-danger:       #B42318;
+  --tb-danger-tint:  #FDECEA;
+  --tb-info:         #1D4F91;
+  --tb-info-tint:    #E8EFF8;
+
+  --text-secondary: #44505F;
+  --text-muted:     #5B6675;
+  --text-tertiary:  #6B7685;
+
+  --de-accent-teal:         #0E5E6F;
+  --de-accent-teal-muted:   #E7F0F3;
+  --de-accent-purple:       #5B4BA8;
+  --de-accent-purple-muted: #EFEDF8;
+  --de-accent-blue:         #1D4F91;
+  --de-accent-blue-muted:   #E8EFF8;
+  --de-accent-coral:        #B42318;
+  --de-accent-coral-muted:  #FDECEA;
+  --de-accent-amber:        #9A5B13;
+  --de-accent-amber-muted:  #FBF1E4;
+  --de-accent-red:          #B42318;
+  --de-accent-red-muted:    #FDECEA;
+  --de-table-header:        #F6F7F9;
+  --de-table-header-text:   #44505F;
+  --de-card-hover:          #F6F7F9;
+}
+
+/* ── Dark theme ──────────────────────────────────────────────────────────── */
+
+.dark {
+  --background:             220 49% 8%;    /* #0B1220 */
+  --foreground:             213 24% 93%;   /* #E8ECF1 */
+  --card:                   218 41% 12%;   /* #121B2B */
+  --card-foreground:        213 24% 93%;
+  --popover:                218 41% 12%;
+  --popover-foreground:     213 24% 93%;
+  --primary:                189 50% 57%;   /* #5BB8C9 */
+  --primary-foreground:     192 74% 9%;    /* #062229 */
+  --secondary:              221 41% 16%;   /* #18233A */
+  --secondary-foreground:   213 24% 93%;
+  --muted:                  221 41% 16%;
+  --muted-foreground:       213 16% 66%;   /* #9BA7B6 */
+  --accent:                 218 39% 18%;   /* #1C2940 */
+  --accent-foreground:      213 24% 93%;
+  --destructive:            5 81% 73%;     /* #F28B82 */
+  --destructive-foreground: 5 68% 10%;
+  --border:                 219 34% 21%;   /* #243149 */
+  --input:                  220 31% 26%;   /* #2E3C57 */
+  --ring:                   189 50% 57%;
+
+  --tb-ink:          #E8ECF1;
+  --tb-on-ink:       #44505F;
+  --tb-on-accent-muted: #0A4654;
+  --tb-control-border: #2E3C57;
+  --tb-accent-hover: #7CC8D6;
+  --tb-accent-tint:  #12313A;
+  --tb-success:      #6FCF9B;
+  --tb-success-tint: #10291D;
+  --tb-warning:      #F0B46A;
+  --tb-warning-tint: #2E2112;
+  --tb-danger:       #F28B82;
+  --tb-danger-tint:  #33140F;
+  --tb-info:         #8DB4EC;
+  --tb-info-tint:    #142338;
+
+  --text-secondary: #C3CCD7;
+  --text-muted:     #9BA7B6;
+  --text-tertiary:  #7D8999;
+
+  --de-accent-teal:         #5BB8C9;
+  --de-accent-teal-muted:   #12313A;
+  --de-accent-purple:       #B3A8EA;
+  --de-accent-purple-muted: #211C3A;
+  --de-accent-blue:         #8DB4EC;
+  --de-accent-blue-muted:   #142338;
+  --de-accent-coral:        #F28B82;
+  --de-accent-coral-muted:  #33140F;
+  --de-accent-amber:        #F0B46A;
+  --de-accent-amber-muted:  #2E2112;
+  --de-accent-red:          #F28B82;
+  --de-accent-red-muted:    #33140F;
+  --de-table-header:        #18233A;
+  --de-table-header-text:   #9BA7B6;
+  --de-card-hover:          #18233A;
+}
+
+/* ── Base ────────────────────────────────────────────────────────────────── */
+
+* {
+  box-sizing: border-box;
+  border-color: hsl(var(--border));
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Visible keyboard focus everywhere, never on mouse click */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Money and figures line up in columns */
+.tabular, .money {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-label,
+.section-label {
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar        { width: 6px; height: 6px; }
+::-webkit-scrollbar-track  { background: transparent; }
+::-webkit-scrollbar-thumb  { background: hsl(var(--input)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }

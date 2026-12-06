@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { X, ArrowRight, AlertCircle } from 'lucide-react';
 import { Account, RawTransaction } from '@/types';
 import { formatCurrency } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { markAsTransfer } from '@/app/(app)/transactions/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 

@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { RawTransaction, TransactionDetail } from '@/types';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { getTransactionDetail } from '@/app/(app)/transactions/actions';
 import { DocumentAttachments } from '@/components/document-attachments';
 

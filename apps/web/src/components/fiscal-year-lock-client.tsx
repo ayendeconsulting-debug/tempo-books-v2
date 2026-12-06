@@ -3,8 +3,8 @@
 import { useState, useTransition } from 'react';
 import { Lock, Unlock, AlertTriangle, X, ShieldCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
 import { lockFiscalYear, FiscalYearSummary } from '@/app/(app)/settings/fiscal-year-lock/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 

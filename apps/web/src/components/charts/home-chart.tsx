@@ -1,7 +1,7 @@
 'use client';
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@tempo/ui/theme-provider';
 import { formatCurrency } from '@/lib/utils';
 
 export interface HomeMonth {

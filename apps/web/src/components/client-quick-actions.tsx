@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import {
   ArrowLeftRight, BarChart2, Receipt,
   AlertTriangle, Sparkles,

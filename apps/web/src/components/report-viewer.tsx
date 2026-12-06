@@ -3,9 +3,9 @@
 import { useState, useTransition } from 'react';
 import { Download, FileText, Sparkles, Loader2, AlertCircle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@tempo/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
 import { IncomeStatementChart } from '@/components/charts/income-statement-chart';
 import { BalanceSheetChart }    from '@/components/charts/balance-sheet-chart';
 import { getReportNarrative, downloadReport } from '@/app/(app)/reports/[type]/actions';

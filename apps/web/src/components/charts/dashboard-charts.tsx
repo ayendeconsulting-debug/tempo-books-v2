@@ -4,9 +4,9 @@ import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@tempo/ui/theme-provider';
 import { formatCurrency } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 
 interface SparklinePoint {
   date:  string;

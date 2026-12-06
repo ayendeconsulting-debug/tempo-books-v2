@@ -12,8 +12,8 @@
   },
   "aliases": {
     "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
+    "utils": "@tempo/ui/utils",
+    "ui": "@tempo/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

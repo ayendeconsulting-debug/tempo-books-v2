@@ -16,11 +16,11 @@ import {
 } from 'lucide-react';
 import { AdminOnly } from '@/components/admin-only';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useTheme } from '@/components/theme-provider';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { useTheme } from '@tempo/ui/theme-provider';
 import {
   updateBusinessSettings, verifyAccountingIntegrity, getCurrencyRates,
   updateTaxSettings,

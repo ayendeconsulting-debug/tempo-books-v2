@@ -5,9 +5,9 @@ import {
   Loader2, Plus, Pencil, ToggleRight, ToggleLeft, Copy, Check,
   Link2, Users, Activity, DollarSign, X, ExternalLink, Send,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 import { cn } from '@/lib/utils';
 
 // ── Types ───────────────────────────────────────────────────────────────────

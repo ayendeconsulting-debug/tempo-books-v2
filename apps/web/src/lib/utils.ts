@@ -1,13 +1,5 @@
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-/**
- * Utility to merge Tailwind classes with clsx.
- * Used by all ShadCN/UI components.
- */
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
+/** Tailwind class merge, shared with the admin console (Phase 40.7). */
+export { cn } from '@tempo/ui/utils';
 
 /**
  * Format a number as currency (CAD by default)

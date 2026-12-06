@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell,
 } from 'recharts';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@tempo/ui/theme-provider';
 import { formatCurrency } from '@/lib/utils';
 
 interface BalanceSheetChartProps {
