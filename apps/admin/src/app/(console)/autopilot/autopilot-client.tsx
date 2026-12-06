@@ -38,11 +38,11 @@ export function AutopilotClient() {
     { key: 'confirmed', header: 'Confirmed', align: 'right', hideBelow: 'lg', cell: (b) => count(b.confirmed) },
     { key: 'corrected', header: 'Corrected', align: 'right', hideBelow: 'lg', cell: (b) => count(b.corrected) },
     {
-      key: 'ar', header: <button type="button" onClick={() => setSort('auto')} className={sort === 'auto' ? 'text-foreground' : 'hover:text-foreground'}>Automation</button>,
+      key: 'ar', header: <button type="button" onClick={() => setSort('auto')} aria-pressed={sort === 'auto'} className={sort === 'auto' ? 'uppercase tracking-[inherit] text-foreground' : 'uppercase tracking-[inherit] hover:text-foreground'}>Automation{sort === 'auto' ? ' ↓' : ''}</button>,
       cell: (b) => <Meter value={b.automation_pct} target={d?.targets.automation_pct ?? 80} />,
     },
     {
-      key: 'cr', header: <button type="button" onClick={() => setSort('correction')} className={sort === 'correction' ? 'text-foreground' : 'hover:text-foreground'}>Corrections</button>,
+      key: 'cr', header: <button type="button" onClick={() => setSort('correction')} aria-pressed={sort === 'correction'} className={sort === 'correction' ? 'uppercase tracking-[inherit] text-foreground' : 'uppercase tracking-[inherit] hover:text-foreground'}>Corrections{sort === 'correction' ? ' ↓' : ''}</button>,
       cell: (b) => <Meter value={b.correction_pct} target={d?.targets.correction_pct ?? 3} invert />,
     },
   ];

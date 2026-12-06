@@ -19,13 +19,13 @@ export function PageTitle({
   title, description, eyebrow, actions,
 }: { title: React.ReactNode; description?: React.ReactNode; eyebrow?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <header className="mb-6 flex flex-col gap-4 sm:mb-8 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow ? <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-primary">{eyebrow}</p> : null}
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{title}</h1>
+        <h1 className="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.025em] text-foreground sm:text-[28px]">{title}</h1>
         {description ? <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
   );
 }
@@ -64,24 +64,24 @@ export function Stat({
 }: { label: string; value: React.ReactNode; note?: React.ReactNode; tone?: Tone; icon?: React.ReactNode; loading?: boolean; href?: string }) {
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
-        {icon ? <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-light text-primary [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">{icon}</span> : null}
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[12px] font-medium leading-snug text-muted-foreground sm:text-[13px]">{label}</p>
+        {icon ? <span className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary sm:flex [&_svg]:h-4 [&_svg]:w-4" aria-hidden="true">{icon}</span> : null}
       </div>
       {loading ? (
-        <div className="skeleton mt-3 h-8 w-28" />
+        <div className="skeleton mt-3 h-8 w-24" />
       ) : (
-        <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground">{value}</p>
+        <p className="mt-2 text-[22px] font-semibold leading-none tracking-[-0.025em] tabular-nums text-foreground sm:mt-3 sm:text-[28px]">{value}</p>
       )}
-      {note ? <p className={cn('mt-2 text-[12px]', toneText[tone])}>{note}</p> : <div className="mt-2 h-[18px]" />}
+      {note ? <p className={cn('mt-2 line-clamp-2 text-[12px] leading-snug', toneText[tone])}>{note}</p> : <div className="mt-2 h-[18px]" />}
     </>
   );
-  const cls = 'block rounded-xl border border-border bg-card p-5 shadow-card transition-colors';
-  return href ? <a href={href} className={cn(cls, 'hover:border-primary/40')}>{body}</a> : <div className={cls}>{body}</div>;
+  const cls = 'block rounded-xl border border-border bg-card p-4 shadow-card transition-[border-color,box-shadow] sm:p-5';
+  return href ? <a href={href} className={cn(cls, 'hover:border-primary/40 hover:shadow-raised')}>{body}</a> : <div className={cls}>{body}</div>;
 }
 
 export function StatGrid({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-4', className)}>{children}</div>;
+  return <div className={cn('grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4', className)}>{children}</div>;
 }
 
 /* ── Pills ─────────────────────────────────────────────────────────────── */
@@ -164,7 +164,7 @@ export function Segmented<T extends string>({
   value, onChange, options, label,
 }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/60 p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-muted/60 p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -222,7 +222,7 @@ export interface Column<T> {
 const hideCls = { sm: 'hidden sm:table-cell', md: 'hidden md:table-cell', lg: 'hidden lg:table-cell', xl: 'hidden xl:table-cell' };
 
 export function DataTable<T>({
-  columns, rows, rowKey, loading, error, onRetry, empty, onRowClick, minWidth = 640, expanded,
+  columns, rows, rowKey, loading, error, onRetry, empty, onRowClick, minWidth = 0, expanded,
 }: {
   columns: Column<T>[];
   rows: T[] | null | undefined;

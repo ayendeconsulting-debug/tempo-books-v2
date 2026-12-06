@@ -113,9 +113,11 @@ function Health({ icon, label, ok, detail }: { icon: React.ReactNode; label: str
       <span className={cn('flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg [&_svg]:h-5 [&_svg]:w-5',
         ok === null ? 'bg-muted text-muted-foreground' : ok ? 'bg-success-light text-success' : 'bg-danger-light text-danger')}>{icon}</span>
       <div className="min-w-0">
-        <p className="text-[13px] text-muted-foreground">{label}</p>
+        <p className="flex items-center gap-2 text-[13px] text-muted-foreground">{label}
+          {ok === null ? null : <span className={cn('text-[12px] font-semibold', ok ? 'text-success' : 'text-danger')}>{ok ? 'Healthy' : 'Needs a look'}</span>}
+        </p>
         {ok === null ? <div className="skeleton mt-1 h-4 w-24" /> : (
-          <p className="truncate text-sm font-semibold text-foreground">{ok ? 'Healthy' : 'Problem'}{detail ? <span className="ml-2 font-normal text-muted-foreground">{detail}</span> : null}</p>
+          <p className="mt-0.5 truncate text-sm font-medium text-foreground" title={typeof detail === 'string' ? detail : undefined}>{detail ?? '—'}</p>
         )}
       </div>
     </div>

@@ -56,7 +56,7 @@ export function BillingClient() {
       cell: (s) => s.read_only_since ? <span className="text-danger">Read only {ago(s.read_only_since)}</span>
         : s.past_due_since ? <span className="text-warning">Past due {ago(s.past_due_since)}</span>
         : s.cancel_at_period_end ? <span className="text-muted-foreground">Ends {date(s.current_period_end)}</span>
-        : s.scheduled_plan ? <span className="text-muted-foreground capitalize">{s.scheduled_plan} on {date(s.scheduled_change_at)}</span>
+        : s.scheduled_plan ? <span className="text-muted-foreground"><span className="capitalize">{s.scheduled_plan}</span> from {date(s.scheduled_change_at)}</span>
         : <span className="text-muted-foreground">{s.current_period_end ? `Renews ${date(s.current_period_end)}` : '—'}</span>,
     },
     {

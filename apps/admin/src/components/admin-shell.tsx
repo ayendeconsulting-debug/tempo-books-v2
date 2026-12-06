@@ -36,16 +36,16 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const current = activeHref(pathname);
   return (
-    <nav aria-label="Admin" className="flex flex-col gap-6">
+    <nav aria-label="Admin" className="flex flex-col gap-5">
       {NAV.map((g) => (
         <div key={g.id} className="flex flex-col gap-0.5">
-          {g.label ? <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground/80">{g.label}</p> : null}
+          {g.label ? <p className="px-3 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">{g.label}</p> : null}
           {g.items.map((i) => {
             const on = i.href === current;
             const Icon = i.icon;
             return (
               <Link key={i.href} href={i.href} onClick={onNavigate} aria-current={on ? 'page' : undefined}
-                className={cn('group relative flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-[14px] transition-colors',
+                className={cn('group relative flex min-h-[36px] items-center gap-3 rounded-lg px-3 text-[13.5px] transition-colors lg:min-h-[34px]',
                   on ? 'bg-primary-light font-semibold text-primary' : 'text-muted-foreground hover:bg-accent hover:text-foreground')}>
                 {on ? <span className="absolute -left-3 top-2 bottom-2 w-[3px] rounded-r-full bg-primary" aria-hidden="true" /> : null}
                 <Icon className={cn('h-4 w-4 flex-shrink-0', on ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground')} aria-hidden="true" />
@@ -120,15 +120,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-dvh overflow-hidden bg-background">
         <aside className="hidden w-[248px] flex-shrink-0 flex-col border-r border-border bg-card lg:flex">
           <div className="flex h-16 flex-shrink-0 items-center px-5"><Brand /></div>
-          <div className="flex-1 overflow-y-auto px-3 py-4"><NavList /></div>
-          <div className="flex-shrink-0 border-t border-border p-3">
+          <div className="flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:thin]"><NavList /></div>
+          <div className="flex-shrink-0 space-y-2 border-t border-border p-3">
             <a href={WEB_URL} target="_blank" rel="noreferrer"
-              className="flex min-h-[40px] items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              className="flex min-h-[34px] items-center gap-3 rounded-lg px-3 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
               <ExternalLink className="h-4 w-4" aria-hidden="true" />Open customer app
             </a>
-            <p className="mt-2 flex items-center gap-2 px-3 text-[11px] text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-success" aria-hidden="true" />Two-step verified · actions are logged
-            </p>
+            <div className="flex items-center gap-2.5 rounded-lg bg-success-light/60 px-3 py-2 text-[11.5px] leading-tight text-success">
+              <ShieldCheck className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+              <span><span className="block font-semibold">Two-step verified</span><span className="text-success/80">Every change is logged</span></span>
+            </div>
           </div>
         </aside>
 
