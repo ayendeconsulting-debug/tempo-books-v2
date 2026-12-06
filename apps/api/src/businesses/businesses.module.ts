@@ -3,8 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Business } from '../entities/business.entity';
 import { Account } from '../entities/account.entity';
 import { TaxCode } from '../entities/tax-code.entity';
-import { FirmClientAccessRequest } from '../entities/firm-client-access-request.entity';
-import { AccountantAuditLog } from '../entities/accountant-audit-log.entity';
 import { BusinessesController } from './businesses.controller';
 import { BusinessesService } from './businesses.service';
 import { ReportsModule } from '../reports/reports.module';
@@ -17,8 +15,6 @@ import { CommandCenterModule } from '../command-center/command-center.module';
       Business,
       Account,
       TaxCode,
-      FirmClientAccessRequest,
-      AccountantAuditLog,
     ]),
     ReportsModule,
     CommandCenterModule,

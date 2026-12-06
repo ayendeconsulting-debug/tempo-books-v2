@@ -49,3 +49,18 @@ npm run start:dev
 ## License
 
 MIT
+
+## Archived: Accountant portal
+
+The accountant firm portal (firms, firm staff and clients, access requests,
+firm Smart Match, accountant audit log, white-label subdomains, metered
+accountant billing and the web `(accountant)` routes) was removed from v2 in
+Phase 40.2. The full code is preserved, unchanged, at:
+
+- Branch `archive/accountant-portal`
+- Tag `v2-pre-40.2` (staging head before removal)
+
+Migration `DropAccountantPortal1796497676352` drops the firm tables and
+`businesses.created_by_firm_id`; its `down()` recreates the empty tables.
+v2 keeps the per-business `accountant` and `viewer` roles (`business_users`)
+and the roles guard; owners invite their accountant from Settings.

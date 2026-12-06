@@ -11,25 +11,19 @@ import {
   HttpStatus,
   UseGuards,
   NotFoundException,
-  ForbiddenException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import * as fs from 'fs';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { ClassificationAiService } from '../services/classification-ai.service';
 import { AnomalyService } from '../services/anomaly.service';
 import { NarrativeService } from '../services/narrative.service';
 import { ChatService } from '../services/chat.service';
 import { AiJobsService } from '../ai-jobs.service';
-import { AiUsageService } from '../services/ai-usage.service';
 import { PdfJobsService } from '../../reports/pdf-jobs.service';
 import { AiChatDto, AiAnomalyDto } from '../dto/ai.dto';
 import { AiUsageGuard } from '../ai-usage.guard';
 import { AiFeatureType } from '../decorators/ai-feature.decorator';
 import { AiFeature } from '../../entities/ai-usage-log.entity';
-import { Subscription } from '../../entities/subscription.entity';
-import { Business } from '../../entities/business.entity';
 import { YearEndReport } from '../services/year-end.service';
 
 @Controller('ai')
@@ -40,12 +34,7 @@ export class AiController {
     private readonly narrativeService: NarrativeService,
     private readonly chatService: ChatService,
     private readonly aiJobsService: AiJobsService,
-    private readonly aiUsageService: AiUsageService,
     private readonly pdfJobsService: PdfJobsService,
-    @InjectRepository(Subscription)
-    private readonly subscriptionRepo: Repository<Subscription>,
-    @InjectRepository(Business)
-    private readonly businessRepo: Repository<Business>,
   ) {}
 
   /**
@@ -200,41 +189,6 @@ export class AiController {
   @Get('jobs/:id')
   getJobStatus(@Param('id') jobId: string) {
     return this.aiJobsService.getJobStatus(jobId);
-  }
-
-  /**
-   * GET /ai/firm-usage
-   * Phase 15: Returns firm-wide AI usage for Accountant plan businesses.
-   * Returns { used, cap, percentage }.
-   * Returns 403 if the business is not on the Accountant plan.
-   */
-  @Get('firm-usage')
-  async getFirmUsage(@Req() req: Request) {
-    const businessId = req.user!.businessId;
-    const monthStart = this.aiUsageService.getCurrentMonthStart();
-
-    const subscription = await this.subscriptionRepo.findOne({
-      where: { business_id: businessId },
-    });
-
-    if (!subscription || subscription.plan !== 'accountant') {
-      throw new ForbiddenException(
-        'Firm-wide AI usage is only available on the Accountant plan.',
-      );
-    }
-
-    const business = await this.businessRepo.findOne({
-      where: { id: businessId },
-      select: ['id', 'created_by_firm_id'],
-    });
-
-    if (!business?.created_by_firm_id) {
-      // Accountant business not under a firm — return per-business usage
-      const used = await this.aiUsageService.getBusinessUsage(businessId, monthStart);
-      return { used, cap: 500, percentage: Math.min(Math.round((used / 500) * 100), 100) };
-    }
-
-    return this.aiUsageService.getFirmUsage(business.created_by_firm_id, monthStart);
   }
 
   /**

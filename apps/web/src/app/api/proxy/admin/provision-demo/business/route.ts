@@ -6,7 +6,7 @@ export async function POST(req: NextRequest) {
   const token = await getToken();
   if (!token) return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   const body = await req.json();
-  const res = await fetch(`${API_URL}/admin/provision-demo/client`, {
+  const res = await fetch(`${API_URL}/admin/provision-demo/business`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,

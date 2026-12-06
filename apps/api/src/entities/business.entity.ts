@@ -90,14 +90,6 @@ export class Business {
   })
   hst_reporting_frequency: HstReportingFrequency | null;
 
-  // -- Phase 10: Accountant Portal -----------------------------------------
-
-  // Soft reference to the accountant firm that created this business.
-  // Null for self-onboarded businesses. Used by metered billing job to
-  // count active client businesses per firm.
-  @Column({ type: 'uuid', nullable: true })
-  created_by_firm_id: string | null;
-
   // -- Phase 12: Business Recurring Detection ------------------------------
 
   // Stores confirmed and dismissed detection keys so the detection panel

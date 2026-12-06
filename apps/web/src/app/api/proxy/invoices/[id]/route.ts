@@ -6,11 +6,9 @@ const API_URL = process.env.API_URL || 'http://localhost:3005';
 async function getHeaders(request: NextRequest) {
   const { getToken } = await auth();
   const token = await getToken();
-  const clientBusinessId = request.cookies.get('client-business-id')?.value;
   return {
     'Content-Type': 'application/json',
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    ...(clientBusinessId ? { 'X-Client-Business-Id': clientBusinessId } : {}),
   };
 }
 

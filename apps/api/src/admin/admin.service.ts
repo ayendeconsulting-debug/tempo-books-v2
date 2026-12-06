@@ -10,9 +10,6 @@ import { Repository, DataSource } from 'typeorm';
 import { Business, BusinessMode } from '../entities/business.entity';
 import { Subscription, SubscriptionPlan } from '../entities/subscription.entity';
 import { RawTransaction, RawTransactionStatus, RawTransactionSource } from '../entities/raw-transaction.entity';
-import { AccountantFirm } from '../entities/accountant-firm.entity';
-import { FirmStaff, FirmStaffRole } from '../entities/firm-staff.entity';
-import { FirmClient, FirmClientStatus } from '../entities/firm-client.entity';
 import { Account, AccountType, AccountSubtype } from '../entities/account.entity';
 import { JournalEntry, JournalEntryStatus } from '../entities/journal-entry.entity';
 import { JournalLine } from '../entities/journal-line.entity';
@@ -57,12 +54,6 @@ export class AdminService {
     private readonly subscriptionRepo: Repository<Subscription>,
     @InjectRepository(RawTransaction)
     private readonly rawTxRepo: Repository<RawTransaction>,
-    @InjectRepository(AccountantFirm)
-    private readonly firmRepo: Repository<AccountantFirm>,
-    @InjectRepository(FirmStaff)
-    private readonly staffRepo: Repository<FirmStaff>,
-    @InjectRepository(FirmClient)
-    private readonly firmClientRepo: Repository<FirmClient>,
     @InjectRepository(Account)
     private readonly accountRepo: Repository<Account>,
     @InjectRepository(JournalEntry)
@@ -142,9 +133,6 @@ export class AdminService {
       await manager.query(`DELETE FROM plaid_items WHERE business_id = $1`, b);
       await manager.query(`DELETE FROM ai_usage_log WHERE business_id = $1`, b);
       await manager.query(`DELETE FROM audit_logs WHERE business_id = $1`, b);
-      await manager.query(`DELETE FROM accountant_audit_log WHERE business_id = $1`, b);
-      await manager.query(`DELETE FROM firm_client_access_requests WHERE business_id = $1`, b);
-      await manager.query(`DELETE FROM firm_clients WHERE business_id = $1`, b);
       await manager.query(`DELETE FROM business_users WHERE business_id = $1`, b);
       await manager.query(`DELETE FROM subscriptions WHERE business_id = $1`, b);
       await manager.query(`DELETE FROM accounts WHERE business_id = $1`, b);
@@ -573,130 +561,29 @@ export class AdminService {
   // ── Provision Demo Suite ──────────────────────────────────────────────────────
 
   async provisionDemoSuite(dto: {
-    ownerClerkUserId: string;
     starterOrgId: string;
     starterBusinessName: string;
     proOrgId: string;
     proBusinessName: string;
-    accountantOrgId: string;
-    firmName: string;
-    firmSubdomain: string;
-    client1OrgId: string;
-    client1BusinessName: string;
-    client2OrgId: string;
-    client2BusinessName: string;
+    businessOrgId: string;
+    businessBusinessName: string;
     trialEndsAt?: string;
   }): Promise<{
     starter: { businessId: string; created: boolean };
     pro: { businessId: string; created: boolean };
-    accountant: { businessId: string; created: boolean; firmId: string };
-    client1: { businessId: string; created: boolean };
-    client2: { businessId: string; created: boolean };
+    business: { businessId: string; created: boolean };
   }> {
     const trialEndsAt = dto.trialEndsAt ?? ONE_YEAR_FROM_NOW();
-
-    // ── Step 1: Starter slot — Personal mode, Starter plan ──
-    const starter = await this.seedAccount({
-      businessName: dto.starterBusinessName,
-      clerkOrgId:   dto.starterOrgId,
-      mode:         BusinessMode.PERSONAL,
-      plan:         'starter' as SubscriptionPlan,
-      trialEndsAt,
+    const starter = await this.provisionDemoStarter({
+      orgId: dto.starterOrgId, businessName: dto.starterBusinessName, trialEndsAt,
     });
-    await this.seedTransactions(starter.businessId, 'personal_6mo');
-
-    // ── Step 2: Pro slot — Freelancer mode, Pro plan + enriched data ──
-    const pro = await this.seedAccount({
-      businessName: dto.proBusinessName,
-      clerkOrgId:   dto.proOrgId,
-      mode:         BusinessMode.FREELANCER,
-      plan:         'pro' as SubscriptionPlan,
-      trialEndsAt,
+    const pro = await this.provisionDemoPro({
+      orgId: dto.proOrgId, businessName: dto.proBusinessName, trialEndsAt,
     });
-    await this.seedTransactions(pro.businessId, 'freelancer_enriched');
-
-    // ── Step 3: Accountant slot — creates the billing context business ──
-    const accountantBiz = await this.seedAccount({
-      businessName: dto.firmName,
-      clerkOrgId:   dto.accountantOrgId,
-      mode:         BusinessMode.BUSINESS,
-      plan:         'accountant' as SubscriptionPlan,
-      trialEndsAt,
+    const business = await this.provisionDemoBusiness({
+      orgId: dto.businessOrgId, businessName: dto.businessBusinessName, trialEndsAt,
     });
-
-    // ── Step 4: Find or create the AccountantFirm record ──
-    const subdomainClean = dto.firmSubdomain
-      .toLowerCase()
-      .replace(/[^a-z0-9-]/g, '');
-
-    let firm = await this.firmRepo.findOne({
-      where: { owner_clerk_id: dto.ownerClerkUserId },
-    });
-
-    if (!firm) {
-      const takenBySubdomain = await this.firmRepo.findOne({
-        where: { subdomain: subdomainClean },
-      });
-      if (takenBySubdomain) {
-        throw new ConflictException(
-          `Subdomain "${subdomainClean}" is already taken. Choose a different firmSubdomain.`,
-        );
-      }
-
-      firm = await this.firmRepo.save(
-        this.firmRepo.create({
-          name:               dto.firmName,
-          subdomain:          subdomainClean,
-          owner_clerk_id:     dto.ownerClerkUserId,
-          logo_url:           null,
-          brand_colour:       null,
-          stripe_customer_id: null,
-        }),
-      );
-
-      const existingStaff = await this.staffRepo.findOne({
-        where: { firm_id: firm.id, clerk_user_id: dto.ownerClerkUserId },
-      });
-      if (!existingStaff) {
-        await this.staffRepo.save(
-          this.staffRepo.create({
-            firm_id:       firm.id,
-            clerk_user_id: dto.ownerClerkUserId,
-            role:          FirmStaffRole.FIRM_OWNER,
-            invited_email: null,
-            accepted_at:   new Date(),
-          }),
-        );
-      }
-    }
-
-    // ── Step 5: Client 1 — Business mode + enriched data ──
-    const client1 = await this._provisionClientBusiness({
-      clerkOrgId:   dto.client1OrgId,
-      businessName: dto.client1BusinessName,
-      mode:         BusinessMode.BUSINESS,
-      firmId:       firm.id,
-      trialEndsAt,
-    });
-    await this.seedTransactions(client1.businessId, 'business_enriched');
-
-    // ── Step 6: Client 2 — Freelancer mode + enriched data ──
-    const client2 = await this._provisionClientBusiness({
-      clerkOrgId:   dto.client2OrgId,
-      businessName: dto.client2BusinessName,
-      mode:         BusinessMode.FREELANCER,
-      firmId:       firm.id,
-      trialEndsAt,
-    });
-    await this.seedTransactions(client2.businessId, 'freelancer_enriched');
-
-    return {
-      starter,
-      pro,
-      accountant: { ...accountantBiz, firmId: firm.id },
-      client1,
-      client2,
-    };
+    return { starter, pro, business };
   }
 
   /** Provision individual demo slot: Starter (Personal mode) */
@@ -725,85 +612,16 @@ export class AdminService {
     return result;
   }
 
-  /** Provision individual demo slot: Accountant + Firm */
-  async provisionDemoAccountant(dto: {
-    ownerClerkUserId: string; orgId: string; firmName: string;
-    firmSubdomain: string; trialEndsAt?: string;
-  }): Promise<{ businessId: string; created: boolean; firmId: string }> {
-    const trialEndsAt = dto.trialEndsAt ?? ONE_YEAR_FROM_NOW();
-    const accountantBiz = await this.seedAccount({
-      businessName: dto.firmName, clerkOrgId: dto.orgId,
-      mode: BusinessMode.BUSINESS, plan: 'accountant' as SubscriptionPlan, trialEndsAt,
-    });
-    const subdomainClean = dto.firmSubdomain.toLowerCase().replace(/[^a-z0-9-]/g, '');
-    let firm = await this.firmRepo.findOne({ where: { owner_clerk_id: dto.ownerClerkUserId } });
-    if (!firm) {
-      firm = await this.firmRepo.save(this.firmRepo.create({
-        name: dto.firmName, subdomain: subdomainClean,
-        owner_clerk_id: dto.ownerClerkUserId,
-        logo_url: null, brand_colour: null, stripe_customer_id: null,
-      }));
-    }
-    const existingStaff = await this.staffRepo.findOne({
-      where: { firm_id: firm.id, clerk_user_id: dto.ownerClerkUserId },
-    });
-    if (!existingStaff) {
-      await this.staffRepo.save(this.staffRepo.create({
-        firm_id: firm.id, clerk_user_id: dto.ownerClerkUserId,
-        role: FirmStaffRole.FIRM_OWNER, invited_email: null, accepted_at: new Date(),
-      }));
-    }
-    return { ...accountantBiz, firmId: firm.id };
-  }
-
-  /** Provision individual demo client slot — links to an existing firm by firmId */
-  async provisionDemoClient(dto: {
-    orgId: string; businessName: string; mode: string; firmId: string; trialEndsAt?: string;
+  /** Provision individual demo slot: Business mode */
+  async provisionDemoBusiness(dto: {
+    orgId: string; businessName: string; trialEndsAt?: string;
   }): Promise<{ businessId: string; created: boolean }> {
     const trialEndsAt = dto.trialEndsAt ?? ONE_YEAR_FROM_NOW();
-    const mode = dto.mode === 'freelancer' ? BusinessMode.FREELANCER : BusinessMode.BUSINESS;
-    const result = await this._provisionClientBusiness({
-      clerkOrgId: dto.orgId, businessName: dto.businessName,
-      mode, firmId: dto.firmId, trialEndsAt,
-    });
-    const scenario = dto.mode === 'freelancer' ? 'freelancer_enriched' : 'business_enriched';
-    await this.seedTransactions(result.businessId, scenario);
-    return result;
-  }
-
-  /** Creates a client business linked to a firm via firm_clients. Idempotent. */
-  private async _provisionClientBusiness(opts: {
-    clerkOrgId: string;
-    businessName: string;
-    mode: BusinessMode;
-    firmId: string;
-    trialEndsAt: string;
-  }): Promise<{ businessId: string; created: boolean }> {
     const result = await this.seedAccount({
-      businessName: opts.businessName,
-      clerkOrgId:   opts.clerkOrgId,
-      mode:         opts.mode,
-      plan:         'pro' as SubscriptionPlan,
-      trialEndsAt:  opts.trialEndsAt,
+      businessName: dto.businessName, clerkOrgId: dto.orgId,
+      mode: BusinessMode.BUSINESS, plan: 'pro' as SubscriptionPlan, trialEndsAt,
     });
-
-    await this.businessRepo.update(result.businessId, {
-      created_by_firm_id: opts.firmId,
-    });
-
-    const existing = await this.firmClientRepo.findOne({
-      where: { firm_id: opts.firmId, business_id: result.businessId },
-    });
-    if (!existing) {
-      await this.firmClientRepo.save(
-        this.firmClientRepo.create({
-          firm_id:     opts.firmId,
-          business_id: result.businessId,
-          status:      FirmClientStatus.ACTIVE,
-        }),
-      );
-    }
-
+    await this.seedTransactions(result.businessId, 'business_enriched');
     return result;
   }
 

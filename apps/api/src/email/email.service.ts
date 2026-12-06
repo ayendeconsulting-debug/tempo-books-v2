@@ -8,12 +8,6 @@ import { abandonedCartTemplate, AbandonedCartTemplateVars } from './templates/ab
 import { invoiceEmailTemplate, InvoiceEmailVars } from './templates/invoice-email';
 import { EmailTemplatesService } from '../command-center/email-templates.service';
 
-export interface StaffInviteTemplateVars {
-  firstName: string;
-  firmName: string;
-  signUpUrl: string;
-}
-
 // Phase 27.2 A-8 template vars
 export interface MbgReceiptTemplateVars {
   firstName: string;
@@ -192,67 +186,6 @@ export class EmailService {
     }
   }
 
-  // ── Staff invite ──────────────────────────────────────────────────────────
-  async sendStaffInvite(to: string, vars: StaffInviteTemplateVars): Promise<void> {
-    const sent = await this.emailTemplatesService.sendFromTemplate('staff_invite', to, {
-      first_name:  vars.firstName,
-      firm_name:   vars.firmName,
-      sign_up_url: vars.signUpUrl,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        `You've been invited to join ${vars.firmName} on Tempo Books`,
-        this.staffInviteFallback(vars),
-      );
-    }
-  }
-
-  // ── Access request ────────────────────────────────────────────────────────
-  async sendAccessRequest(to: string, vars: {
-    firmName: string; accountantName: string; accessNote: string;
-    requestedExpiry: string; approveUrl: string; denyUrl: string;
-  }): Promise<void> {
-    const sent = await this.emailTemplatesService.sendFromTemplate('access_request', to, {
-      firm_name:        vars.firmName,
-      access_note:      vars.accessNote,
-      requested_expiry: vars.requestedExpiry,
-      approve_url:      vars.approveUrl,
-      deny_url:         vars.denyUrl,
-    });
-    if (!sent) {
-      await this.send(to, `${vars.firmName} has requested edit access to your books`, this.accessRequestFallback(vars));
-    }
-  }
-
-  // ── Access response ───────────────────────────────────────────────────────
-  async sendAccessResponse(to: string, vars: {
-    firmName: string; decision: 'approved' | 'denied';
-    businessName: string; expiresAt?: string;
-  }): Promise<void> {
-    const approved   = vars.decision === 'approved';
-    const statusWord = approved ? 'Approved' : 'Denied';
-    const statusColour = approved ? '#0F6E56' : '#ef4444';
-    const bodyText   = approved
-      ? `Your edit access request has been approved. Access is valid until ${vars.expiresAt ?? 'further notice'}.`
-      : 'Your edit access request has been denied by the client.';
-
-    const sent = await this.emailTemplatesService.sendFromTemplate('access_response', to, {
-      firm_name:     vars.firmName,
-      status_word:   statusWord,
-      status_colour: statusColour,
-      body_text:     bodyText,
-      business_name: vars.businessName,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        `Edit access request ${statusWord.toLowerCase()} \u2014 Tempo Books`,
-        this.accessResponseFallback(vars),
-      );
-    }
-  }
-
   // ── Trial reminder cron ───────────────────────────────────────────────────
   async sendTrialReminderCron(to: string, vars: {
     daysRemaining: number; trialEndDate: string; portalUrl: string;
@@ -388,16 +321,6 @@ export class EmailService {
   }
 
   // ── Minimal hardcoded fallbacks (used only if DB template missing) ─────────
-  private staffInviteFallback(vars: StaffInviteTemplateVars): string {
-    return `<p>Hi ${vars.firstName}, you've been invited to join ${vars.firmName} on Tempo Books. <a href="${vars.signUpUrl}">Accept invitation</a></p>`;
-  }
-  private accessRequestFallback(vars: any): string {
-    return `<p>${vars.firmName} has requested edit access to your books until ${vars.requestedExpiry}. <a href="${vars.approveUrl}">Approve</a> | <a href="${vars.denyUrl}">Deny</a></p>`;
-  }
-  private accessResponseFallback(vars: any): string {
-    const approved = vars.decision === 'approved';
-    return `<p>Your edit access request was ${approved ? 'approved' : 'denied'}.</p>`;
-  }
   private trialReminderFallback(vars: any): string {
     return `<p>Your trial ends in ${vars.daysRemaining} days on ${vars.trialEndDate}. <a href="${vars.portalUrl}">Manage subscription</a></p>`;
   }

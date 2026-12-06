@@ -1,5 +1,4 @@
 'use client';
-import { AccountantAccessSection } from '@/components/accountant-access-section';
 
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
@@ -560,7 +559,6 @@ export function SettingsClient({ business, subscription, provinces }: SettingsCl
         <SmartSortSection business={business} status={subscription?.status ?? 'none'} />
         <TaxSettingsSection business={business} provinces={provinces} />
         <BillingSection subscription={subscription} />
-        <AccountantAccessSection />
         <DisplaySection />
         <CurrencyRatesSection baseCurrency={business?.currency_code ?? 'CAD'} />
 

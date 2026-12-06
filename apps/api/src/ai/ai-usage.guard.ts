@@ -11,7 +11,6 @@ import { Repository } from 'typeorm';
 import { Request } from 'express';
 import { AiUsageLog, AiFeature } from '../entities/ai-usage-log.entity';
 import { Subscription } from '../entities/subscription.entity';
-import { Business } from '../entities/business.entity';
 import { AiUsageService } from './services/ai-usage.service';
 import { AI_FEATURE_KEY } from './decorators/ai-feature.decorator';
 
@@ -32,8 +31,6 @@ export class AiUsageGuard implements CanActivate {
     private readonly usageRepo: Repository<AiUsageLog>,
     @InjectRepository(Subscription)
     private readonly subscriptionRepo: Repository<Subscription>,
-    @InjectRepository(Business)
-    private readonly businessRepo: Repository<Business>,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -60,37 +57,7 @@ export class AiUsageGuard implements CanActivate {
     const cap = PLAN_CAPS[capKey] ?? PLAN_CAPS.starter;
     const monthStart = this.aiUsageService.getCurrentMonthStart();
 
-    // ── Phase 15: Firm-wide cap for Accountant plan ───────────────────────────
-    if (capKey === 'accountant') {
-      const business = await this.businessRepo.findOne({
-        where: { id: businessId },
-        select: ['id', 'created_by_firm_id'],
-      });
-
-      if (business?.created_by_firm_id) {
-        const firmUsage = await this.aiUsageService.getFirmUsage(
-          business.created_by_firm_id,
-          monthStart,
-        );
-
-        if (firmUsage.used >= firmUsage.cap) {
-          throw new HttpException(
-            {
-              error: 'Your firm has reached its monthly AI usage limit. Please upgrade to continue.',
-              feature,
-              used: firmUsage.used,
-              cap: firmUsage.cap,
-              scope: 'firm',
-            },
-            HttpStatus.TOO_MANY_REQUESTS,
-          );
-        }
-        // In-flight jobs complete — cap only blocks new submissions
-        return true;
-      }
-    }
-
-    // ── Per-business cap (all other plans) ────────────────────────────────────
+    // ── Per-business cap ────────────────────────────────────
     const used = await this.aiUsageService.getBusinessUsage(businessId, monthStart);
 
     if (used >= cap) {
