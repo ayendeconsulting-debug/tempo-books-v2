@@ -5,7 +5,7 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, CheckSquare, Wand2, Sparkles, Split, ArrowLeftRight, AlertTriangle, Tag, X, ArrowDownToLine, Paperclip, Landmark } from 'lucide-react';
 import Link from 'next/link';
 import { Account, TaxCode, RawTransaction, BusinessMode, BudgetCategoryWithSpending, BucketCounts } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { ClassifyPanel } from '@/components/classify-panel';
 import { TransactionExplainerPanel } from '@/components/transaction-explainer-panel';
 import { SplitTransactionModal } from '@/components/split-transaction-modal';
@@ -683,7 +683,7 @@ export function TransactionInbox({
                           </TableCell>
                         )}
                         <TableCell className="text-muted-foreground whitespace-nowrap">
-                          {new Date(tx.transaction_date).toLocaleDateString('en-CA', {
+                          {parseDay(tx.transaction_date).toLocaleDateString('en-CA', {
                             month: 'short', day: 'numeric', year: '2-digit',
                           })}
                         </TableCell>
@@ -803,7 +803,7 @@ export function TransactionInbox({
                             className="rounded border-border cursor-pointer" />
                         )}
                         <span className="text-xs text-muted-foreground">
-                          {new Date(tx.transaction_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
+                          {parseDay(tx.transaction_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
                         </span>
                       </div>
                       {isFreelancer && tx.is_personal

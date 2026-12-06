@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { IncomeStatement, TaxEstimateResult, Invoice, Business } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { Badge } from '@tempo/ui/badge';
 import { TrendingUp, TrendingDown, Calculator, FileText, ArrowRight } from 'lucide-react';
@@ -79,7 +79,7 @@ export function FreelancerDashboard({
           value={formatCurrency(currentQEstimate?.estimated_tax ?? 0)}
           icon={Calculator}
           sub={currentQEstimate
-            ? `Due ${new Date(currentQEstimate.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}`
+            ? `Due ${parseDay(currentQEstimate.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}`
             : 'No data yet'}
           accentColor="amber"
         />
@@ -145,7 +145,7 @@ export function FreelancerDashboard({
                         <div className="text-sm font-medium text-foreground truncate">{inv.client_name}</div>
                         <div className="text-xs text-muted-foreground">
                           {inv.invoice_number} &middot; Due{' '}
-                          {new Date(inv.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                          {parseDay(inv.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                         </div>
                       </div>
                       <div className="flex items-center gap-3 ml-4 flex-shrink-0">
@@ -197,7 +197,7 @@ export function FreelancerDashboard({
                             {q.label}
                           </span>
                           <span className="text-xs text-muted-foreground ml-2">
-                            Due {new Date(q.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
+                            Due {parseDay(q.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}
                           </span>
                         </div>
                         <span className={cn('text-xs font-semibold',

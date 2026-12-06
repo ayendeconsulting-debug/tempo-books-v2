@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { RawTransaction } from '@/types';
-import { formatCurrency, cn } from '@/lib/utils';
+import { formatCurrency, cn, parseDay } from '@/lib/utils';
 import { Button } from '@tempo/ui/button';
 import { explainTransaction, pollAiJob } from '@/app/(app)/transactions/actions';
 
@@ -137,7 +137,7 @@ export function TransactionExplainerPanel({
             <p className="text-sm font-medium text-foreground truncate">{transaction.description}</p>
             <div className="flex items-center gap-3 mt-1">
               <span className="text-xs text-muted-foreground">
-                {new Date(transaction.transaction_date).toLocaleDateString('en-CA', {
+                {parseDay(transaction.transaction_date).toLocaleDateString('en-CA', {
                   year: 'numeric', month: 'short', day: 'numeric',
                 })}
               </span>

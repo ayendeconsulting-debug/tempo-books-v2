@@ -14,7 +14,7 @@ import { Badge } from '@tempo/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@tempo/ui/dropdown-menu';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, parseDay } from '@/lib/utils';
 
 const TYPE_TABS   = [{ key: 'all', label: 'All' }, { key: 'receivable', label: 'Receivable (AR)' }, { key: 'payable', label: 'Payable (AP)' }];
 const STATUS_TABS = [{ key: 'all', label: 'All' }, { key: 'outstanding', label: 'Outstanding' }, { key: 'overdue', label: 'Overdue' }, { key: 'partially_paid', label: 'Partial' }, { key: 'paid', label: 'Paid' }];
@@ -179,7 +179,7 @@ export function ArApManager({ initialRecords, totalCount, accounts, currentType,
                     <TableCell className="text-sm text-muted-foreground max-w-[200px] truncate">{record.description ?? '–'}</TableCell>
                     <TableCell className={cn('text-sm whitespace-nowrap', isOverdue && 'text-red-600 dark:text-red-400 font-medium')}>
                       {isOverdue && <AlertCircle className="w-3.5 h-3.5 inline mr-1" />}
-                      {new Date(record.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
+                      {parseDay(record.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
                     </TableCell>
                     <TableCell className="text-right text-sm font-medium">{formatCurrency(Number(record.amount))}</TableCell>
                     <TableCell className={cn('text-right text-sm font-medium',

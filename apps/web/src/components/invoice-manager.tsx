@@ -20,7 +20,7 @@ import { Card, CardContent } from '@tempo/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@tempo/ui/dropdown-menu';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency, parseDay } from '@/lib/utils';
 
 const STATUS_TABS = [
   { key: 'all',           label: 'All' },
@@ -113,8 +113,8 @@ export function InvoiceManager({
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="px-6 py-5 border-b border-border bg-background">
-        <div className="flex items-center justify-between mb-4">
+      <div className="px-4 py-5 border-b border-border bg-background sm:px-6">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-extrabold text-foreground">Invoices</h1>
             <p className="text-sm text-muted-foreground mt-0.5">
@@ -122,11 +122,11 @@ export function InvoiceManager({
               {outstanding > 0 && ` · ${formatCurrency(outstanding)} outstanding`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <div className="relative">
+          <div className="flex flex-wrap items-center gap-2">
+            <form onSubmit={handleSearch} className="flex min-w-0 flex-1 gap-2 sm:flex-none">
+              <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input className="pl-8 w-56" placeholder="Search client…" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} />
+                <Input className="w-full pl-8 sm:w-56" placeholder="Search client…" value={searchValue} onChange={(e) => setSearchValue(e.target.value)} />
               </div>
               <Button type="submit" variant="outline" size="sm">Filter</Button>
             </form>
@@ -137,10 +137,10 @@ export function InvoiceManager({
             </AdminOnly>
           </div>
         </div>
-        <div className="flex gap-0 -mb-px">
+        <div className="-mb-px flex gap-0 overflow-x-auto">
           {STATUS_TABS.map((tab) => (
             <button key={tab.key} onClick={() => updateParams({ status: tab.key })}
-              className={cn('px-4 py-2 text-sm border-b-2 transition-colors',
+              className={cn('shrink-0 px-4 py-2 text-sm border-b-2 transition-colors',
                 currentStatus === tab.key || (tab.key === 'all' && !currentStatus)
                   ? 'border-accent-teal text-accent-teal font-medium'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
@@ -198,10 +198,10 @@ export function InvoiceManager({
                     {invoice.client_email && <div className="text-xs text-muted-foreground">{invoice.client_email}</div>}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {new Date(invoice.issue_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
+                    {parseDay(invoice.issue_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {new Date(invoice.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
+                    {parseDay(invoice.due_date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: '2-digit' })}
                   </TableCell>
                   <TableCell className="text-right font-medium text-sm">{formatCurrency(Number(invoice.total))}</TableCell>
                   <TableCell className={cn('text-right font-medium text-sm', Number(invoice.balance_due) > 0 ? 'text-accent-coral' : 'text-muted-foreground')}>
