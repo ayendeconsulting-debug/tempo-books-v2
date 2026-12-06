@@ -6,6 +6,7 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Business } from './business.entity';
 
@@ -24,6 +25,7 @@ export enum RawTransactionStatus {
 }
 
 @Entity('raw_transactions')
+@Index('IDX_raw_transactions_business_merchant', ['business_id', 'merchant_key'])
 export class RawTransaction {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -143,6 +145,50 @@ export class RawTransaction {
 
   @Column({ type: 'timestamp with time zone', nullable: true, default: null })
   smart_match_at: Date | null;
+
+  // --- PHASE 40.8: Autopilot ---
+  @Column({ type: 'varchar', length: 120, nullable: true, default: null })
+  merchant_key: string | null;
+
+  @Column({ type: 'varchar', length: 160, nullable: true, default: null })
+  merchant_display: string | null;
+
+  /** Ledger account (bank or card) this line came from. */
+  @Column({ type: 'uuid', nullable: true, default: null })
+  source_ledger_account_id: string | null;
+
+  @Column({ type: 'smallint', nullable: true, default: null })
+  autopilot_score: number | null;
+
+  /** 'auto_posted' | 'suggest' | 'review' */
+  @Column({ type: 'varchar', length: 20, nullable: true, default: null })
+  autopilot_action: string | null;
+
+  /** Why Autopilot did not post it itself. */
+  @Column({ type: 'jsonb', nullable: true, default: null })
+  autopilot_held: string[] | null;
+
+  @Column({ type: 'jsonb', nullable: true, default: null })
+  autopilot_sources: string[] | null;
+
+  /** 'category' | 'personal' | 'split' | 'transfer' | 'invoice' | 'ignore' */
+  @Column({ type: 'varchar', length: 20, nullable: true, default: null })
+  suggested_kind: string | null;
+
+  @Column({ type: 'uuid', nullable: true, default: null })
+  suggested_transfer_raw_id: string | null;
+
+  @Column({ type: 'uuid', nullable: true, default: null })
+  suggested_transfer_account_id: string | null;
+
+  @Column({ type: 'smallint', nullable: true, default: null })
+  suggested_business_pct: number | null;
+
+  @Column({ type: 'uuid', nullable: true, default: null })
+  suggested_invoice_id: string | null;
+
+  @Column({ type: 'uuid', nullable: true, default: null })
+  suggested_rule_id: string | null;
 
   @CreateDateColumn()
   created_at: Date;

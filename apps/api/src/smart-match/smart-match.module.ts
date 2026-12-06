@@ -19,8 +19,6 @@ import { MccMatcher } from './rules/mcc.matcher';
 import { VendorLibraryMatcher } from './rules/vendor-library.matcher';
 import { RecurrenceMatcher } from './rules/recurrence.matcher';
 import { AccountDefaultMatcher } from './rules/account-default.matcher';
-import { SmartMatchBatchProcessor } from './processors/smart-match-batch.processor';
-import { SmartMatchAiProcessor } from './processors/smart-match-ai.processor';
 import { SmartMatchController } from './smart-match.controller';
 
 /**
@@ -30,6 +28,8 @@ import { SmartMatchController } from './smart-match.controller';
  * 34d: SmartMatchBatchProcessor + SmartMatchAiProcessor added.
  * 34e: Import + Plaid sync hook-in.
  * 34f: SmartMatchController + confirm/override/bulk-confirm/run service methods.
+ * 40.8: the batch and per-transaction AI processors are replaced by Autopilot
+ *       (src/autopilot), which consumes the 'smart-match-batch' queue.
  */
 @Module({
   imports: [
@@ -60,8 +60,6 @@ import { SmartMatchController } from './smart-match.controller';
     VendorLibraryMatcher,
     RecurrenceMatcher,
     AccountDefaultMatcher,
-    SmartMatchBatchProcessor,
-    SmartMatchAiProcessor,
   ],
   exports: [SmartMatchService, SmartMatchAuditService],
 })

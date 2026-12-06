@@ -43,11 +43,13 @@ export class ImportJobsProcessor extends WorkerHost {
   }
 
   async process(job: Job): Promise<void> {
-    const { batch_id, business_id, source_account_name, source_account_type, file_type } = job.data as {
+    const { batch_id, business_id, source_account_name, source_account_type, source_account_id, file_type } = job.data as {
       batch_id: string;
       business_id: string;
       source_account_name: string;
       source_account_type: string;
+      /** 40.8: the ledger account the statement belongs to. */
+      source_account_id?: string;
       file_type: string;
     };
 
@@ -110,6 +112,7 @@ export class ImportJobsProcessor extends WorkerHost {
               amount: row.amount,
               source_account_name,
               source_account_type,
+              source_ledger_account_id: source_account_id ?? null,
               source: file_type === 'pdf'
                 ? RawTransactionSource.PDF
                 : RawTransactionSource.CSV,

@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, Between } from 'typeorm';
+import { In, Repository, DataSource, Between } from 'typeorm';
 import { ClassifiedTransaction, ClassificationMethod } from '../../entities/classified-transaction.entity';
 import { RawTransaction, RawTransactionStatus } from '../../entities/raw-transaction.entity';
 import { Account, AccountType } from '../../entities/account.entity';
@@ -39,6 +39,8 @@ export class TransferService {
     rawTransactionId: string,
     dto: MarkTransferDto,
     postedBy: string,
+    /** Phase 40.8: the other leg, when already known (Autopilot pairs them). */
+    counterLegId?: string | null,
   ): Promise<JournalEntry> {
     // ── 1. Load raw transaction ───────────────────────────────────────────
     const rawTx = await this.rawTxRepo.findOne({
@@ -173,13 +175,21 @@ export class TransferService {
 
       // 6e. Attempt to find and pair counter-leg (best-effort — never fails the transaction)
       try {
-        const counterLeg = await this.findCounterLeg(
-          businessId,
-          rawTransactionId,
-          amount,
-          rawTx.transaction_date,
-          dto.destination_account_id,
-        );
+        const counterLeg = counterLegId
+          ? await this.rawTxRepo.findOne({
+              where: {
+                id: counterLegId,
+                business_id: businessId,
+                status: In([RawTransactionStatus.PENDING, RawTransactionStatus.CLASSIFIED]),
+              },
+            })
+          : await this.findCounterLeg(
+              businessId,
+              rawTransactionId,
+              amount,
+              rawTx.transaction_date,
+              dto.destination_account_id,
+            );
 
         if (counterLeg) {
           const counterExisting = await this.classifiedRepo.findOne({

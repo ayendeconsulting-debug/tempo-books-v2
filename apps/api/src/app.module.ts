@@ -25,6 +25,7 @@ import { FreelancerModule } from './freelancer/freelancer.module';
 import { PersonalModule } from './personal/personal.module';
 import { LegalModule } from './legal/legal.module';
 import { TeamModule } from './team/team.module';
+import { AutopilotModule } from './autopilot/autopilot.module';
 import { BillingModule } from './billing/billing.module';
 import { FiscalYearModule } from './fiscal-year/fiscal-year.module';
 import { CcaModule } from './cca/cca.module';
@@ -82,6 +83,7 @@ function getRedisBullMQConnection() {
     LegalModule,
     BillingModule,
     TeamModule,
+    AutopilotModule,
     FiscalYearModule,
     CcaModule,
     VehicleModule,

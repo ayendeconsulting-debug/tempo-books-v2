@@ -94,8 +94,10 @@ export class ImportService {
     await this.importQueue.add('parse-file', {
       batch_id: saved.id,
       business_id: businessId,
-      source_account_name: (account as any).name,
-      source_account_type: (account as any).account_type,
+      // 40.8: the entity field is account_name (".name" was always undefined).
+      source_account_name: account.account_name,
+      source_account_type: account.account_type,
+      source_account_id: account.id,
       file_type: dto.file_type,
     });
 
