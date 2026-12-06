@@ -22,12 +22,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
   bulkClassifyTransactions,
-  runBatchRules,
   unclassifyTransaction,
   bulkPostTransactions,
   findSimilarTransactions,
 } from '@/app/(app)/transactions/actions';
 import { bulkConfirmSmartMatch } from '@/app/(app)/transactions/smart-match-actions';
+import { runAutopilot } from '@/app/(app)/transactions/autopilot-actions';
 import { bulkAssignPersonalCategory, findSimilarPersonalTransactions } from '@/app/(app)/personal/transactions/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 import {
@@ -408,10 +408,11 @@ export function TransactionInbox({
 
   function handleRunRules() {
     startRunRulesTransition(async () => {
-      const result = await runBatchRules();
-      if (result.success && result.data) {
-        const { classified, skipped, total } = result.data;
-        toastSuccess(`${classified} auto-classified, ${skipped} already classified, ${total - classified} no match.`);
+      // 40.8: one engine — "Run" re-runs Autopilot (rules, memory, transfers, AI).
+      const result = await runAutopilot();
+      if (result.success) {
+        const { auto_posted, suggested, review } = result.data;
+        toastSuccess(`Autopilot: ${auto_posted} posted, ${suggested} ready to confirm, ${review} need you.`);
         router.refresh();
       } else {
         toastError(result.error ?? 'Failed to run rules.');
@@ -453,13 +454,13 @@ export function TransactionInbox({
                 <SlidersHorizontal className="w-4 h-4" />
               </Button>
             </form>
-            {!isPersonal && (
+            {(
               <AdminOnly>
                 <Button variant="outline" size="sm" onClick={handleRunRules}
-                  disabled={isRunRulesPending} title="Run classification rules"
+                  disabled={isRunRulesPending} title="Run Autopilot"
                   className="border-accent-teal/60 text-accent-teal hover:bg-accent-teal-muted">
                   <Wand2 className="w-4 h-4" />
-                  <span className="hidden md:inline ml-1.5">{isRunRulesPending ? 'Running\u2026' : 'Run Rules'}</span>
+                  <span className="hidden md:inline ml-1.5">{isRunRulesPending ? 'Running\u2026' : 'Run Autopilot'}</span>
                 </Button>
               </AdminOnly>
             )}

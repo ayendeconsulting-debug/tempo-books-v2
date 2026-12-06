@@ -6,6 +6,8 @@ import { UserProfile } from '@clerk/nextjs';
 import type { SubscriptionStatusUI, SubscriptionView } from '@/lib/subscription-types';
 import { BillingSection } from '@/components/settings/billing-section';
 import { TeamSection, type TeamView } from '@/components/settings/team-section';
+import { AutopilotSection } from '@/components/settings/autopilot-section';
+import type { AutopilotStats, AutopilotSummary } from '@/lib/autopilot-types';
 import {
   Settings, Building2, User, ShieldCheck,
   CheckCircle2, AlertCircle, Loader2, Save, RefreshCw, DollarSign,
@@ -27,7 +29,7 @@ import {
 interface Province { id: string; province_code: string; province_name: string; hst_rate: number | null; gst_rate: number; is_hst_province: boolean; }
 interface Business { id: string; name: string; legal_name?: string; tax_id?: string; currency_code: string; fiscal_year_end: string; created_at: string; province_code?: string | null; hst_registration_number?: string | null; hst_reporting_frequency?: 'monthly' | 'quarterly' | 'annual' | null; mode?: 'business' | 'freelancer' | 'personal'; settings?: Record<string, any>; }
 type Subscription = SubscriptionView;
-interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; team: TeamView | null; }
+interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; team: TeamView | null; autopilot?: { stats: AutopilotStats | null; summary: AutopilotSummary | null }; }
 
 const selectCls = 'text-sm border border-border rounded-lg px-3 py-2 outline-none focus:border-accent-teal bg-background text-foreground';
 
@@ -104,85 +106,6 @@ function TaxSettingsSection({ business, provinces }: { business: Business | null
   );
 }
 
-function SmartSortSection({ business, status }: { business: Business | null; status: SubscriptionStatusUI }) {
-  const isEntitled   = status !== 'read_only' && status !== 'cancelled';
-  const isFreelancer = business?.mode === 'freelancer';
-  const s            = business?.settings ?? {};
-  const [enabled, setEnabled]               = useState<boolean>(s.auto_sort_enabled === true);
-  const [personalDefault, setPersonalDefault] = useState<boolean>(s.auto_sort_personal_default === true);
-  const [saving, setSaving]                 = useState<boolean>(false);
-  const [error, setError]                   = useState<string | null>(null);
-
-  async function persist(next: { auto_sort_enabled: boolean; auto_sort_personal_default: boolean }) {
-    setError(null);
-    setSaving(true);
-    const result = await updateBusinessSettings({ settings: next });
-    setSaving(false);
-    if (result.success) toastSuccess('Smart Sort updated', 'Your auto-categorization preferences have been saved.');
-    else { const msg = result.error ?? 'Failed to save Smart Sort settings.'; setError(msg); toastError('Failed to save', msg); }
-  }
-
-  function handleToggleEnabled() {
-    if (!isEntitled) return;
-    const next = !enabled;
-    setEnabled(next);
-    void persist({ auto_sort_enabled: next, auto_sort_personal_default: personalDefault });
-  }
-
-  function handleTogglePersonal() {
-    if (!isEntitled || !enabled) return;
-    const next = !personalDefault;
-    setPersonalDefault(next);
-    void persist({ auto_sort_enabled: enabled, auto_sort_personal_default: next });
-  }
-
-  return (
-    <Card>
-      <CardHeader className="flex-row items-center gap-2 pb-4"><Sparkles className="w-4 h-4 text-muted-foreground" /><CardTitle>Smart Sort</CardTitle></CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-sm text-muted-foreground">Automatically categorize new transactions using your saved rules as they are imported. Auto-sorted items stay in Needs Review with an Auto badge so you can confirm or dismiss them.</p>
-
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col">
-            <span className="text-sm font-medium text-foreground">Auto-categorize on import</span>
-            <span className="text-xs text-muted-foreground">Applies confident rule matches automatically.</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            disabled={!isEntitled || saving}
-            onClick={handleToggleEnabled}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${enabled ? 'bg-accent-teal' : 'bg-muted'} ${(!isEntitled || saving) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-          >
-            <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
-          </button>
-        </div>
-
-        {isFreelancer && (
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-foreground">Default unmatched to Personal</span>
-              <span className="text-xs text-muted-foreground">Unmatched transactions are provisionally tagged Personal (still reviewable).</span>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={personalDefault}
-              disabled={!isEntitled || !enabled || saving}
-              onClick={handleTogglePersonal}
-              className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors ${personalDefault ? 'bg-accent-teal' : 'bg-muted'} ${(!isEntitled || !enabled || saving) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-            >
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${personalDefault ? 'translate-x-6' : 'translate-x-1'}`} />
-            </button>
-          </div>
-        )}
-
-        {error && <div className="flex items-center gap-1.5 text-sm text-destructive"><AlertCircle className="w-4 h-4" />{error}</div>}
-      </CardContent>
-    </Card>
-  );
-}
 function BusinessSettingsSection({ business }: { business: Business | null }) {
   const [name, setName]               = useState(business?.name ?? '');
   const [fiscalYearEnd, setFiscalYearEnd] = useState(business?.fiscal_year_end ? String(business.fiscal_year_end).slice(0, 10) : '');
@@ -369,7 +292,7 @@ function IntegritySection() {
   );
 }
 
-export function SettingsClient({ business, subscription, provinces, team }: SettingsClientProps) {
+export function SettingsClient({ business, subscription, provinces, team, autopilot }: SettingsClientProps) {
   const [showProfile, setShowProfile] = useState(false);
 
   return (
@@ -381,7 +304,7 @@ export function SettingsClient({ business, subscription, provinces, team }: Sett
 
       <div className="flex flex-col gap-5">
         <BusinessSettingsSection business={business} />
-        <SmartSortSection business={business} status={subscription?.status ?? 'none'} />
+        <AutopilotSection stats={autopilot?.stats ?? null} summary={autopilot?.summary ?? null} />
         <TaxSettingsSection business={business} provinces={provinces} />
         <BillingSection subscription={subscription} />
         <TeamSection team={team} />
