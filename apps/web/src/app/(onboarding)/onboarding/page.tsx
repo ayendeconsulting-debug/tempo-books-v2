@@ -18,8 +18,8 @@ import {
 import { PLAN_LABEL, PLAN_PRICE_CAD, type Plan } from '@tempo/core';
 import { cn } from '@/lib/utils';
 import { toastError } from '@/lib/toast';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 import { BrandMark } from '@/components/marketing/brand';
 
 /* ── Types and data ─────────────────────────────────────────────────────── */

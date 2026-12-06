@@ -1011,7 +1011,21 @@ export class AutopilotService {
     const tot = rows.reduce((a, r) => ({ auto: a.auto + r.auto, confirmed: a.confirmed + r.confirmed, corrected: a.corrected + r.corrected }), { auto: 0, confirmed: 0, corrected: 0 });
     const handled = tot.auto + tot.confirmed + tot.corrected - 0;
     const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : null);
+    // Phase 40.7: businesses Autopilot moved to Suggest by itself (too many
+    // corrections), as opposed to owners who picked Suggest.
+    const dropped: { business_id: string; name: string; mode: string; paused_reason: string; paused_at: string | null }[] = await this.dataSource.query(
+      `SELECT id AS business_id, name,
+              settings->'autopilot'->>'mode' AS mode,
+              settings->'autopilot'->>'paused_reason' AS paused_reason,
+              settings->'autopilot'->>'paused_at' AS paused_at
+         FROM businesses
+        WHERE deleted_at IS NULL
+          AND COALESCE(settings->'autopilot'->>'paused_reason', '') <> ''
+        ORDER BY settings->'autopilot'->>'paused_at' DESC NULLS LAST
+        LIMIT 200`,
+    );
     return {
+      dropped,
       targets: { automation_pct: 80, correction_pct: 3 },
       automation_pct: pct(tot.auto, handled),
       correction_pct: pct(tot.corrected, handled),

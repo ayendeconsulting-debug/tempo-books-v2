@@ -59,7 +59,7 @@ describe('PlanGuard', () => {
     await expect(guard.canActivate(ctx({ businessId: 'unpaid' }, 'bank_sync'))).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('lets platform admins through', async () => {
-    await expect(guard.canActivate(ctx({ businessId: 'basic', platform_role: 'admin' }, 'payroll'))).resolves.toBe(true);
+  it('gives platform admins only what the plan allows (Phase 40.7)', async () => {
+    await expect(guard.canActivate(ctx({ businessId: 'basic', platform_role: 'admin' }, 'payroll'))).rejects.toThrow();
   });
 });

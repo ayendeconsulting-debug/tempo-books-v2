@@ -9,9 +9,18 @@
  */
 export interface ClerkUser {
   userId:        string;
+  /**
+   * Business UUID for the active Clerk org. Phase 40.7: empty string for a
+   * platform admin calling an admin console endpoint with no org selected.
+   */
   businessId:    string;
   role:          string | null;
   platform_role: string | null;
+  /**
+   * Clerk "fva" claim: minutes since the first and second factor were last
+   * verified. Second value -1 means no second factor was used this session.
+   */
+  fva?:          [number, number] | null;
 }
 
 /**

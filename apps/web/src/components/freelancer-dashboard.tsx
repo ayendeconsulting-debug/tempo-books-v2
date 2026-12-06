@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { IncomeStatement, TaxEstimateResult, Invoice, Business } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Badge } from '@tempo/ui/badge';
 import { TrendingUp, TrendingDown, Calculator, FileText, ArrowRight } from 'lucide-react';
 
 interface FreelancerDashboardProps {

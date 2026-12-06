@@ -9,11 +9,11 @@ import { toastSuccess, toastError } from '@/lib/toast';
 import { AdminOnly } from '@/components/admin-only';
 import { ArApForm } from '@/components/ar-ap-form';
 import { ArApPayDialog } from '@/components/ar-ap-pay-dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@tempo/ui/button';
+import { Badge } from '@tempo/ui/badge';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@tempo/ui/dropdown-menu';
 import { cn, formatCurrency } from '@/lib/utils';
 
 const TYPE_TABS   = [{ key: 'all', label: 'All' }, { key: 'receivable', label: 'Receivable (AR)' }, { key: 'payable', label: 'Payable (AP)' }];

@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { Account } from '@/types';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 import { createExpenseCategory, toggleCategoryActive } from '@/app/(app)/freelancer/categories/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 import { Plus, Tag } from 'lucide-react';

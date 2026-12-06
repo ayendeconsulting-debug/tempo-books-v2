@@ -12,13 +12,13 @@ import { toastSuccess, toastError } from '@/lib/toast';
 import { AdminOnly } from '@/components/admin-only';
 import { InvoiceForm } from '@/components/invoice-form';
 import { InvoicePayDialog } from '@/components/invoice-pay-dialog';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Button } from '@tempo/ui/button';
+import { Badge } from '@tempo/ui/badge';
+import { Input } from '@tempo/ui/input';
+import { Card, CardContent } from '@tempo/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@tempo/ui/dropdown-menu';
 import { cn, formatCurrency } from '@/lib/utils';
 
 const STATUS_TABS = [

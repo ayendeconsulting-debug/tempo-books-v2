@@ -8,13 +8,13 @@ import { toastSuccess, toastError } from '@/lib/toast';
 import { classifyTransaction, postTransaction, getAiSuggestion } from '@/app/(app)/transactions/actions';
 import { AdminOnly } from '@/components/admin-only';
 import { DocumentAttachments } from '@/components/document-attachments';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@tempo/ui/button';
+import { Label } from '@tempo/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@tempo/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@tempo/ui/select';
+import { Badge } from '@tempo/ui/badge';
+import { Alert, AlertDescription } from '@tempo/ui/alert';
+import { Separator } from '@tempo/ui/separator';
 import { cn } from '@/lib/utils';
 
 interface ClassifyPanelProps {

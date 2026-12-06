@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { Loader2, Download, AlertTriangle, FileArchive } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-} from '@/components/ui/dialog';
+} from '@tempo/ui/dialog';
 import { toastSuccess, toastError, toastInfo } from '@/lib/toast';
 import {
   preflightExport,

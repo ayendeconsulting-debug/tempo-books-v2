@@ -146,14 +146,28 @@ export class TeamService {
 
   async resend(businessId: string, actorId: string, id: string): Promise<TeamMemberView> {
     await this.assertOwner(businessId, actorId);
+    return this.reissue(businessId, id, actorId, actorId, { email: '' });
+  }
+
+  /**
+   * Phase 40.7 — resend from the admin console. The Clerk invite still comes
+   * from the owner who sent the first one; the business audit log records
+   * that a platform admin asked for it.
+   */
+  async adminResend(businessId: string, id: string, adminUserId: string): Promise<TeamMemberView> {
+    const row = await this.find(businessId, id);
+    return this.reissue(businessId, id, row.invited_by_clerk_id, adminUserId, { email: '', by: 'platform_admin' });
+  }
+
+  private async reissue(businessId: string, id: string, inviterId: string, auditActorId: string, extra: Record<string, any>): Promise<TeamMemberView> {
     const row = await this.find(businessId, id);
     if (row.status !== 'pending') throw new BadRequestException('Only pending invites can be resent.');
     const orgId = await this.orgIdFor(businessId);
-    if (row.clerk_invitation_id) await this.clerk.revokeInvite(orgId, row.clerk_invitation_id, actorId);
-    row.clerk_invitation_id = await this.clerk.invite(orgId, row.email, CLERK_ROLE[row.role], actorId, this.signUpUrl());
+    if (row.clerk_invitation_id) await this.clerk.revokeInvite(orgId, row.clerk_invitation_id, inviterId);
+    row.clerk_invitation_id = await this.clerk.invite(orgId, row.email, CLERK_ROLE[row.role], inviterId, this.signUpUrl());
     row.invited_at = new Date();
     const saved = await this.teamRepo.save(row);
-    await this.audit(businessId, actorId, 'team.resend', saved, null, { email: row.email });
+    await this.audit(businessId, auditActorId, 'team.resend', saved, null, { ...extra, email: row.email });
     return this.view(saved);
   }
 

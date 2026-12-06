@@ -6,7 +6,7 @@ import { Request } from 'express';
 import { Feature, featureDeniedMessage, hasFeature, lowestPlanWith } from '@tempo/core';
 import { Subscription } from '../entities/subscription.entity';
 import { REQUIRED_FEATURE_KEY } from './requires-feature.decorator';
-import { isPlatformAdmin, loadRequestSubscription } from './subscription-context';
+import { loadRequestSubscription } from './subscription-context';
 
 /**
  * PlanGuard (global): enforces @RequiresFeature against the business plan
@@ -30,7 +30,8 @@ export class PlanGuard implements CanActivate {
     if (!feature) return true;
 
     const req = context.switchToHttp().getRequest<Request>();
-    if (!req.user?.businessId || isPlatformAdmin(req)) return true;
+    // Phase 40.7: platform admins get exactly what the business's plan allows.
+    if (!req.user?.businessId) return true;
 
     const sub = await loadRequestSubscription(req, this.subscriptionRepo);
     const plan = sub && sub.status !== 'incomplete' ? sub.plan : null;

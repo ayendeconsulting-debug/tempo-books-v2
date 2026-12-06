@@ -4,9 +4,9 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, cn } from '@/lib/utils';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, Calculator } from 'lucide-react';
 
 const CCA_CLASSES = [

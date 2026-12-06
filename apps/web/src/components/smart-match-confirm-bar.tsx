@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { bulkConfirmSmartMatch } from '@/app/(app)/transactions/smart-match-actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 

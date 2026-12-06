@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Toaster } from 'sonner';
-import { ThemeProvider } from '@/components/theme-provider';
+import { ThemeProvider } from '@tempo/ui/theme-provider';
 import { PwaRegister } from '@/components/pwa-register';
 import './globals.css';
 

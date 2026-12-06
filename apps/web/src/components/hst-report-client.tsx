@@ -5,11 +5,11 @@ import {
   Receipt, AlertCircle, Loader2, Download, FileText,
   Lock, CheckCircle2, Plus, ChevronDown,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
 import { toastSuccess, toastError } from '@/lib/toast';
 import {
   HstPeriod, CraReport, getCraReport, createHstPeriod, filePeriod, lockPeriod,

@@ -6,10 +6,10 @@ import { RawTransaction, BudgetCategoryWithSpending } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
 import { toastSuccess, toastError } from '@/lib/toast';
 import { assignPersonalCategory } from '@/app/(app)/personal/transactions/actions';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
-} from '@/components/ui/dialog';
+} from '@tempo/ui/dialog';
 
 interface PersonalCategoryPanelProps {
   transaction: RawTransaction | null;

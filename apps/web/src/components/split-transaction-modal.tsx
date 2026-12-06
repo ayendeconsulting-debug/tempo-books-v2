@@ -4,8 +4,8 @@ import { useState, useTransition } from 'react';
 import { X, Plus, Trash2, AlertCircle, CheckCircle2, Building2, User, DollarSign, Percent } from 'lucide-react';
 import { Account, RawTransaction } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
 import { splitTransaction } from '@/app/(app)/transactions/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 

@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { Loader2, Mail, UserPlus, Users } from 'lucide-react';
 import type { Plan } from '@tempo/core';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import {

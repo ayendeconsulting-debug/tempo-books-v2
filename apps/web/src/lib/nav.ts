@@ -126,10 +126,10 @@ const NAV: Record<Mode, NavGroup[]> = {
 };
 
 /** The menu for this mode and plan. */
-export function navFor(mode: string | undefined, plan: Plan | null | undefined, showAll = false): NavGroup[] {
+export function navFor(mode: string | undefined, plan: Plan | null | undefined): NavGroup[] {
   const groups = NAV[(mode as Mode) in NAV ? (mode as Mode) : 'business'];
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => canOpenPath(plan, i.href, showAll)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => canOpenPath(plan, i.href)) }))
     .filter((g) => g.items.length > 0);
 }
 

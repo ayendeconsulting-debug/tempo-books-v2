@@ -5,10 +5,10 @@ import { Loader2 } from 'lucide-react';
 import { Account, Invoice } from '@/types';
 import { recordPayment } from '@/app/(app)/invoices/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@tempo/ui/dialog';
 
 interface InvoicePayDialogProps {
   invoice: Invoice | null; accounts: Account[];

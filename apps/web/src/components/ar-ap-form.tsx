@@ -5,10 +5,10 @@ import { Loader2, HandCoins, Send } from 'lucide-react';
 import { ArApRecord } from '@/types';
 import { createArAp, updateArAp } from '@/app/(app)/ar-ap/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Button } from '@tempo/ui/button';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@tempo/ui/dialog';
 
 interface ArApFormProps {
   open: boolean; onClose: () => void; onSuccess: () => void;

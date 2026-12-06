@@ -11,10 +11,10 @@ import { PlaidItem, PlaidAccount } from '@/types';
 import { createLinkToken, exchangeToken, disconnectBank, syncBank } from '@/app/(app)/banks/actions';
 import { AdminOnly } from '@/components/admin-only';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Button } from '@tempo/ui/button';
+import { Badge } from '@tempo/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
 import { formatCurrency } from '@/lib/utils';
 
 interface BankConnectionsProps {

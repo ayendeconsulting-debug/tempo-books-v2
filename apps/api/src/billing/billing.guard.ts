@@ -11,7 +11,7 @@ import { Repository } from 'typeorm';
 import { Request } from 'express';
 import { canWrite } from '@tempo/core';
 import { Subscription } from '../entities/subscription.entity';
-import { isPlatformAdmin, loadRequestSubscription } from './subscription-context';
+import { loadRequestSubscription } from './subscription-context';
 
 /**
  * BillingGuard (global, registered in AppModule after JwtAuthGuard).
@@ -38,7 +38,8 @@ export class BillingGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Request>();
     const path = req.path ?? req.url ?? '';
     if (this.exemptPrefixes.some((p) => path === p || path.startsWith(p + '/'))) return true;
-    if (!req.user?.businessId || isPlatformAdmin(req)) return true;
+    // Phase 40.7: platform admins get exactly what the business's plan allows.
+    if (!req.user?.businessId) return true;
 
     const method = (req.method ?? 'GET').toUpperCase();
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;

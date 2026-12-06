@@ -7,13 +7,13 @@ import { Account, AccountType } from '@/types';
 import { createAccount, updateAccount, deactivateAccount, seedDefaultAccounts } from '@/app/(app)/accounts/actions';
 import { AdminOnly } from '@/components/admin-only';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button } from '@tempo/ui/button';
+import { Badge } from '@tempo/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@tempo/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
 
 const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity', 'revenue', 'expense'];
 

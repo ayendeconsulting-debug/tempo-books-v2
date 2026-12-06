@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Loader2, Pencil, Rocket, Undo2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import { useIsAdmin } from '@/hooks/use-role';

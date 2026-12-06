@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { FileArchive } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@tempo/ui/button';
 import { ReceiptExportModal } from '@/components/receipt-export-modal';
 
 export function ReceiptExportPageClient() {

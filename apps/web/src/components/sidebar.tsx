@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useSyncExternalStore } from 'react';
 import { ChevronRight, Home, Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DemoPortalLink } from '@/components/demo-portal-link';
-import { useTheme } from '@/components/theme-provider';
+import { useTheme } from '@tempo/ui/theme-provider';
 import type { Plan } from '@tempo/core';
 import { HOME_HREF, activeGroup, activeHref, navFor, type NavGroup } from '@/lib/nav';
 
@@ -14,8 +13,6 @@ interface NavProps {
   mode?: string;
   /** Live plan; pages it doesn't include are hidden. */
   plan?: Plan | null;
-  /** Platform admins see every page. */
-  showAll?: boolean;
 }
 
 const OPEN_KEY = 'tempo.nav.open';
@@ -59,9 +56,9 @@ export function Logo({ mode }: { mode?: string }) {
  * sidebar and the phone menu sheet. The group holding the current page
  * opens by itself; other groups remember whether you opened them.
  */
-export function NavTree({ mode, plan = null, showAll = false, onNavigate, expandAll = false }: NavProps & { onNavigate?: () => void; expandAll?: boolean }) {
+export function NavTree({ mode, plan = null, onNavigate, expandAll = false }: NavProps & { onNavigate?: () => void; expandAll?: boolean }) {
   const pathname = usePathname();
-  const groups = useMemo(() => navFor(mode, plan, showAll), [mode, plan, showAll]);
+  const groups = useMemo(() => navFor(mode, plan), [mode, plan]);
   const current = activeHref(groups, pathname);
   const currentGroup = activeGroup(groups, pathname);
   const openRaw = useSyncExternalStore(subscribeOpen, readOpenRaw, () => '{}');
@@ -154,16 +151,15 @@ export function ThemeToggle() {
  * switcher and Platform admin live in the top bar. Phones use the bottom
  * bar and menu sheet.
  */
-export function Sidebar({ mode = 'business', plan = null, showAll = false }: NavProps) {
+export function Sidebar({ mode = 'business', plan = null }: NavProps) {
   return (
     <aside className="hidden h-screen w-[220px] flex-shrink-0 flex-col border-r border-border bg-card md:flex">
       <div className="flex h-14 flex-shrink-0 items-center border-b border-border px-4">
         <Logo mode={mode} />
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3">
-        <NavTree mode={mode} plan={plan} showAll={showAll} />
+        <NavTree mode={mode} plan={plan} />
       </div>
-      <DemoPortalLink />
       <div className="flex-shrink-0 border-t border-border px-2 py-2">
         <ThemeToggle />
       </div>

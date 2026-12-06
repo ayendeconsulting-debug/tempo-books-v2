@@ -1,0 +1,11 @@
+# Railway service "admin" (Phase 40.7 admin console) — build context is the repo root.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "apps/admin/Dockerfile"
+watchPatterns = ["apps/admin/**", "packages/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package.json"]
+
+[deploy]
+healthcheckPath = "/sign-in"
+healthcheckTimeout = 30
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

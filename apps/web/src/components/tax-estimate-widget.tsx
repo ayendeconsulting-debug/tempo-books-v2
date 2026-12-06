@@ -2,7 +2,7 @@
 
 import { TaxEstimateResult } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { AlertCircle, CheckCircle, Clock } from 'lucide-react';
 
 interface TaxEstimateWidgetProps {

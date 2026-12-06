@@ -2,7 +2,7 @@
 
 import { NetWorthResult } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent } from '@tempo/ui/card';
 
 interface NetWorthTrackerProps {
   netWorth: NetWorthResult | null;

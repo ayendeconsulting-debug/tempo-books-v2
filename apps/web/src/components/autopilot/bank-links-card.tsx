@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { Link2, Loader2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { toastError, toastSuccess } from '@/lib/toast';
 import { useIsAdmin } from '@/hooks/use-role';
 import type { BankLink } from '@/lib/autopilot-types';

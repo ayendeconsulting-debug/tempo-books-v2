@@ -7,14 +7,14 @@ import { PersonalRule, BudgetCategoryWithSpending } from '@/types';
 import { createPersonalRule, updatePersonalRule, deletePersonalRule, runPersonalRules } from '@/app/(app)/personal/rules/actions';
 import { AdminOnly } from '@/components/admin-only';
 import { toastSuccess, toastError } from '@/lib/toast';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@tempo/ui/button';
+import { Badge } from '@tempo/ui/badge';
+import { Card, CardContent } from '@tempo/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@tempo/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@tempo/ui/alert-dialog';
+import { Input } from '@tempo/ui/input';
+import { Label } from '@tempo/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@tempo/ui/table';
 
 interface PersonalRulesManagerProps { initialRules: PersonalRule[]; categories: BudgetCategoryWithSpending[]; }
 interface RuleFormData { match_type: string; match_value: string; budget_category_id: string; priority: string; }

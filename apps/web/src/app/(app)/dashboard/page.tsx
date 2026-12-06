@@ -3,8 +3,8 @@ import { ArrowRight, Building2, CheckCircle2, Upload } from 'lucide-react';
 import { ReferralAttributor } from '@/components/referral-attributor';
 import { apiGet } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
-import { KpiTile } from '@/components/ui/kpi-tile';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { KpiTile } from '@tempo/ui/kpi-tile';
+import { Card, CardContent, CardHeader, CardTitle } from '@tempo/ui/card';
 import { HomeChart, type HomeMonth } from '@/components/charts/home-chart';
 import type { AutopilotReview, ReviewGroup } from '@/lib/autopilot-types';
 

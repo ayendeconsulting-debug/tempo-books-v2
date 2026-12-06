@@ -4,8 +4,8 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { UpcomingRemindersResult, UpcomingReminder } from '@/types';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@tempo/ui/card';
+import { Button } from '@tempo/ui/button';
 import { snoozeReminder, dismissReminder } from '@/app/(app)/personal/reminders/actions';
 import { toastSuccess, toastError } from '@/lib/toast';
 import {

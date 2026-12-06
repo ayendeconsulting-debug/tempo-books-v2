@@ -12,6 +12,7 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
 COPY packages/core/ packages/core/
+COPY packages/ui/ packages/ui/
 COPY apps/web/package.json apps/web/
 RUN pnpm install --offline --frozen-lockfile --filter web...
 RUN pnpm --filter @tempo/core build
