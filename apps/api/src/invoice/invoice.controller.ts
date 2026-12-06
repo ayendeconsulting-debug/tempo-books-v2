@@ -19,7 +19,9 @@ import {
   RecordPaymentDto,
 } from './dto/invoice.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
+@RequiresFeature('invoices')
 @Controller('invoices')
 export class InvoiceController {
   constructor(private readonly invoiceService: InvoiceService) {}

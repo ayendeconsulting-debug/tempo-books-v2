@@ -17,18 +17,28 @@ export const FAQS: FaqEntry[] = [
     topic: 'Billing',
   },
   {
+    q: 'Is there a free trial?',
+    a: 'No. You choose a plan when you sign up and pay through Stripe before you start. You can cancel any time from Settings.',
+    topic: 'Billing',
+  },
+  {
+    q: 'Can my accountant use my books?',
+    a: 'Yes, on Pro and Business. Invite your accountant by email from Settings. Pro includes 1 accountant; Business includes 1 accountant and 3 view-only people.',
+    topic: 'Billing',
+  },
+  {
     q: 'What payment methods do you accept?',
     a: 'All major credit and debit cards (Visa, Mastercard, American Express) through Stripe. Your card details are never stored on our servers.',
     topic: 'Billing',
   },
   {
     q: 'Can I switch plans?',
-    a: 'Yes. Change plan from Settings at any time. Your history comes with you when you move up.',
+    a: 'Yes. Change plan from Settings at any time. Upgrades start straight away and you pay the difference. Downgrades start at your next billing date. Your data is always kept.',
     topic: 'Billing',
   },
   {
     q: 'Can I cancel at any time?',
-    a: 'Yes. Cancel from Settings with no cancellation fee. You keep access until the end of the period you have paid for.',
+    a: 'Yes. Cancel from Settings with no cancellation fee. You keep access until the end of the period you have paid for, then your books stay readable and exportable.',
     topic: 'Billing',
   },
   {

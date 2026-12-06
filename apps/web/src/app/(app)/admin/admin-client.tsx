@@ -26,9 +26,9 @@ const MODE_BADGE: Record<string, string> = {
 };
 
 const PLAN_BADGE: Record<string, string> = {
-  starter:    'bg-muted text-muted-foreground',
+  basic:      'bg-muted text-muted-foreground',
   pro:        'bg-primary-light text-primary dark:bg-primary/20',
-  accountant: 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400',
+  business:   'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400',
 };
 
 const SCENARIOS = [
@@ -414,7 +414,7 @@ export function AdminClient() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
                 <div className="flex items-center gap-2">
-                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['starter'])}>Personal</span>
+                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['basic'])}>Basic</span>
                   <ChevronRight className="w-3 h-3 text-muted-foreground" />
                   <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full capitalize', MODE_BADGE['personal'])}>Personal</span>
                 </div>
@@ -432,7 +432,7 @@ export function AdminClient() {
               </div>
               <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
                 <div className="flex items-center gap-2">
-                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['pro'])}>Business</span>
+                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['business'])}>Business</span>
                   <ChevronRight className="w-3 h-3 text-muted-foreground" />
                   <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full capitalize', MODE_BADGE['business'])}>Business</span>
                 </div>
@@ -442,7 +442,7 @@ export function AdminClient() {
             </div>
 
             <div className="flex flex-col gap-1.5 max-w-xs">
-              <Label className="text-xs">Trial / Access End Date (all slots)</Label>
+              <Label className="text-xs">Access end date (all slots)</Label>
               <Input type="date" value={suiteForm['trialEndsAt'] ?? ''} onChange={(e) => setSuiteForm((f) => ({ ...f, trialEndsAt: e.target.value }))} className="h-8 text-xs" />
             </div>
 
@@ -480,7 +480,7 @@ export function AdminClient() {
                   <Input value={slotForms.starter.businessName} onChange={(e) => updateSlot('starter','businessName',e.target.value)} placeholder="Business name" className="text-xs h-8" />
                 </div>
                 <Button size="sm" disabled={slotLoading['starter'] || !slotForms.starter.orgId} onClick={() => handleSlotProvision('starter')} className="h-7 text-xs">
-                  {slotLoading['starter'] ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}Provision Starter
+                  {slotLoading['starter'] ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}Provision Basic
                 </Button>
                 {slotResult['starter'] && <p className="text-xs text-green-600 dark:text-green-400 font-mono">{slotResult['starter']}</p>}
                 {slotError['starter']  && <p className="text-xs text-destructive">{slotError['starter']}</p>}

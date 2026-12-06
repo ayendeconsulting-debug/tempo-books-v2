@@ -40,9 +40,9 @@ Each account is for a single user. You may not share your account credentials wi
           heading: 'Subscription and Payment',
           body: `Access to the Service requires a subscription. Subscription fees are billed monthly or annually, depending on your chosen plan. All fees are in Canadian dollars unless otherwise stated.
 
-Personal and Pro plans include a 14-day free trial. No payment method is required to start the trial. To continue using the Service after the trial, you must subscribe before the trial ends. See our Refund Policy and our Trial and Account Lifecycle policy below for details on what happens at the end of an unused trial.
+There is no free trial. You choose the Basic, Pro or Business plan during sign-up and pay through Stripe Checkout before you can use the Service. Your first billing period begins on the day you pay.
 
-The Accountant plan does not include a trial. A valid payment method is required at signup, and the first billing period begins immediately. Monthly subscriptions are protected by the 30-day money-back guarantee described in our Refund Policy. Annual subscriptions are a 12-month commitment and are not refundable.
+You can change plans from Settings at any time. Upgrades take effect immediately and you are charged the prorated difference for the rest of the current billing period. Downgrades take effect at the start of your next billing period. Features that are not part of your new plan are hidden, but your data is kept.
 
 Payments are processed by Stripe. By providing payment information, you authorise Tempo Bookkeeping Inc. to charge your payment method for the applicable subscription fees, including any recurring renewals, until you cancel.
 
@@ -50,25 +50,19 @@ We reserve the right to change subscription prices with 30 days' notice to exist
         },
         {
           heading: 'Refund Policy',
-          body: `This section governs your eligibility for refunds. Different rules apply to each plan.
+          body: `Subscription fees are charged in advance and are not refundable, except where a refund is required by law. There is no money-back guarantee.
 
-Personal and Pro plans: no charge is incurred during the 14-day trial, so no refund applies during that window. If you subscribe and request a refund within 7 days of your first charge by emailing billing@gettempo.ca, we will issue a full refund. Refund requests after 7 days are at our discretion and are generally declined.
+You can cancel at any time from Settings. Cancellation stops your subscription from renewing; you keep access until the end of the period you have already paid for. We do not offer pro-rata refunds for unused time on monthly or annual plans.
 
-Accountant Monthly: a 30-day money-back guarantee applies, beginning on the date you sign up. If you request a refund within 30 days of signup by emailing billing@gettempo.ca, we will issue a full refund of the most recent monthly charge and cancel your subscription. Subsequent monthly charges are not refundable.
-
-Accountant Annual: annual subscriptions are non-refundable. The annual plan is a 12-month commitment and you confirm this commitment at the time of checkout. We do not offer pro-rata refunds for unused months. Cancellation stops the renewal at the end of the current 12-month term but does not entitle you to a refund of fees already paid.
-
-Cancellation outside of the windows described above is always available and stops your subscription from renewing, but does not entitle you to a refund of fees already paid. Refunds, when issued, are returned to the original payment method and may take up to 10 business days to appear on your statement.`,
+If you believe you were charged in error, email billing@gettempo.ca and we will review it. Refunds, when issued, are returned to the original payment method and may take up to 10 business days to appear on your statement.`,
         },
         {
-          heading: 'Trial and Account Lifecycle',
-          body: `Personal and Pro trials run for 14 days from signup. No payment method is collected during the trial period.
+          heading: 'Failed Payments and Read-Only Access',
+          body: `If a payment fails, your account is marked past due and we will retry the charge. You keep full access for 7 days while you update your payment method.
 
-If you do not subscribe before the end of the trial, your account will move to read-only mode for 90 days. In read-only mode, you may continue to view your data, run reports, and export records, but you cannot create transactions, classify entries, modify accounts, sync banks, or perform any other write actions. Subscribing at any time during this 90-day window restores full access immediately.
+If payment is still outstanding after 7 days, or your subscription ends, your account moves to read-only mode. In read-only mode you can view your data, run reports and export records, but you cannot create or change transactions, entries or accounts, or sync banks. Paying the outstanding amount or choosing a plan restores full access immediately.
 
-If you do not subscribe within the 90-day read-only window, your account will be archived. On archive, your bank connections (Plaid) are disconnected and access is suspended. We retain your data for the period described in our Privacy Policy. To restore an archived account, contact support@gettempo.ca.
-
-Accountant accounts are not subject to read-only mode or archival, as they are paid subscriptions from day one. If an Accountant subscription lapses for non-payment, the standard past-due and termination provisions in these Terms apply.`,
+We do not delete your data because a payment failed or a subscription ended. Your data is retained as described in our Privacy Policy, and you can ask us to delete it at any time.`,
         },
         {
           heading: 'Acceptable Use',

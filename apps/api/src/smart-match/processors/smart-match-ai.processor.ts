@@ -9,18 +9,8 @@ import { AiUsageLog, AiFeature } from '../../entities/ai-usage-log.entity';
 import { ClassificationAiService } from '../../ai/services/classification-ai.service';
 import { SmartMatchAuditService } from '../smart-match-audit.service';
 import { SmartMatchAiJobData } from './smart-match-batch.processor';
+import { aiCallCap } from '../../billing/ai-cap';
 
-/**
- * Smart Match monthly AI call caps — separate from general AiUsageGuard caps.
- * Per SRD §16: Personal=100, Pro=1000, Accountant=unlimited.
- * null = unlimited.
- */
-const SMART_MATCH_AI_CAPS: Record<string, number | null> = {
-  starter:    100,
-  pro:        1000,
-  accountant: null,
-  trialing:   1000,
-};
 
 /**
  * Phase 34d — Layer 2 AI fallback processor.
@@ -87,12 +77,7 @@ export class SmartMatchAiProcessor extends WorkerHost {
     const subscription = await this.subscriptionRepo.findOne({
       where: { business_id: businessId },
     });
-    const planKey =
-      subscription?.status === 'trialing'
-        ? 'trialing'
-        : (subscription?.plan ?? 'starter');
-    const cap: number | null =
-      SMART_MATCH_AI_CAPS[planKey] ?? SMART_MATCH_AI_CAPS.starter!;
+    const cap: number | null = aiCallCap(subscription);
 
     if (cap !== null) {
       const used = await this.auditService.countAiCallsThisMonth(businessId);

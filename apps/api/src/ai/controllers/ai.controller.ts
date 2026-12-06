@@ -25,6 +25,7 @@ import { AiUsageGuard } from '../ai-usage.guard';
 import { AiFeatureType } from '../decorators/ai-feature.decorator';
 import { AiFeature } from '../../entities/ai-usage-log.entity';
 import { YearEndReport } from '../services/year-end.service';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 @Controller('ai')
 export class AiController {
@@ -112,6 +113,7 @@ export class AiController {
    * Phase 29c: enqueues a vision job to extract vendor/amount/date/currency from a receipt image.
    * Returns 202 Accepted with { job_id }. Poll GET /ai/jobs/:id for the result.
    */
+  @RequiresFeature('receipts')
   @Post('receipt-extract/:documentId')
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(AiUsageGuard)
@@ -130,6 +132,7 @@ export class AiController {
   /**
    * POST /ai/year-end
    */
+  @RequiresFeature('year_end')
   @Post('year-end')
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(AiUsageGuard)
@@ -147,6 +150,7 @@ export class AiController {
   /**
    * POST /ai/year-end/export-pdf
    */
+  @RequiresFeature('year_end')
   @Post('year-end/export-pdf')
   @HttpCode(HttpStatus.ACCEPTED)
   async exportYearEndPdf(
@@ -162,6 +166,7 @@ export class AiController {
   /**
    * GET /ai/year-end/pdf-status/:jobId
    */
+  @RequiresFeature('year_end')
   @Get('year-end/pdf-status/:jobId')
   getYearEndPdfStatus(@Param('jobId') jobId: string) {
     return this.pdfJobsService.getPdfJobStatus(jobId);
@@ -170,6 +175,7 @@ export class AiController {
   /**
    * GET /ai/year-end/download/:jobId
    */
+  @RequiresFeature('year_end')
   @Get('year-end/download/:jobId')
   async downloadYearEndPdf(
     @Param('jobId') jobId: string,
@@ -194,6 +200,7 @@ export class AiController {
   /**
    * GET /ai/narrative/income-statement
    */
+  @RequiresFeature('reports')
   @Get('narrative/income-statement')
   incomeStatementNarrative(
     @Req() req: Request,
@@ -210,6 +217,7 @@ export class AiController {
   /**
    * GET /ai/narrative/balance-sheet
    */
+  @RequiresFeature('reports')
   @Get('narrative/balance-sheet')
   balanceSheetNarrative(
     @Req() req: Request,

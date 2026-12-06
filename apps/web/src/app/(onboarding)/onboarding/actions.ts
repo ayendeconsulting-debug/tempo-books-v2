@@ -174,13 +174,15 @@ export async function acceptLegalDocuments(
 
 /* ── Phase 12 Step 6: Create Stripe checkout from onboarding ─────────────── */
 export async function createCheckoutSessionFromOnboarding(
-  plan: 'starter' | 'pro',
+  plan: 'basic' | 'pro' | 'business',
   billing_cycle: 'monthly' | 'annual',
 ): Promise<{ url?: string; error?: string }> {
+  const { sessionClaims } = await auth();
+  const email = (sessionClaims as any)?.email as string | undefined;
   const res = await fetch(`${API_URL}/billing/create-checkout-session`, {
     method: 'POST',
     headers: await getAuthHeaders(),
-    body: JSON.stringify({ plan, billing_cycle }),
+    body: JSON.stringify({ plan, billing_cycle, cancel_path: '/onboarding', ...(email ? { email } : {}) }),
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

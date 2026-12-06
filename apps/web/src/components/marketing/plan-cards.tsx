@@ -29,7 +29,7 @@ export function PlanCards({ toggle = false, headingLevel = 'h3' }: { toggle?: bo
       return;
     }
     setBusy(null);
-    setError('Checkout for this plan is not open yet. Email hello@gettempo.ca and we will set you up.');
+    setError(res.error ?? 'Checkout could not open. Email hello@gettempo.ca and we will set you up.');
   }
 
   return (

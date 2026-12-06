@@ -12,7 +12,8 @@ import {
 import { Request } from 'express';
 import { BillingService } from './billing.service';
 import { BillingAlertService } from './billing-alert.service';
-import { CreateCheckoutSessionDto, CreatePortalSessionDto } from './dto/billing.dto';
+import { ChangePlanDto, ConfirmCheckoutDto, CreateCheckoutSessionDto, CreatePortalSessionDto } from './dto/billing.dto';
+import { Roles } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
 
 @Controller('billing')
@@ -24,8 +25,9 @@ export class BillingController {
 
   /**
    * POST /billing/create-checkout-session
-   * Create a Stripe Checkout session for a subscription trial.
+   * Start Stripe Checkout for a plan (owner only). No trial.
    */
+  @Roles('admin')
   @Post('create-checkout-session')
   @HttpCode(HttpStatus.OK)
   async createCheckoutSession(
@@ -41,8 +43,9 @@ export class BillingController {
 
   /**
    * POST /billing/create-portal-session
-   * Create a Stripe Customer Portal session for subscription management.
+   * Stripe Customer Portal (payment method, invoices).
    */
+  @Roles('admin')
   @Post('create-portal-session')
   @HttpCode(HttpStatus.OK)
   async createPortalSession(
@@ -62,6 +65,48 @@ export class BillingController {
   @Get('subscription')
   async getSubscription(@Req() req: Request) {
     return this.billingService.getSubscription(req.user!.businessId);
+  }
+
+  /**
+   * POST /billing/confirm-checkout - called by /billing/success so the app
+   * opens straight after payment even if the Stripe webhook is still on its way.
+   */
+  @Post('confirm-checkout')
+  @HttpCode(HttpStatus.OK)
+  async confirmCheckout(@Req() req: Request, @Body() dto: ConfirmCheckoutDto) {
+    return this.billingService.confirmCheckout(req.user!.businessId, dto.session_id);
+  }
+
+  /** POST /billing/change-plan - upgrade now (prorated) or downgrade at period end. */
+  @Roles('admin')
+  @Post('change-plan')
+  @HttpCode(HttpStatus.OK)
+  async changePlan(@Req() req: Request, @Body() dto: ChangePlanDto) {
+    return this.billingService.changePlan(req.user!.businessId, dto.plan, dto.billing_cycle);
+  }
+
+  /** POST /billing/cancel-scheduled-change - keep the current plan. */
+  @Roles('admin')
+  @Post('cancel-scheduled-change')
+  @HttpCode(HttpStatus.OK)
+  async cancelScheduledChange(@Req() req: Request) {
+    return this.billingService.cancelScheduledChange(req.user!.businessId);
+  }
+
+  /** POST /billing/cancel - cancel at period end; data is kept. */
+  @Roles('admin')
+  @Post('cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancel(@Req() req: Request) {
+    return this.billingService.cancelSubscription(req.user!.businessId);
+  }
+
+  /** POST /billing/resume - undo a pending cancellation. */
+  @Roles('admin')
+  @Post('resume')
+  @HttpCode(HttpStatus.OK)
+  async resume(@Req() req: Request) {
+    return this.billingService.resumeSubscription(req.user!.businessId);
   }
 
   /**

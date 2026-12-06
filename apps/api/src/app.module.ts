@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Subscription } from './entities/subscription.entity';
+import { BillingGuard } from './billing/billing.guard';
+import { PlanGuard } from './billing/plan.guard';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -20,6 +24,7 @@ import { CurrencyModule } from './currency/currency.module';
 import { FreelancerModule } from './freelancer/freelancer.module';
 import { PersonalModule } from './personal/personal.module';
 import { LegalModule } from './legal/legal.module';
+import { TeamModule } from './team/team.module';
 import { BillingModule } from './billing/billing.module';
 import { FiscalYearModule } from './fiscal-year/fiscal-year.module';
 import { CcaModule } from './cca/cca.module';
@@ -58,6 +63,7 @@ function getRedisBullMQConnection() {
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
+    TypeOrmModule.forFeature([Subscription]),
     BullModule.forRoot({ connection: getRedisBullMQConnection() }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     AuthModule,
@@ -75,6 +81,7 @@ function getRedisBullMQConnection() {
     PersonalModule,
     LegalModule,
     BillingModule,
+    TeamModule,
     FiscalYearModule,
     CcaModule,
     VehicleModule,
@@ -91,6 +98,9 @@ function getRedisBullMQConnection() {
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: LegalAcceptanceGuard },
+    // Phase 40.3: after auth, so req.user is set. Read-only state, then plan features.
+    { provide: APP_GUARD, useClass: BillingGuard },
+    { provide: APP_GUARD, useClass: PlanGuard },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })

@@ -30,6 +30,7 @@ import { SplitTransactionDto } from '../dto/split-transaction.dto';
 import { MarkTransferDto } from '../dto/transfer-transaction.dto';
 import { FindSimilarTransactionsDto } from '../dto/similar-transaction.dto';
 import { Roles } from '../../auth/roles.decorator';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 @Controller('classification')
 export class ClassificationController {
@@ -258,6 +259,7 @@ export class ClassificationController {
   }
 
   @Roles('admin')
+  @RequiresFeature('audit_log')
   @Get('audit-logs')
   getAuditLogs(
     @Req() req: Request,

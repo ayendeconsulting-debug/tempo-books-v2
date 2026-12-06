@@ -12,6 +12,7 @@ import {
 import { Request } from 'express';
 import { FiscalYearLockService } from './fiscal-year-lock.service';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
 @Controller('fiscal-years')
 export class FiscalYearController {
@@ -32,6 +33,7 @@ export class FiscalYearController {
    * Locks the specified fiscal year. Owner (admin) role only.
    */
   @Roles('admin')
+  @RequiresFeature('fiscal_lock')
   @Post(':year/lock')
   lockYear(
     @Req() req: Request,
@@ -50,6 +52,7 @@ export class FiscalYearController {
    * Support/admin use only.
    */
   @Roles('admin')
+  @RequiresFeature('fiscal_lock')
   @Delete(':year/lock')
   @HttpCode(HttpStatus.OK)
   unlockYear(

@@ -35,6 +35,7 @@ import {
   ReceiptExtractResult,
 } from '../../ai/services/extractor.service';
 import { DocumentsService } from '../../documents/documents.service';
+import { aiCallCap } from '../../billing/ai-cap';
 
 export interface PreflightResult {
   receipts_found: number;
@@ -105,13 +106,6 @@ const LOW_CONFIDENCE_THRESHOLD = 0.5; // FR-31-11
 const AMOUNT_MISMATCH_TOLERANCE = 0.01; // 1 cent tolerance
 const ERROR_MESSAGE_MAX_LENGTH = 5000;
 
-/** Mirrors apps/api/src/ai/ai-usage.guard.ts PLAN_CAPS exactly. */
-const PLAN_CAPS: Record<string, number> = {
-  starter: 50,
-  pro: 200,
-  accountant: 500,
-  trialing: 200, // trial grace cap matches Pro
-};
 
 @Injectable()
 export class ReceiptExportService {
@@ -239,11 +233,8 @@ export class ReceiptExportService {
       where: { business_id: businessId },
     });
 
-    const capKey =
-      subscription?.status === 'trialing'
-        ? 'trialing'
-        : (subscription?.plan ?? 'starter');
-    const cap = PLAN_CAPS[capKey] ?? PLAN_CAPS.starter;
+    const capKey = subscription?.plan ?? 'none';
+    const cap = aiCallCap(subscription);
 
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);

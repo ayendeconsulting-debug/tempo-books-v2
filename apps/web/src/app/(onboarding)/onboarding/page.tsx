@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useClerk, useUser } from '@clerk/nextjs';
 import {
-  ArrowLeft, ArrowRight, Briefcase, Building2, Check, HardHat, Landmark, LayoutGrid,
-  Laptop, Loader2, PiggyBank, ShieldCheck, ShoppingBag, UtensilsCrossed, type LucideIcon,
+  ArrowLeft, ArrowRight, Briefcase, Building2, Check, HardHat, LayoutGrid,
+  Laptop, Loader2, Lock, PiggyBank, ShieldCheck, ShoppingBag, UtensilsCrossed, type LucideIcon,
 } from 'lucide-react';
 import {
   saveModeAndCountry,
@@ -13,8 +13,9 @@ import {
   getProvincesForOnboarding,
   seedAccounts,
   cancelOnboarding,
-  finishOnboarding,
+  createCheckoutSessionFromOnboarding,
 } from './actions';
+import { PLAN_LABEL, PLAN_PRICE_CAD, type Plan } from '@tempo/core';
 import { cn } from '@/lib/utils';
 import { toastError } from '@/lib/toast';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,8 @@ import { BrandMark } from '@/components/marketing/brand';
 /* ── Types and data ─────────────────────────────────────────────────────── */
 
 type Mode = 'personal' | 'freelancer' | 'business';
-type Screen = 'about' | 'name' | 'industry' | 'province' | 'hst' | 'bank' | 'done';
+type Screen = 'about' | 'name' | 'industry' | 'province' | 'hst' | 'plan';
+type Cycle = 'monthly' | 'annual';
 type Frequency = 'monthly' | 'quarterly' | 'annual';
 
 interface Province {
@@ -62,9 +64,16 @@ const STEPS: { label: string; screens: Screen[] }[] = [
   { label: 'About you', screens: ['about'] },
   { label: 'Business', screens: ['name', 'industry'] },
   { label: 'Tax', screens: ['province', 'hst'] },
-  { label: 'Bank', screens: ['bank'] },
-  { label: 'Done', screens: ['done'] },
+  { label: 'Plan', screens: ['plan'] },
 ];
+
+const MODE_TO_PLAN: Record<Mode, Plan> = { personal: 'basic', freelancer: 'pro', business: 'business' };
+
+const PLAN_POINTS: Record<Plan, string[]> = {
+  basic: ['Bank sync and statement import', 'Automatic categories', 'Budgets, savings goals and net worth'],
+  pro: ['Everything in Basic', 'Personal and business split, mileage, T2125 estimate', 'Invoices, receipts, HST/GST and financial reports', 'Invite your accountant'],
+  business: ['Full books with financial reports', 'Invoices, bills, payroll and HST/GST', 'Fiscal year lock and audit log', 'Your accountant and 3 viewers'],
+};
 
 const PLAN_TO_MODE: Record<string, Mode> = { basic: 'personal', pro: 'freelancer', business: 'business' };
 
@@ -95,6 +104,7 @@ export default function OnboardingPage() {
   const [hstRegistered, setHstRegistered] = useState<boolean | null>(null);
   const [hstNumber, setHstNumber] = useState('');
   const [hstFrequency, setHstFrequency] = useState<Frequency>('quarterly');
+  const [cycle, setCycle] = useState<Cycle>('monthly');
 
   // Preselect the plan picked on the marketing site.
   useEffect(() => {
@@ -202,7 +212,7 @@ export default function OnboardingPage() {
         startTransition(async () => {
           const r = await saveTaxSettings({ province_code: provinceCode });
           if (r.error) toastError('Province not saved', `${r.error} You can set it later in Settings.`);
-          go('bank');
+          go('plan');
         });
         return;
       }
@@ -215,29 +225,29 @@ export default function OnboardingPage() {
             hst_reporting_frequency: hstRegistered ? hstFrequency : undefined,
           });
           if (r.error) toastError('Tax settings not saved', `${r.error} You can update them in Settings.`);
-          go('bank');
+          go('plan');
         });
         return;
       }
-      case 'bank':
-        return go('done');
-      case 'done':
-        return finish('/dashboard');
+      case 'plan':
+        return checkout();
     }
   }
 
-  function finish(destination: string) {
+  /** Last step: Stripe Checkout. The app opens after payment; bank connect comes next. */
+  function checkout() {
+    if (!mode) return go('about');
     startTransition(async () => {
-      const r = await finishOnboarding();
-      if (r?.error) return fail(r.error);
-      window.location.href = destination;
+      const r = await createCheckoutSessionFromOnboarding(MODE_TO_PLAN[mode], cycle);
+      if (r.error || !r.url) return fail(r.error ?? 'Could not open checkout.');
+      window.location.href = r.url;
     });
   }
 
   /* ── Render ───────────────────────────────────────────────────────────── */
 
-  const continueLabel =
-    screen === 'bank' ? 'Skip for now' : screen === 'done' ? 'Go to your dashboard' : 'Continue';
+  const continueLabel = screen === 'plan' ? 'Continue to payment' : 'Continue';
+  const plan = mode ? MODE_TO_PLAN[mode] : null;
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
@@ -280,7 +290,7 @@ export default function OnboardingPage() {
       {/* One question per screen */}
       <main className="mx-auto w-full max-w-xl flex-1 px-4 pb-36 pt-8 sm:px-6 sm:pt-12">
         {screen === 'about' && (
-          <Question ref={headingRef} title="How will you use Tempo?" hint="This sets up the right screens for you. You can change it later in Settings.">
+          <Question ref={headingRef} title="How will you use Tempo?" hint="This picks your plan and sets up the right screens. You can change plans later in Settings.">
             <OptionGroup
               label="How you will use Tempo"
               options={MODES.map((m) => ({ ...m, meta: m.plan }))}
@@ -391,50 +401,39 @@ export default function OnboardingPage() {
           </Question>
         )}
 
-        {screen === 'bank' && (
-          <Question ref={headingRef} title="Connect your bank" hint="Transactions flow in on their own, and Tempo sorts them for you to confirm.">
-            <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-              <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-primary-light text-primary">
-                <Landmark className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <ul className="flex flex-col gap-2.5 text-[15px] text-foreground">
-                <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-5 w-5 flex-none text-primary" aria-hidden="true" />Read-only access through Plaid. Tempo can never move money.</li>
-                <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-5 w-5 flex-none text-primary" aria-hidden="true" />Your bank login is never stored by Tempo.</li>
-                <li className="flex gap-2.5"><ShieldCheck className="mt-0.5 h-5 w-5 flex-none text-primary" aria-hidden="true" />Prefer not to? Upload a CSV or PDF statement instead.</li>
+        {screen === 'plan' && plan && (
+          <Question ref={headingRef} title={`Start your ${PLAN_LABEL[plan]} plan`} hint="Pay monthly or yearly. Cancel any time; your data is always yours.">
+            <div role="radiogroup" aria-label="Billing period" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(['monthly', 'annual'] as const).map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={cycle === c} onClick={() => setCycle(c)}
+                  className={cn('flex min-h-[72px] flex-col items-start rounded-xl border bg-card p-4 text-left transition-colors',
+                    cycle === c ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-control-border')}>
+                  <span className="text-base font-medium text-foreground">{c === 'monthly' ? 'Monthly' : 'Yearly'}</span>
+                  <span className="text-sm text-muted-foreground">
+                    ${PLAN_PRICE_CAD[plan][c]} CAD {c === 'monthly' ? 'a month' : 'a year, 2 months free'}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="mt-6 rounded-xl border border-border bg-card p-5">
+              <p className="text-sm font-semibold text-foreground">{PLAN_LABEL[plan]} includes</p>
+              <ul className="mt-3 flex flex-col gap-2 text-[15px] text-foreground">
+                {PLAN_POINTS[plan].map((p) => (
+                  <li key={p} className="flex gap-2.5"><Check className="mt-0.5 h-5 w-5 flex-none text-primary" aria-hidden="true" />{p}</li>
+                ))}
               </ul>
-              <button
-                type="button"
-                onClick={() => finish('/banks')}
-                disabled={isPending}
-                className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-5 text-base font-medium text-primary-foreground transition-colors hover:bg-primary-hover disabled:opacity-60"
-              >
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                Connect a bank
+              <button type="button" onClick={() => go('about')} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline">
+                Choose a different plan
               </button>
             </div>
-          </Question>
-        )}
-
-        {screen === 'done' && (
-          <Question ref={headingRef} title="You're all set" hint="Here's what we set up. Your first step is to bring in some transactions.">
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-              <SummaryRow label="Using Tempo for" value={MODES.find((m) => m.id === mode)?.title ?? ''} />
-              {!isPersonal && <SummaryRow label="Business" value={businessName} />}
-              {selectedProvince && <SummaryRow label="Province" value={`${selectedProvince.province_name}${taxLabel ? `, ${taxLabel}` : ''}`} />}
-              {!isPersonal && hstRegistered !== null && <SummaryRow label="HST/GST" value={hstRegistered ? 'Registered' : 'Not registered yet'} />}
-            </ul>
-            <div className="mt-6 rounded-xl bg-primary-light p-5">
-              <p className="text-sm font-semibold text-primary-hover">Next step</p>
-              <p className="mt-1 text-[15px] text-foreground">Connect a bank or import a statement so Tempo can start sorting.</p>
-              <button
-                type="button"
-                onClick={() => finish('/banks')}
-                disabled={isPending}
-                className="mt-3 inline-flex min-h-11 items-center text-[15px] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60"
-              >
-                Connect a bank now
-              </button>
-            </div>
+            <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
+              <Lock className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              Secure payment by Stripe. After paying you can connect your bank. Bank access through Plaid is read-only.
+            </p>
+            <p className="mt-2 flex items-start gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+              Prices in Canadian dollars. Sales tax may apply.
+            </p>
           </Question>
         )}
 
@@ -476,14 +475,12 @@ export default function OnboardingPage() {
             disabled={isPending}
             className={cn(
               'inline-flex min-h-12 min-w-[9rem] items-center justify-center gap-2 rounded-md px-6 text-base font-medium transition-colors disabled:opacity-60',
-              screen === 'bank'
-                ? 'border border-control-border bg-card text-foreground hover:bg-accent'
-                : 'bg-primary text-primary-foreground hover:bg-primary-hover',
+              'bg-primary text-primary-foreground hover:bg-primary-hover',
             )}
           >
             {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {continueLabel}
-            {screen !== 'bank' && !isPending && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+            {!isPending && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
       </div>

@@ -4,7 +4,7 @@
  *
  * Only claims we can verify go here. Items still waiting on a decision
  * (SRD v40.5 open questions) are switched off below until confirmed:
- * the free-trial length, "Canadian data residency" and the launch offer.
+ * "Canadian data residency" and the launch offer. There is no free trial.
  */
 
 export type PlanKey = 'basic' | 'pro' | 'business';
@@ -48,7 +48,8 @@ export const PLANS: Plan[] = [
       'Everything in Basic',
       'Split personal and business spending',
       'Invoices, mileage and receipts',
-      'HST/GST tracking and a running tax estimate',
+      'HST/GST, reports and a running tax estimate',
+      'Invite your accountant',
     ],
   },
   {
@@ -62,7 +63,7 @@ export const PLANS: Plan[] = [
       'Full double-entry ledger',
       'Invoices, bills and payroll',
       'HST/GST reports and year-end lock',
-      'Income statement, balance sheet, trial balance',
+      'Your accountant plus 3 view-only people',
     ],
   },
 ];
@@ -71,7 +72,7 @@ export function signUpHref(plan?: PlanKey) {
   return plan ? `/sign-up?plan=${plan}` : '/sign-up';
 }
 
-/** Primary call to action. Switch to trial wording once the trial is confirmed. */
+/** Primary call to action. There is no free trial (Phase 40.3). */
 export const CTA_LABEL = 'Get started';
 export const CTA_NOTE = 'Cancel any time from Settings.';
 

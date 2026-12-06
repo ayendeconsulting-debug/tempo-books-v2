@@ -8,6 +8,8 @@ import { BusinessSwitcher } from '@/components/business-switcher';
 import { AdminPortalLink } from '@/components/admin-portal-link';
 import { DemoPortalLink } from '@/components/demo-portal-link';
 import { useTheme } from '@/components/theme-provider';
+import type { Plan } from '@tempo/core';
+import { canOpenPath } from '@/lib/page-features';
 import {
   LayoutDashboard, ArrowLeftRight, Building2, BookOpen, TrendingUp, Scale,
   ClipboardList, Receipt, Filter, Sparkles, Settings, FileText,
@@ -17,6 +19,10 @@ import {
 
 interface SidebarProps {
   mode?: string;
+  /** Live plan; pages it doesn't include are hidden. */
+  plan?: Plan | null;
+  /** Platform admins see every page. */
+  showAll?: boolean;
   isMobileOpen?: boolean;
   onClose?: () => void;
 }
@@ -108,10 +114,11 @@ const personalSettingsItems = [
   { href: '/settings', label: 'Settings',     icon: Settings },
 ];
 
-export function Sidebar({ mode = 'business', isMobileOpen = false, onClose }: SidebarProps) {
+export function Sidebar({ mode = 'business', plan = null, showAll = false, isMobileOpen = false, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
+  const allowed = <T extends { href: string }>(items: T[]) => items.filter((i) => canOpenPath(plan, i.href, showAll));
 
   return (
     <>
@@ -156,29 +163,29 @@ export function Sidebar({ mode = 'business', isMobileOpen = false, onClose }: Si
         <nav className="flex-1 px-2 py-3 overflow-y-auto flex flex-col gap-0.5">
           {mode === 'personal' && (<>
             <NavSection label="Personal Finance" />
-            {personalItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(personalItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Accounts" />
-            {personalMainItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(personalMainItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Settings" />
-            {personalSettingsItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(personalSettingsItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
           </>)}
           {mode === 'freelancer' && (<>
             <NavSection label="Freelancer" />
-            {freelancerItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(freelancerItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Main" />
-            {freelancerMainItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(freelancerMainItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Reports" />
-            {freelancerReportItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(freelancerReportItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Settings" />
-            {freelancerSettingsItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(freelancerSettingsItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
           </>)}
           {mode === 'business' && (<>
             <NavSection label="Main" />
-            {businessNavItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(businessNavItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
             <NavSection label="Reports" />
-            {reportItems.map((i) => <NavItem key={i.href} {...i} active={pathname === i.href} onClose={onClose} />)}
+            {allowed(reportItems).map((i) => <NavItem key={i.href} {...i} active={pathname === i.href} onClose={onClose} />)}
             <NavSection label="Settings" />
-            {businessSettingsItems.map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
+            {allowed(businessSettingsItems).map((i) => <NavItem key={i.href} {...i} active={isActive(i.href)} onClose={onClose} />)}
           </>)}
         </nav>
 

@@ -14,7 +14,9 @@ import { Request } from 'express';
 import { DocumentsService } from './documents.service';
 import { GetUploadUrlDto, SaveDocumentDto } from './dto/document.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
+@RequiresFeature('receipts')
 @Controller('documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}

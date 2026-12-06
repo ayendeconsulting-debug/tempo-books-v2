@@ -244,31 +244,6 @@ const TEMPLATES: SeedTemplate[] = [
   </td></tr>`),
   },
 
-  // 3 -- trial_ending --------------------------------------------------------
-  {
-    name:        'trial_ending',
-    description: 'Trial ending notification \u2014 body_text and subject_line are pre-rendered by EmailService',
-    subject:     '{{subject_line}}',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['first_name', 'subject_line', 'headline_text', 'hero_bg', 'hero_colour', 'body_text', 'portal_url'],
-    html_body: wrap(`
-  <tr>
-    <td style="background:{{hero_bg}};padding:20px 40px;border-bottom:1px solid #e5e7eb;">
-      <p style="margin:0;font-size:17px;font-weight:bold;color:{{hero_colour}};font-family:Arial,sans-serif;">
-        {{headline_text}}
-      </p>
-    </td>
-  </tr>
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 20px;font-size:16px;color:#333333;">Hi {{first_name}},</p>
-    <p style="margin:0 0 28px;font-size:16px;color:#333333;line-height:1.6;">{{body_text}}</p>
-    <p style="margin:0 0 24px;font-size:15px;color:#555555;">
-      Want to review or change your plan?
-    </p>
-    ${cta('Manage your subscription \u2192', '{{portal_url}}')}
-  </td></tr>`),
-  },
 
   // 4 -- payment_failed ------------------------------------------------------
   {
@@ -383,23 +358,6 @@ const TEMPLATES: SeedTemplate[] = [
 </body></html>`,
   },
 
-  // 10 -- trial_reminder_cron ------------------------------------------------
-  {
-    name:        'trial_reminder_cron',
-    description: 'Phase 27.2 A-9 - CRON trial reminder, body_text pre-rendered for day 0/1/N',
-    subject:     '{{reminder_subject}}',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['reminder_subject', 'body_text', 'portal_url'],
-    html_body: wrap(`
-  ${hero('Your Tempo Books free trial is ending soon.')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 16px;font-size:16px;color:#111827;">Hi there,</p>
-    <p style="margin:0 0 32px;font-size:16px;color:#374151;">{{body_text}}</p>
-    ${cta('Manage Subscription \u2192', '{{portal_url}}')}
-    <p style="margin:0;font-size:14px;color:#6b7280;">Questions? Reply to this email and we\u2019ll help you out.</p>
-  </td></tr>`),
-  },
 
   // 11 -- upcoming_payment ---------------------------------------------------
   {
@@ -482,10 +440,10 @@ const TEMPLATES: SeedTemplate[] = [
       our team will be in touch within one business day to walk you through the platform personally.
     </p>
     <p style="margin:0 0 24px;font-size:16px;color:#333333;line-height:1.6;">
-      In the meantime, you\u2019re welcome to get started \u2014 every plan has a free trial or
-      money-back guarantee, and Personal and Pro don\u2019t require a credit card.
+      In the meantime, you’re welcome to get started. Plans start at $9 a month and
+      you can cancel any time from Settings.
     </p>
-    ${cta('Start free trial \u2192', 'https://gettempo.ca/sign-up')}
+    ${cta('Get started →', 'https://gettempo.ca/sign-up')}
     <p style="margin:0;font-size:15px;color:#555555;">
       Adesanya Ehinmidu<br/>
       <span style="color:#888888;">Founder \u2014 Tempo Books</span>
@@ -551,10 +509,10 @@ const TEMPLATES: SeedTemplate[] = [
       </td></tr>
     </table>
 
-    ${cta('Start your free trial \u2192', 'https://gettempo.ca/sign-up')}
+    ${cta('Get started →', 'https://gettempo.ca/sign-up')}
 
     <p style="margin:-16px 0 24px;font-size:13px;color:#888888;font-style:italic;">
-      No credit card required for Personal and Pro. Accountant plans include a 30-day money-back guarantee.
+      Plans from $9 a month. Cancel any time from Settings.
     </p>
 
     <p style="margin:0;font-size:15px;color:#555555;">
@@ -950,47 +908,6 @@ const TEMPLATES: SeedTemplate[] = [
   <tr><td style="padding:0 32px 32px 32px;">${partnerSig()}</td></tr>`),
   },
 
-  // 23 -- mbg_receipt --------------------------------------------------------
-  {
-    name:        'mbg_receipt',
-    description: 'Accountant Monthly signup - confirms subscription active + 30-day MBG',
-    subject:     'Welcome to Tempo Books \u2014 your 30-day money-back guarantee',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['first_name', 'plan_name', 'amount_charged', 'mbg_end_date', 'portal_url'],
-    html_body: wrap(`
-  ${hero('Welcome to Tempo Books.')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 16px;font-size:16px;color:#333333;">Hi {{first_name}},</p>
-    <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.7;">
-      Your <strong>{{plan_name}}</strong> subscription is now active. You\u2019ve been charged
-      <strong>{{amount_charged}}</strong> and full access is ready in your dashboard.
-    </p>
-    <table width="100%" cellpadding="0" cellspacing="0"
-           style="background:#EDF7F2;border-radius:6px;margin:0 0 28px;">
-      <tr><td style="padding:20px 24px;">
-        <p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:#065F46;">
-          30-day money-back guarantee
-        </p>
-        <p style="margin:0 0 12px;font-size:15px;color:#065F46;line-height:1.6;">
-          If Tempo Books isn\u2019t the right fit for your firm, we\u2019ll refund your
-          subscription in full \u2014 no questions, no friction. Your guarantee period
-          runs through <strong>{{mbg_end_date}}</strong>.
-        </p>
-        <p style="margin:0;font-size:14px;color:#065F46;">
-          To request a refund, email
-          <a href="mailto:billing@gettempo.ca" style="color:#0F6E56;">billing@gettempo.ca</a>
-          before that date.
-        </p>
-      </td></tr>
-    </table>
-    ${cta('Go to my dashboard \u2192', '{{portal_url}}')}
-    <p style="margin:0;font-size:15px;color:#555555;">
-      Adesanya Ehinmidu<br/>
-      <span style="color:#888888;">Founder \u2014 Tempo Books</span>
-    </p>
-  </td></tr>`),
-  },
 
   // 24 -- refund_processed ---------------------------------------------------
   {
@@ -1026,56 +943,15 @@ const TEMPLATES: SeedTemplate[] = [
   </td></tr>`),
   },
 
-  // 25 -- trial_expired_readonly ---------------------------------------------
-  {
-    name:        'trial_expired_readonly',
-    description: 'A-5 cron send when no-card 14d trial ends without card collection',
-    subject:     'Your Tempo Books trial ended \u2014 your data is safe',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['first_name', 'archive_date', 'reactivation_url'],
-    html_body: wrap(`
-  ${hero('Your trial has ended.', '#f9fafb', '#111827', '#e5e7eb', '')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 16px;font-size:16px;color:#333333;">Hi {{first_name}},</p>
-    <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.7;">
-      Your Tempo Books free trial has ended. Your account is now in <strong>read-only
-      mode</strong> \u2014 you can still log in, view your transactions, and export your
-      data, but you can\u2019t make changes until you subscribe.
-    </p>
-    <table width="100%" cellpadding="0" cellspacing="0"
-           style="background:#EDF7F2;border-radius:6px;margin:0 0 28px;">
-      <tr><td style="padding:20px 24px;">
-        <p style="margin:0 0 8px;font-size:15px;font-weight:bold;color:#065F46;">
-          Your data is preserved until {{archive_date}}.
-        </p>
-        <p style="margin:0;font-size:15px;color:#065F46;line-height:1.6;">
-          After that date, your workspace will be archived and your Plaid connections
-          will be disconnected. Subscribe any time before <strong>{{archive_date}}</strong>
-          to restore full access without losing anything.
-        </p>
-      </td></tr>
-    </table>
-    ${cta('Subscribe now \u2192', '{{reactivation_url}}')}
-    <p style="margin:0;font-size:15px;color:#555555;line-height:1.6;">
-      Not sure if Tempo Books is right for you? Reply to this email and let us know
-      what would\u2019ve made the difference \u2014 we read every reply.
-    </p>
-  </td></tr>`),
-  },
 
 ];
 
 // -- Templates that must be force-updated on every deploy -------------------
 const FORCE_UPDATE_NAMES = new Set<string>([
   'signup_welcome',
-  'trial_ending',
   'payment_failed',
   'abandoned_cart',
-  'mbg_receipt',
   'refund_processed',
-  'trial_expired_readonly',
-  'trial_reminder_cron',
   'cold_outreach',
   'lead_acknowledgement',
   'partnership_mission_fund',
@@ -1096,16 +972,12 @@ interface SeedRule {
 
 const RULE_SEEDS: SeedRule[] = [
   { name: 'Welcome on signup',            trigger_event: 'onboarding.completed',   template_name: 'signup_welcome',            delay_minutes: 0  },
-  { name: 'Trial ending \u2014 7 days',   trigger_event: 'trial.ending_7d',        template_name: 'trial_ending',              delay_minutes: 0  },
-  { name: 'Trial ending \u2014 3 days',   trigger_event: 'trial.ending_3d',        template_name: 'trial_ending',              delay_minutes: 0  },
-  { name: 'Trial ending \u2014 today',    trigger_event: 'trial.ending_0d',        template_name: 'trial_ending',              delay_minutes: 0  },
   { name: 'Payment failed',               trigger_event: 'payment.failed',         template_name: 'payment_failed',            delay_minutes: 0  },
   { name: 'Abandoned cart',               trigger_event: 'cart.abandoned',         template_name: 'abandoned_cart',            delay_minutes: 60 },
   { name: 'New lead acknowledgement',     trigger_event: 'lead.created',           template_name: 'lead_acknowledgement',      delay_minutes: 0  },
   { name: 'Upcoming payment reminder',    trigger_event: 'upcoming.payment',       template_name: 'upcoming_payment',          delay_minutes: 0  },
   { name: 'AI quota warning',             trigger_event: 'ai.cap_warning',         template_name: 'ai_cap_warning',            delay_minutes: 0  },
   { name: 'Subscription cancelled',       trigger_event: 'subscription.cancelled', template_name: 'cancellation_confirmation', delay_minutes: 0  },
-  { name: 'Trial reminder (cron)',        trigger_event: 'trial.reminder_cron',    template_name: 'trial_reminder_cron',       delay_minutes: 0  },
   { name: 'Cold lead outreach',           trigger_event: 'lead.cold_created',      template_name: 'cold_outreach',             delay_minutes: 0  },
 ];
 

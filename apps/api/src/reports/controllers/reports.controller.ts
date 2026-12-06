@@ -14,6 +14,7 @@ import { GeneralLedgerService } from '../services/general-ledger.service';
 import { ExportService } from '../services/export.service';
 import { SparklineService } from '../services/sparkline.service';
 import { ReportFilterDto, ExportFormat } from '../dto/report-filter.dto';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 @Controller('reports')
 export class ReportsController {
@@ -36,24 +37,28 @@ export class ReportsController {
 
   // ── Report Endpoints ──────────────────────────────────────────────────────
 
+  @RequiresFeature('reports')
   @Get('income-statement')
   incomeStatement(@Req() req: Request, @Query() filter: ReportFilterDto) {
     filter.businessId = req.user!.businessId;
     return this.incomeStatementService.generate(filter);
   }
 
+  @RequiresFeature('reports')
   @Get('balance-sheet')
   balanceSheet(@Req() req: Request, @Query() filter: ReportFilterDto) {
     filter.businessId = req.user!.businessId;
     return this.balanceSheetService.generate(filter);
   }
 
+  @RequiresFeature('reports')
   @Get('trial-balance')
   trialBalance(@Req() req: Request, @Query() filter: ReportFilterDto) {
     filter.businessId = req.user!.businessId;
     return this.trialBalanceService.generate(filter);
   }
 
+  @RequiresFeature('reports')
   @Get('general-ledger')
   generalLedger(@Req() req: Request, @Query() filter: ReportFilterDto) {
     filter.businessId = req.user!.businessId;
@@ -62,6 +67,7 @@ export class ReportsController {
 
   // ── Export Endpoints ──────────────────────────────────────────────────────
 
+  @RequiresFeature('reports')
   @Get('income-statement/export')
   async exportIncomeStatement(
     @Req() req: Request,
@@ -74,6 +80,7 @@ export class ReportsController {
     return this.sendExport(res, 'income-statement', data, businessName, filter.format);
   }
 
+  @RequiresFeature('reports')
   @Get('balance-sheet/export')
   async exportBalanceSheet(
     @Req() req: Request,
@@ -86,6 +93,7 @@ export class ReportsController {
     return this.sendExport(res, 'balance-sheet', data, businessName, filter.format);
   }
 
+  @RequiresFeature('reports')
   @Get('trial-balance/export')
   async exportTrialBalance(
     @Req() req: Request,
@@ -98,6 +106,7 @@ export class ReportsController {
     return this.sendExport(res, 'trial-balance', data, businessName, filter.format);
   }
 
+  @RequiresFeature('reports')
   @Get('general-ledger/export')
   async exportGeneralLedger(
     @Req() req: Request,

@@ -12,6 +12,7 @@ import {
   CreatePersonalRuleDto, UpdatePersonalRuleDto,
 } from './dto/personal.dto';
 import { Roles } from '../auth/roles.decorator';
+import { RequiresFeature } from '../billing/requires-feature.decorator';
 
 @Controller('personal')
 export class PersonalController {
@@ -19,12 +20,14 @@ export class PersonalController {
 
   // ── Budget Categories ─────────────────────────────────────────────────
 
+  @RequiresFeature('budgets')
   @Get('budget-categories')
   getBudgetCategories(@Req() req: Request) {
     return this.personalService.getBudgetCategories(req.user!.businessId);
   }
 
   @Roles('admin')
+  @RequiresFeature('budgets')
   @Post('budget-categories')
   createBudgetCategory(@Req() req: Request, @Body() dto: CreateBudgetCategoryDto) {
     return this.personalService.createBudgetCategory(req.user!.businessId, dto);
@@ -32,6 +35,7 @@ export class PersonalController {
 
 
   @Roles('admin')
+  @RequiresFeature('budgets')
   @Post('budget-categories/reorder')
   reorderBudgetCategories(
     @Req() req: Request,
@@ -40,12 +44,14 @@ export class PersonalController {
     return this.personalService.reorderBudgetCategories(req.user!.businessId, body.items);
   }
   @Roles('admin')
+  @RequiresFeature('budgets')
   @Patch('budget-categories/:id')
   updateBudgetCategory(@Req() req: Request, @Param('id') id: string, @Body() dto: UpdateBudgetCategoryDto) {
     return this.personalService.updateBudgetCategory(req.user!.businessId, id, dto);
   }
 
   @Roles('admin')
+  @RequiresFeature('budgets')
   @Delete('budget-categories/:id')
   deleteBudgetCategory(@Req() req: Request, @Param('id') id: string) {
     return this.personalService.deleteBudgetCategory(req.user!.businessId, id);
@@ -53,24 +59,28 @@ export class PersonalController {
 
   // ── Savings Goals ─────────────────────────────────────────────────────
 
+  @RequiresFeature('goals')
   @Get('savings-goals')
   getSavingsGoals(@Req() req: Request) {
     return this.personalService.getSavingsGoals(req.user!.businessId);
   }
 
   @Roles('admin')
+  @RequiresFeature('goals')
   @Post('savings-goals')
   createSavingsGoal(@Req() req: Request, @Body() dto: CreateSavingsGoalDto) {
     return this.personalService.createSavingsGoal(req.user!.businessId, dto);
   }
 
   @Roles('admin')
+  @RequiresFeature('goals')
   @Patch('savings-goals/:id')
   updateSavingsGoal(@Req() req: Request, @Param('id') id: string, @Body() dto: UpdateSavingsGoalDto) {
     return this.personalService.updateSavingsGoal(req.user!.businessId, id, dto);
   }
 
   @Roles('admin')
+  @RequiresFeature('goals')
   @Delete('savings-goals/:id')
   deleteSavingsGoal(@Req() req: Request, @Param('id') id: string) {
     return this.personalService.deleteSavingsGoal(req.user!.businessId, id);
@@ -78,6 +88,7 @@ export class PersonalController {
 
   // ── Net Worth ─────────────────────────────────────────────────────────
 
+  @RequiresFeature('net_worth')
   @Get('net-worth')
   getNetWorth(@Req() req: Request) {
     return this.personalService.getNetWorth(req.user!.businessId);
@@ -133,23 +144,27 @@ export class PersonalController {
 
   // ── Recurring Detection ───────────────────────────────────────────────
 
+  @RequiresFeature('upcoming_payments')
   @Get('recurring-detections')
   detectRecurringPayments(@Req() req: Request) {
     return this.personalService.detectRecurringPayments(req.user!.businessId);
   }
 
   @Roles('admin')
+  @RequiresFeature('upcoming_payments')
   @Post('recurring-detections/confirm')
   confirmDetection(@Req() req: Request, @Body() dto: ConfirmDetectionDto) {
     return this.personalService.confirmDetection(req.user!.businessId, dto);
   }
 
   @Roles('admin')
+  @RequiresFeature('upcoming_payments')
   @Post('recurring-detections/dismiss')
   dismissDetection(@Req() req: Request, @Body() dto: DismissDetectionDto) {
     return this.personalService.dismissDetection(req.user!.businessId, dto.key);
   }
 
+  @RequiresFeature('upcoming_payments')
   @Get('recurring-confirmed')
   getConfirmedRecurring(@Req() req: Request) {
     return this.personalService.getConfirmedRecurring(req.user!.businessId);
@@ -157,12 +172,14 @@ export class PersonalController {
 
   // ── Upcoming Reminders ────────────────────────────────────────────────
 
+  @RequiresFeature('upcoming_payments')
   @Get('upcoming-reminders')
   getUpcomingReminders(@Req() req: Request) {
     return this.personalService.getUpcomingReminders(req.user!.businessId);
   }
 
   @Roles('admin')
+  @RequiresFeature('upcoming_payments')
   @Post('upcoming-reminders/snooze')
   snoozeReminder(@Req() req: Request, @Body() dto: SnoozeReminderDto) {
     return this.personalService.snoozeReminder(
@@ -171,6 +188,7 @@ export class PersonalController {
   }
 
   @Roles('admin')
+  @RequiresFeature('upcoming_payments')
   @Post('upcoming-reminders/dismiss')
   dismissReminder(@Req() req: Request, @Body() dto: DismissReminderDto) {
     return this.personalService.dismissReminder(

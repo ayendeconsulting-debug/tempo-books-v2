@@ -10,6 +10,7 @@ import {
 import { Request } from 'express';
 import { ReceiptExportService } from '../services/receipt-export.service';
 import { ReceiptExportSubmitDto } from '../dto/receipt-export.dto';
+import { RequiresFeature } from '../../billing/requires-feature.decorator';
 
 /**
  * Phase 31b.6 - HTTP surface for the Bulk Receipt Export feature.
@@ -25,6 +26,7 @@ import { ReceiptExportSubmitDto } from '../dto/receipt-export.dto';
  * Out of scope: list/history endpoint (deferred to 31d), cancel endpoint
  * (deferred), email dispatch (31b.5).
  */
+@RequiresFeature('receipts')
 @Controller('reports/receipt-export')
 export class ReceiptExportController {
   constructor(private readonly service: ReceiptExportService) {}
