@@ -1,7 +1,10 @@
 'use client';
 
 import { useState, useCallback, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { SetupFocus } from '@/components/onboarding/setup-focus';
+import { notifySetupChanged } from '@/components/onboarding/setup-checklist';
 import { usePlaidLink } from 'react-plaid-link';
 import {
   Building2, Plus, Trash2, RefreshCw, CheckCircle2,
@@ -119,20 +122,26 @@ export function BankConnections({ initialBanks, accountsByItem }: BankConnection
       </div>
 
       {banks.length === 0 && (
+        <SetupFocus steps={['connect_bank', 'connect_business_accounts']}>
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center mb-4">
-              <Building2 className="w-7 h-7 text-muted-foreground" />
+            <div className="w-14 h-14 rounded-full bg-accent-teal-muted flex items-center justify-center mb-4">
+              <Building2 className="w-7 h-7 text-accent-teal" />
             </div>
-            <h3 className="text-base font-medium text-foreground mb-1">No banks connected yet</h3>
+            <h3 className="text-base font-semibold text-foreground mb-1">Your bank and card accounts will appear here</h3>
             <p className="text-sm text-muted-foreground max-w-sm mb-6">
-              Connect your bank or credit card accounts to automatically import and classify transactions.
+              Connect once and every purchase and deposit comes in on its own each day, already sorted.
+              Tempo can only read your transactions. It can never move money.
             </p>
             <AdminOnly fallback={<p className="text-sm text-muted-foreground">Contact your account owner to connect a bank.</p>}>
-              <PlaidLinkButton onSuccess={() => router.refresh()} />
+              <PlaidLinkButton onSuccess={() => { notifySetupChanged(); router.refresh(); }} />
+              <Link href="/transactions/import" className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-accent-teal hover:underline">
+                Prefer not to connect? Import a statement file
+              </Link>
             </AdminOnly>
           </CardContent>
         </Card>
+        </SetupFocus>
       )}
 
       {banks.length > 0 && (

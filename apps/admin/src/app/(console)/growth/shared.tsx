@@ -51,7 +51,7 @@ export interface CampaignResults {
 /* ── Journeys (40.9 B) ─────────────────────────────────────────────────── */
 
 export type Goto = 'next' | 'exit' | { step: string };
-export type ConditionKind = 'has_bank' | 'is_paying' | 'past_due' | 'plan_is' | 'has_tag' | 'opened_previous' | 'clicked_previous' | 'autopilot_active';
+export type ConditionKind = 'has_bank' | 'is_paying' | 'past_due' | 'plan_is' | 'has_tag' | 'opened_previous' | 'clicked_previous' | 'autopilot_active' | 'setup_complete';
 export type JourneyStep =
   | { id: string; type: 'send'; template_key?: string; template_id?: string; email_id?: string; props?: Record<string, unknown>; subject_b?: string }
   | { id: string; type: 'wait'; minutes: number }

@@ -24,6 +24,7 @@ export const GROWTH_EVENTS = {
   'bank.not_connected': 'No bank connected after N days',
   'plan.limit_reached': 'Plan limit reached',
   'autopilot.first_win': 'Autopilot sorted its first transactions',
+  'setup.completed': 'Getting started checklist finished',
   'lead.created': 'New inbound lead',
   'lead.cold_created': 'New cold lead',
   'lead.scored_hot': 'Lead scored hot',

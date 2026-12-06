@@ -24,6 +24,8 @@ interface Props {
   ledger: boolean;
   accounts: PickerAccount[];
   categories: PickerCategory[];
+  /** Phase 40.10: sample data mode. Everything is read only; nothing can be posted. */
+  sample?: boolean;
 }
 
 function ScoreBadge({ score }: { score: number }) {
@@ -128,9 +130,9 @@ function GroupRow({
  * Autopilot posts what it's sure of; this shows what it isn't, grouped by
  * merchant, plus what it posted recently (with Undo).
  */
-export function AutopilotPanel({ review, ledger, accounts, categories }: Props) {
+export function AutopilotPanel({ review, ledger, accounts, categories, sample = false }: Props) {
   const router = useRouter();
-  const isAdmin = useIsAdmin();
+  const isAdmin = useIsAdmin() && !sample;
   const [pending, start] = useTransition();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [open, setOpen] = useState(true);
@@ -222,6 +224,7 @@ export function AutopilotPanel({ review, ledger, accounts, categories }: Props) 
           <Rocket className="h-4 w-4 text-accent-teal" aria-hidden="true" />
           <span className="text-sm font-semibold text-foreground">Autopilot</span>
           <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{MODE_LABEL[settings.mode]}</span>
+          {sample && <span className="rounded-full bg-warning-light px-2 py-0.5 text-[11px] font-medium text-warning">Sample</span>}
           {open ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
         </button>
         <Link href="/settings#autopilot" className="text-xs font-medium text-accent-teal underline-offset-2 hover:underline">Autopilot settings</Link>
@@ -238,7 +241,7 @@ export function AutopilotPanel({ review, ledger, accounts, categories }: Props) 
 
           {nothing ? (
             <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-              Nothing waiting. Autopilot will sort new transactions as they arrive.
+              Nothing waiting. Autopilot will sort new transactions as they arrive, and anything it isn&apos;t sure about shows up here for a quick yes.
             </p>
           ) : (
             <>

@@ -36,15 +36,15 @@ export const PREBUILT_JOURNEYS: Prebuilt[] = [
   {
     key: 'onboarding',
     name: 'Onboarding',
-    description: 'After setup: a nudge to connect the bank on day 2 (skipped if connected), then a first-win tip once Autopilot is working.',
-    trigger_event: 'onboarding.completed', trigger_filter: null, goal_events: ['subscription.cancelled'], kind: 'marketing', reentry_days: null,
+    description: 'Follows the getting started checklist: after 1 day and again after 3 days, one email about the next open step. Stops as soon as setup is complete.',
+    trigger_event: 'onboarding.completed', trigger_filter: null, goal_events: ['setup.completed', 'subscription.cancelled'], kind: 'marketing', reentry_days: null,
     steps: [
-      { id: 'w1', type: 'wait', minutes: 2 * D },
-      { id: 'c1', type: 'condition', check: { kind: 'has_bank' }, if_true: { step: 'w2' }, if_false: 'next' },
-      { id: 's1', type: 'send', template_key: 'onboarding_connect_bank' },
-      { id: 'w2', type: 'wait', minutes: 3 * D },
-      { id: 'c2', type: 'condition', check: { kind: 'autopilot_active' }, if_true: 'next', if_false: 'exit' },
-      { id: 's2', type: 'send', template_key: 'onboarding_first_win' },
+      { id: 'w1', type: 'wait', minutes: 1 * D },
+      { id: 'c1', type: 'condition', check: { kind: 'setup_complete' }, if_true: 'exit', if_false: 'next' },
+      { id: 's1', type: 'send', email_id: 'setup_nudge', props: { day: 1 } },
+      { id: 'w2', type: 'wait', minutes: 2 * D },
+      { id: 'c2', type: 'condition', check: { kind: 'setup_complete' }, if_true: 'exit', if_false: 'next' },
+      { id: 's2', type: 'send', email_id: 'setup_nudge', props: { day: 3 } },
     ],
   },
   {

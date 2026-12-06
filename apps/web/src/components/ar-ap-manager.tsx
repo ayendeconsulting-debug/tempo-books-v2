@@ -140,8 +140,9 @@ export function ArApManager({ initialRecords, totalCount, accounts, currentType,
             <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
               <DollarSign className="w-5 h-5 text-muted-foreground" />
             </div>
-            <p className="text-sm font-medium text-foreground mb-1">No records found</p>
-            <p className="text-sm text-muted-foreground">Create a receivable or payable to track what's owed.</p>
+            <p className="text-sm font-medium text-foreground mb-1">Bills and money owed will appear here</p>
+            <p className="max-w-sm text-sm text-muted-foreground">Add a bill you owe a supplier, or money a customer owes you, and Tempo tracks it until it is paid.</p>
+            <Button onClick={() => openCreate('payable')} className="mt-5 min-h-10">Add your first bill</Button>
           </div>
         ) : (
           <Table>

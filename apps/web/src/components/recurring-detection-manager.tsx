@@ -213,11 +213,12 @@ export function RecurringDetectionManager({
         <Card>
           <CardContent className="py-12 text-center">
             <RefreshCw className="w-10 h-10 text-muted-foreground/20 mx-auto mb-3" />
-            <p className="text-sm font-medium text-foreground mb-1">No recurring patterns detected</p>
-            <p className="text-sm text-muted-foreground">
-              Connect a bank and import at least 3 months of transactions to detect subscriptions
-              and recurring bills.
+            <p className="text-sm font-medium text-foreground mb-1">Your bills and subscriptions will appear here</p>
+            <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+              Tempo spots repeat payments (rent, phone, streaming) once it sees about 3 months of transactions.
+              Confirm one and you get a reminder before it is due.
             </p>
+            <a href="/banks?setup=connect_bank" className="mt-3 inline-flex min-h-10 items-center text-sm font-medium text-accent-teal hover:underline">Connect your bank</a>
           </CardContent>
         </Card>
       )}

@@ -10,7 +10,9 @@ export type ConditionCheck =
   | { kind: 'has_tag'; value: string }
   | { kind: 'opened_previous' }
   | { kind: 'clicked_previous' }
-  | { kind: 'autopilot_active' };
+  | { kind: 'autopilot_active' }
+  /** Phase 40.10: every required getting started step is done. */
+  | { kind: 'setup_complete' };
 
 export type JourneyStep =
   | { id: string; type: 'send'; template_key?: string; template_id?: string; email_id?: string; props?: Record<string, any>; subject_b?: string }

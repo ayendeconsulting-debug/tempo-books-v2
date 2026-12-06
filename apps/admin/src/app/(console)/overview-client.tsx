@@ -8,6 +8,7 @@ import { useApi, withQuery } from '@/lib/api';
 import { count, dollars, money, pct, ago } from '@/lib/format';
 import type { Insights, Paged, SubscriptionRow } from '@/lib/types';
 import { BarList, TrendChart } from '@/components/charts';
+import { ActivationPanel } from './activation-panel';
 import { ErrorState, Page, PageTitle, Panel, PlanPill, RefreshButton, Segmented, Stat, StatGrid, StatusPill } from '@/components/kit';
 
 const RANGES = [
@@ -138,6 +139,8 @@ export function OverviewClient() {
               </Panel>
             </div>
           </div>
+
+          <ActivationPanel range={range} rangeLabel={rangeLabel} />
 
           <p className="flex items-center gap-2 text-[12px] text-muted-foreground">
             <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />Revenue comes from Stripe webhooks; comp and demo accounts are not counted.

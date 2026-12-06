@@ -33,9 +33,11 @@ interface ManualJEPanelProps {
   onClose: () => void;
   editEntry?: JournalEntry | null;
   onSaved?: () => void;
+  /** Phase 40.10: start a new entry with this type (e.g. 'Opening Balance'). */
+  defaultType?: string;
 }
 
-export function ManualJEPanel({ accounts, open, onClose, editEntry, onSaved }: ManualJEPanelProps) {
+export function ManualJEPanel({ accounts, open, onClose, editEntry, onSaved, defaultType }: ManualJEPanelProps) {
   const router = useRouter();
   const [date, setDate] = useState('');
   const [description, setDescription] = useState('');
@@ -80,9 +82,9 @@ export function ManualJEPanel({ accounts, open, onClose, editEntry, onSaved }: M
 
   const resetForm = () => {
     setDate('');
-    setDescription('');
+    setDescription(defaultType === 'Opening Balance' ? 'Opening balances' : '');
     setReferenceNumber('');
-    setJeType('');
+    setJeType(defaultType ?? '');
     setNotes('');
     setLines([
       { key: 1, account_id: '', description: '', debit: '', credit: '' },
@@ -515,7 +517,7 @@ export function JournalEntriesDraftList({ drafts, accounts }: DraftListProps) {
             </svg>
           </div>
           <p className="text-sm font-medium text-foreground">No draft journal entries</p>
-          <p className="text-xs text-muted-foreground mt-1">Create a new journal entry to record CCA deductions, accruals, or corrections.</p>
+          <p className="text-xs text-muted-foreground mt-1">Use Opening balances to record what each account held on your start date, or create an entry for CCA, accruals or corrections.</p>
         </div>
       ) : (
         <div className="rounded-xl border border-border overflow-hidden">
@@ -594,11 +596,15 @@ export function JournalEntriesDraftList({ drafts, accounts }: DraftListProps) {
 
 interface NewJEButtonProps {
   accounts: Account[];
+  /** Phase 40.10: open straight away (from the getting started checklist). */
+  defaultOpen?: boolean;
+  defaultType?: string;
+  label?: string;
 }
 
-export function NewJEButton({ accounts }: NewJEButtonProps) {
+export function NewJEButton({ accounts, defaultOpen = false, defaultType, label }: NewJEButtonProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
     <>
@@ -607,6 +613,7 @@ export function NewJEButton({ accounts }: NewJEButtonProps) {
         open={open}
         onClose={() => setOpen(false)}
         onSaved={() => router.refresh()}
+        defaultType={defaultType}
       />
       <button
         onClick={() => setOpen(true)}
@@ -615,7 +622,7 @@ export function NewJEButton({ accounts }: NewJEButtonProps) {
         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
-        Journal Entry
+        {label ?? 'Journal Entry'}
       </button>
     </>
   );

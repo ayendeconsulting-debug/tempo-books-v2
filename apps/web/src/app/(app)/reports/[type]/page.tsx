@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { apiGet } from '@/lib/api';
 import { ReportViewer } from '@/components/report-viewer';
+import { getSampleData } from '@/lib/onboarding-actions';
 
 /* ── Report config ───────────────────────────────────────────────────────── */
 
@@ -75,20 +76,22 @@ export default async function ReportPage({
   const startDate = search.startDate ?? defaults.startDate;
   const endDate = search.endDate ?? defaults.endDate;
 
-  const data = await fetchReport(
-    config.endpoint,
-    startDate,
-    endDate,
-    config.usesAsOfDate,
-  );
+  // Phase 40.10: in sample data mode the income statement and balance sheet
+  // show the example business (built in memory, never stored). Exports and
+  // the AI narrative are off, so sample numbers can never leave the screen.
+  const sample = type === 'income-statement' || type === 'balance-sheet' ? await getSampleData() : null;
+  const data = sample
+    ? (type === 'income-statement' ? sample.incomeStatement : sample.balanceSheet)
+    : await fetchReport(config.endpoint, startDate, endDate, config.usesAsOfDate);
 
   return (
     <ReportViewer
       type={type}
       label={config.label}
       data={data}
-      startDate={startDate}
-      endDate={endDate}
+      startDate={sample ? (type === 'income-statement' ? sample.incomeStatement.start_date : startDate) : startDate}
+      endDate={sample ? (type === 'income-statement' ? sample.incomeStatement.end_date : sample.balanceSheet.as_of_date) : endDate}
+      sampleName={sample?.name}
     />
   );
 }

@@ -7,6 +7,8 @@ import { ArrowLeftRight, CheckCheck, Home, Menu, Sparkles } from 'lucide-react';
 import { Logo, NavTree, Sidebar, ThemeToggle } from '@/components/sidebar';
 import { AiChatWidget } from '@/components/ai-chat-widget';
 import { BusinessSwitcher } from '@/components/business-switcher';
+import { PageTips } from '@/components/onboarding/page-tips';
+import { ASK_TEMPO_EVENT } from '@/components/onboarding/ask-tempo-card';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@tempo/ui/sheet';
 import { cn } from '@/lib/utils';
 import { HOME_HREF } from '@/lib/nav';
@@ -27,6 +29,7 @@ interface AppShellProps {
 export function AppShell({ mode, plan, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [question, setQuestion] = useState<string | null>(null);
   const isMac = useSyncExternalStore(noopSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const pathname = usePathname();
 
@@ -43,6 +46,17 @@ export function AppShell({ mode, plan, children }: AppShellProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onKey]);
 
+  // Phase 40.10: "Ask Tempo" buttons anywhere open the panel with a question.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const q = (e as CustomEvent<{ question?: string }>).detail?.question;
+      setQuestion(q?.trim() || null);
+      setAiOpen(true);
+    };
+    window.addEventListener(ASK_TEMPO_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_TEMPO_EVENT, onAsk);
+  }, []);
+
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
       <Sidebar mode={mode} plan={plan} />
@@ -56,8 +70,8 @@ export function AppShell({ mode, plan, children }: AppShellProps) {
               className={cn('flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors',
                 aiOpen ? 'bg-accent-teal-muted text-accent-teal' : 'text-foreground hover:bg-muted')}>
               <Sparkles className="h-4 w-4 text-accent-teal" aria-hidden="true" />
-              <span className="hidden sm:inline">AI assistant</span>
-              <span className="sr-only sm:hidden">AI assistant</span>
+              <span className="hidden sm:inline">Ask Tempo</span>
+              <span className="sr-only sm:hidden">Ask Tempo</span>
               <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline">
                 {isMac ? '⌘K' : 'Ctrl K'}
               </kbd>
@@ -88,7 +102,8 @@ export function AppShell({ mode, plan, children }: AppShellProps) {
         </SheetContent>
       </Sheet>
 
-      <AiChatWidget open={aiOpen} onOpenChange={setAiOpen} />
+      <AiChatWidget open={aiOpen} onOpenChange={setAiOpen} question={question} onQuestionSent={() => setQuestion(null)} />
+      <PageTips />
     </div>
   );
 }
