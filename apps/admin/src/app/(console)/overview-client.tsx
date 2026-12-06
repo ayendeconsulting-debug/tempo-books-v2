@@ -99,7 +99,7 @@ export function OverviewClient() {
                         <AlertTriangle className={s.status === 'read_only' ? 'h-4 w-4 text-danger' : 'h-4 w-4 text-warning'} aria-hidden="true" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-foreground">{s.name}</p>
-                          <p className="truncate text-[12px] text-muted-foreground">{s.customer_email ?? 'No billing email'} · since {ago(s.read_only_since ?? s.past_due_since)}</p>
+                          <p className="truncate text-[12px] text-muted-foreground">{s.customer_email ?? 'No billing email'}{s.read_only_since ?? s.past_due_since ? ` · since ${ago(s.read_only_since ?? s.past_due_since)}` : ''}</p>
                         </div>
                         <PlanPill plan={s.plan} />
                         <StatusPill status={s.status} />
