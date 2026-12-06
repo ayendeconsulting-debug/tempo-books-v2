@@ -5,9 +5,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { Webhook } from 'svix';
-import { Resend } from 'resend';
 import { Public } from '../auth/public.decorator';
 import { AutomationsService } from '../command-center/automations.service';
+import { MailerService } from '../command-center/mailer.service';
 
 interface ClerkEmailAddress {
   email_address: string;
@@ -21,6 +21,17 @@ interface ClerkUserCreatedData {
   last_name: string | null;
 }
 
+/** Clerk email.created payload (only the fields we use). */
+interface ClerkEmailData {
+  slug?: string;
+  to_email_address?: string;
+  subject?: string;
+  body?: string;
+  body_plain?: string;
+  delivered_by_clerk?: boolean;
+  data?: Record<string, any>;
+}
+
 interface ClerkWebhookEvent {
   type: string;
   data: ClerkUserCreatedData;
@@ -30,16 +41,15 @@ interface ClerkWebhookEvent {
 export class WebhooksController {
   private readonly logger = new Logger(WebhooksController.name);
   private readonly wh: Webhook;
-  private readonly resend: Resend;
   private readonly adminEmail: string;
 
   constructor(
     private readonly configService: ConfigService,
     private readonly automationsService: AutomationsService,
+    private readonly mailer: MailerService,
   ) {
     const secret = this.configService.get<string>('CLERK_WEBHOOK_SECRET') ?? '';
     this.wh = new Webhook(secret);
-    this.resend = new Resend(this.configService.get<string>('RESEND_API_KEY'));
     this.adminEmail =
       this.configService.get<string>('ADMIN_EMAIL') ?? 'admin@gettempo.ca';
   }
@@ -79,6 +89,8 @@ export class WebhooksController {
 
     if (evt.type === 'user.created') {
       await this.handleUserCreated(evt.data);
+    } else if (evt.type === 'email.created') {
+      await this.handleClerkEmail(evt.data as unknown as ClerkEmailData);
     }
 
     return { received: true };
@@ -112,63 +124,51 @@ export class WebhooksController {
       );
     }
 
-    // 2 ── Hardwired admin alert — always fires regardless of automation rules
-    try {
-      await this.resend.emails.send({
-        from: 'Tempo Books <noreply@gettempo.ca>',
-        to:   this.adminEmail,
-        subject: `New signup \u2014 ${fullName} (${email})`,
-        html: this.buildAdminAlertHtml(fullName, email),
-      });
-      this.logger.log(`Admin signup alert sent for ${email}`);
-    } catch (err) {
-      this.logger.error(
-        `Admin alert failed for ${email}: ${(err as Error).message}`,
-      );
-    }
+    // 2 ── Admin alert, always sent (shared layout)
+    await this.mailer.send('admin_signup_alert', this.adminEmail, {
+      name: fullName,
+      email,
+      signedUpAt: new Date().toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' }) + ' ET',
+      adminUrl: `${this.mailer.adminUrl()}/customers/users`,
+    }, { trigger: 'clerk:user.created' });
   }
 
-  // ── Admin alert HTML ──────────────────────────────────────────────────────
-  private buildAdminAlertHtml(name: string, email: string): string {
-    const now = new Date().toLocaleString('en-CA', {
-      timeZone: 'America/Toronto',
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-    return `<!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f4f4f5;font-family:Arial,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:40px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.1);">
-        <tr><td style="background:#1B3A5C;padding:24px 40px;">
-          <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold;">Tempo Books &mdash; New Signup</p>
-        </td></tr>
-        <tr><td style="padding:32px 40px;">
-          <p style="margin:0 0 20px;font-size:15px;color:#374151;">A new user has signed up for Tempo Books.</p>
-          <table cellpadding="0" cellspacing="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:20px;width:100%;box-sizing:border-box;">
-            <tr><td style="padding-bottom:16px;">
-              <p style="margin:0 0 4px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;">Name</p>
-              <p style="margin:0;font-size:16px;font-weight:600;color:#111827;">${name || '(not provided)'}</p>
-            </td></tr>
-            <tr><td style="padding-bottom:16px;">
-              <p style="margin:0 0 4px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;">Email</p>
-              <p style="margin:0;font-size:16px;color:#111827;">${email}</p>
-            </td></tr>
-            <tr><td>
-              <p style="margin:0 0 4px;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;">Signed up</p>
-              <p style="margin:0;font-size:15px;color:#111827;">${now} ET</p>
-            </td></tr>
-          </table>
-        </td></tr>
-        <tr><td style="padding:16px 40px;border-top:1px solid #e5e7eb;">
-          <p style="margin:0;font-size:12px;color:#9ca3af;">Tempo Books &mdash; gettempo.ca &mdash; Admin Notification</p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+  /**
+   * Phase 40.9 — Clerk emails on our layout. When "Delivered by Clerk" is
+   * turned off for a Clerk email template, Clerk sends email.created and
+   * we deliver it. Known templates use the shared layout; anything else is
+   * forwarded exactly as Clerk rendered it so nothing is ever lost.
+   */
+  private async handleClerkEmail(d: ClerkEmailData): Promise<void> {
+    if (d.delivered_by_clerk !== false) return; // Clerk already sent it
+    const to = d.to_email_address;
+    if (!to) return;
+    const data = d.data ?? {};
+    const slug = d.slug ?? '';
+    const purpose: Record<string, string> = {
+      verification_code: 'confirm your email address',
+      sign_in_code: 'sign in to Tempo Books',
+      sign_up_code: 'finish signing up for Tempo Books',
+      reset_password_code: 'reset your password',
+    };
+    if (data.otp_code && (slug in purpose || slug.endsWith('_code'))) {
+      await this.mailer.send('verification_code', to, {
+        code: String(data.otp_code),
+        purpose: purpose[slug] ?? 'continue in Tempo Books',
+      }, { trigger: `clerk:${slug}` });
+      return;
+    }
+    if (slug === 'organization_invitation' && data.action_url) {
+      const role = String(data.invitation?.public_metadata?.role_label ?? data.role ?? '').toLowerCase();
+      await this.mailer.send('accountant_invite', to, {
+        inviterName: data.inviter_name || 'The owner',
+        businessName: data.org?.name || data.organization?.name || 'their business',
+        roleLabel: role.includes('view') ? 'a viewer' : 'their accountant',
+        acceptUrl: String(data.action_url),
+      }, { trigger: 'clerk:organization_invitation' });
+      return;
+    }
+    await this.mailer.sendRaw(to, d.subject ?? 'Tempo Books', d.body ?? '', d.body_plain ?? undefined, `clerk:${slug || 'email'}`);
   }
+
 }

@@ -10,7 +10,7 @@ import {
 import { Public } from '../auth/public.decorator';
 import { ConfigService } from '@nestjs/config';
 import { EmailPreferencesService, PreferenceFlags } from './email-preferences.service';
-import { verifyToken } from './unsubscribe.helper';
+import { UNSUBSCRIBE_CATEGORIES, UnsubscribeCategory, verifyToken } from './unsubscribe.helper';
 
 interface SavePreferencesDto {
   token: string;
@@ -60,6 +60,19 @@ export class UnsubscribeController {
 
     await this.prefsService.upsertPreferences(email, flags);
     this.logger.log(`Preferences updated for ${email}`);
+    return { success: true };
+  }
+
+  // ── POST /unsubscribe/one-click?token=&c= ── RFC 8058 one-click (Phase 40.9)
+  @Public()
+  @Post('one-click')
+  async oneClick(@Query('token') token: string, @Query('c') c?: string) {
+    const secret = this.configService.get<string>('UNSUBSCRIBE_SECRET') ?? '';
+    const email  = verifyToken(token ?? '', secret);
+    if (!email) throw new BadRequestException('Invalid unsubscribe token');
+    const category = UNSUBSCRIBE_CATEGORIES.includes(c as UnsubscribeCategory) ? (c as UnsubscribeCategory) : null;
+    await this.prefsService.unsubscribe(email, category);
+    this.logger.log(`One-click unsubscribe (${category ?? 'all'})`);
     return { success: true };
   }
 }

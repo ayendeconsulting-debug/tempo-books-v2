@@ -26,7 +26,7 @@ const isPublicRoute = createRouteMatcher([
   '/unsubscribe(.*)',
   '/partner-dashboard(.*)',
   '/api/public/leads',
-  '/api/public/unsubscribe',
+  '/api/public/unsubscribe(.*)',
 ]);
 
 // ── Middleware ────────────────────────────────────────────────────────────────

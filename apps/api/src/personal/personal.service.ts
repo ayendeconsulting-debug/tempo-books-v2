@@ -30,12 +30,12 @@ const DEFAULT_EXPENSE_CATEGORIES = [
   { name: 'Subscriptions',    color: '#0ea5e9' },
   { name: 'Personal Care',    color: '#14b8a6' },
   { name: 'Education',        color: '#84cc16' },
-  { name: 'Savings',          color: '#0F6E56' },
+  { name: 'Savings',          color: '#0E5E6F' },
   { name: 'Other',            color: '#9ca3af' },
 ];
 
 const DEFAULT_INCOME_CATEGORIES = [
-  { name: 'Employment Income',   color: '#0F6E56' },
+  { name: 'Employment Income',   color: '#0E5E6F' },
   { name: 'Government Benefits', color: '#3b82f6' },
   { name: 'Investment Income',   color: '#a855f7' },
   { name: 'Other Income',        color: '#9ca3af' },

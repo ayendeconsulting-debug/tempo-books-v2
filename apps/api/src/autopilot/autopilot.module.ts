@@ -24,6 +24,8 @@ import { AutopilotAiService } from './autopilot-ai.service';
 import { BankLinkService } from './bank-link.service';
 import { AutopilotController, AutopilotAdminController } from './autopilot.controller';
 import { AutopilotProcessor } from './autopilot.processor';
+import { AUTOPILOT_WEEKLY_QUEUE, AutopilotWeeklyJob, AutopilotWeeklyProcessor } from './autopilot-weekly.processor';
+import { CommandCenterModule } from '../command-center/command-center.module';
 
 /** Phase 40.8 — Autopilot: one engine that sorts, posts and learns. */
 @Module({
@@ -33,13 +35,15 @@ import { AutopilotProcessor } from './autopilot.processor';
       VendorLibrary, BudgetCategory, ClassifiedTransaction, Invoice, PlaidAccount, TaxCode,
     ]),
     BullModule.registerQueue({ name: 'smart-match-batch' }),
+    BullModule.registerQueue({ name: AUTOPILOT_WEEKLY_QUEUE }),
+    CommandCenterModule,
     AiModule,
     ReportsModule,
     InvoiceModule,
     SmartMatchModule,
   ],
   controllers: [AutopilotController, AutopilotAdminController],
-  providers: [AutopilotService, AutopilotRulesService, AutopilotAiService, BankLinkService, AutopilotProcessor],
+  providers: [AutopilotService, AutopilotRulesService, AutopilotAiService, BankLinkService, AutopilotProcessor, AutopilotWeeklyProcessor, AutopilotWeeklyJob],
   exports: [AutopilotService, BankLinkService],
 })
 export class AutopilotModule {}

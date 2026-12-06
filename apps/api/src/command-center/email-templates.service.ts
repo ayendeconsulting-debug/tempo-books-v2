@@ -1,53 +1,51 @@
 import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
+  BadRequestException, ConflictException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import { IsNull, Repository } from 'typeorm';
+import { blockVariables, renderBlocks, validateBlocks, type Block, type Vars } from '@tempo/emails';
 import { EmailTemplate } from './email-template.entity';
-import { EmailSendLog } from './email-send-log.entity';
+import { MailerService, type SendResult } from './mailer.service';
+
+const CATEGORIES = ['tips', 'broadcasts', 'partnership', 'cold'] as const;
+type Category = (typeof CATEGORIES)[number];
 
 export interface CreateTemplateDto {
   name: string;
   description?: string;
   subject: string;
-  html_body: string;
+  preview?: string;
+  blocks: Block[];
+  category?: Category;
   from_email?: string;
   from_name?: string;
-  variables?: string[];
 }
 
-export interface UpdateTemplateDto {
-  description?: string;
-  subject?: string;
-  html_body?: string;
-  from_email?: string;
-  from_name?: string;
-  variables?: string[];
-  is_active?: boolean;
-}
+export type UpdateTemplateDto = Partial<Omit<CreateTemplateDto, 'name'>> & { is_active?: boolean };
 
+/** Sample values so previews never show empty {{variables}}. */
+export const SAMPLE_VARS: Vars = {
+  first_name: 'Amara', last_name: 'Okafor', business_name: 'Okafor Design Studio', company: 'Okafor Design Studio',
+  plan_name: 'Pro', limit_name: 'invoices', dashboard_url: 'https://gettempo.ca/partner-dashboard',
+};
+
+/**
+ * Phase 40.9 — marketing templates are block lists rendered in the shared
+ * layout. Archived pre-40.9 HTML templates are listed read-only.
+ */
 @Injectable()
 export class EmailTemplatesService {
-  private readonly logger = new Logger(EmailTemplatesService.name);
-  private readonly resend: Resend;
-
   constructor(
     @InjectRepository(EmailTemplate)
     private readonly repo: Repository<EmailTemplate>,
-    @InjectRepository(EmailSendLog)
-    private readonly logRepo: Repository<EmailSendLog>,
-    private readonly configService: ConfigService,
-  ) {
-    this.resend = new Resend(this.configService.get<string>('RESEND_API_KEY'));
-  }
+    private readonly mailer: MailerService,
+  ) {}
 
-  findAll(): Promise<EmailTemplate[]> {
-    return this.repo.find({ order: { created_at: 'DESC' } });
+  findAll(includeArchived = false): Promise<EmailTemplate[]> {
+    return this.repo.find({
+      where: includeArchived ? {} : { archived_at: IsNull() },
+      order: { created_at: 'DESC' },
+    });
   }
 
   async findOne(id: string): Promise<EmailTemplate> {
@@ -56,49 +54,88 @@ export class EmailTemplatesService {
     return template;
   }
 
-  async findByName(name: string): Promise<EmailTemplate | null> {
-    return this.repo.findOne({ where: { name } });
+  findByKey(key: string): Promise<EmailTemplate | null> {
+    return this.repo.findOne({ where: { key, archived_at: IsNull() } });
   }
 
-  async create(dto: CreateTemplateDto): Promise<EmailTemplate> {
-    const existing = await this.repo.findOne({ where: { name: dto.name } });
-    if (existing) {
-      throw new ConflictException(`Template name "${dto.name}" already exists`);
+  /** A template that can actually be sent. */
+  async findSendable(id: string): Promise<EmailTemplate> {
+    const t = await this.findOne(id);
+    if (t.archived_at || !t.blocks?.length) throw new BadRequestException('This template is archived (old layout) and cannot be sent.');
+    if (!t.is_active) throw new BadRequestException('Template is turned off. Turn it on first.');
+    if (t.needs_approval) throw new BadRequestException('This template has unapproved copy. A person must approve it first.');
+    return t;
+  }
+
+  private check(dto: Partial<CreateTemplateDto>) {
+    if (dto.blocks !== undefined) {
+      const err = validateBlocks(dto.blocks);
+      if (err) throw new BadRequestException(err);
     }
-    const template = this.repo.create({
-      ...dto,
-      version: 1,
+    if (dto.category !== undefined && !CATEGORIES.includes(dto.category)) throw new BadRequestException('Unknown category.');
+    if (dto.subject !== undefined && (!dto.subject.trim() || dto.subject.length > 200)) throw new BadRequestException('Subject is required (200 characters max).');
+  }
+
+  async create(dto: CreateTemplateDto, actor?: string): Promise<EmailTemplate> {
+    const name = (dto.name ?? '').trim();
+    if (!/^[a-z0-9_]{3,80}$/.test(name)) throw new BadRequestException('Name: 3-80 lowercase letters, numbers or underscores.');
+    this.check(dto);
+    if (!dto.blocks) throw new BadRequestException('Add at least one block.');
+    if (await this.repo.findOne({ where: { name } })) throw new ConflictException(`Template name "${name}" already exists`);
+    return this.repo.save(this.repo.create({
+      name,
+      description: dto.description?.trim() || null,
+      subject: dto.subject.trim(),
+      preview: dto.preview?.trim() || null,
+      blocks: dto.blocks,
+      category: dto.category ?? 'tips',
+      variables: blockVariables(dto.blocks, dto.subject),
+      from_email: dto.from_email?.trim() || 'hello@gettempo.ca',
+      from_name: dto.from_name?.trim() || 'Tempo Books',
       is_active: true,
-      variables: dto.variables ?? [],
-    });
-    return this.repo.save(template);
+      approved_at: new Date(),
+      approved_by: actor ?? null,
+      version: 1,
+    }));
   }
 
-  async update(id: string, dto: UpdateTemplateDto): Promise<EmailTemplate> {
-    const template = await this.findOne(id);
-    Object.assign(template, dto);
-    if (
-      dto.subject !== undefined ||
-      dto.html_body !== undefined ||
-      dto.from_email !== undefined ||
-      dto.from_name !== undefined
-    ) {
-      template.version = template.version + 1;
+  async update(id: string, dto: UpdateTemplateDto, actor?: string): Promise<EmailTemplate> {
+    const t = await this.findOne(id);
+    if (t.archived_at) throw new BadRequestException('Archived templates are read only. Create a new template instead.');
+    this.check(dto);
+    const contentChanged = ['subject', 'preview', 'blocks', 'from_email', 'from_name'].some((k) => (dto as any)[k] !== undefined);
+    if (dto.subject !== undefined) t.subject = dto.subject.trim();
+    if (dto.preview !== undefined) t.preview = dto.preview?.trim() || null;
+    if (dto.blocks !== undefined) t.blocks = dto.blocks;
+    if (dto.category !== undefined) t.category = dto.category;
+    if (dto.description !== undefined) t.description = dto.description?.trim() || null as any;
+    if (dto.from_email !== undefined) t.from_email = dto.from_email.trim();
+    if (dto.from_name !== undefined) t.from_name = dto.from_name.trim();
+    if (dto.is_active !== undefined) t.is_active = dto.is_active;
+    if (contentChanged) {
+      t.version += 1;
+      t.variables = blockVariables(t.blocks ?? [], t.subject);
+      // A person saving copy in the editor is the approval.
+      t.needs_approval = false;
+      t.approved_at = new Date();
+      t.approved_by = actor ?? null;
     }
-    return this.repo.save(template);
+    return this.repo.save(t);
   }
 
-  async deactivate(id: string): Promise<{ success: boolean }> {
-    const template = await this.findOne(id);
-    template.is_active = false;
-    await this.repo.save(template);
-    return { success: true };
+  async approve(id: string, actor: string): Promise<EmailTemplate> {
+    const t = await this.findOne(id);
+    t.needs_approval = false;
+    t.approved_at = new Date();
+    t.approved_by = actor;
+    return this.repo.save(t);
   }
 
-  async reactivate(id: string): Promise<{ success: boolean }> {
-    const template = await this.findOne(id);
-    template.is_active = true;
-    await this.repo.save(template);
+  async setActive(id: string, active: boolean): Promise<{ success: boolean }> {
+    const t = await this.findOne(id);
+    if (t.archived_at && active) throw new BadRequestException('Archived templates cannot be turned on.');
+    t.is_active = active;
+    await this.repo.save(t);
     return { success: true };
   }
 
@@ -108,80 +145,35 @@ export class EmailTemplatesService {
     return { success: true };
   }
 
-  async preview(
-    id: string,
-    sampleVars: Record<string, string>,
-  ): Promise<{ subject: string; html: string }> {
-    const template = await this.findOne(id);
-    return {
-      subject: this.renderVars(template.subject, sampleVars),
-      html:    this.renderVars(template.html_body, sampleVars),
-    };
+  /** Preview saved template or unsaved editor content (blocks given). */
+  async preview(input: { id?: string; subject?: string; preview?: string; blocks?: Block[]; vars?: Vars }) {
+    let subject = input.subject ?? '';
+    let preview = input.preview ?? '';
+    let blocks = input.blocks;
+    if (input.id) {
+      const t = await this.findOne(input.id);
+      if (t.archived_at || !t.blocks) {
+        return { subject: t.subject, html: t.html_body ?? '', text: '', archived: true };
+      }
+      subject = input.subject ?? t.subject;
+      preview = input.preview ?? t.preview ?? '';
+      blocks = input.blocks ?? t.blocks;
+    }
+    const err = validateBlocks(blocks);
+    if (err) throw new BadRequestException(err);
+    const r = await renderBlocks(
+      { subject, preview, blocks: blocks!, vars: { app_url: this.mailer.appUrl(), ...SAMPLE_VARS, ...(input.vars ?? {}) } },
+      { brand: this.mailer.brand(), unsubscribeUrl: `${this.mailer.appUrl()}/unsubscribe?token=preview` },
+    );
+    return { subject: r.subject, html: r.html, text: r.text, archived: false };
   }
 
-  // ── Shared renderer ──────────────────────────────────────────────────────────
-  renderVars(content: string, vars: Record<string, string>): string {
-    return content.replace(/\{\{(\w+)\}\}/g, (_, key) => vars[key] ?? `{{${key}}}`);
-  }
-
-  // ── Core send — used by EmailService + AutomationsService + CampaignProcessor ─
-  async sendFromTemplate(
-    templateName: string,
-    to: string,
-    vars: Record<string, string>,
-    fromOverride?: string,
-  ): Promise<boolean> {
-    const template = await this.repo.findOne({
-      where: { name: templateName, is_active: true },
+  /** Send a saved template to the admin's own address. */
+  async sendTest(id: string, to: string, vars: Vars = {}): Promise<SendResult> {
+    const t = await this.findOne(id);
+    if (t.archived_at || !t.blocks?.length) throw new BadRequestException('Archived templates cannot be sent.');
+    return this.mailer.sendBlocks(t.name, to, { ...t, subject: `[Test] ${t.subject}`, blocks: t.blocks }, { ...SAMPLE_VARS, ...vars }, {
+      trigger: 'admin:test_send', unsubscribeCategory: t.category,
     });
-
-    if (!template) {
-      this.logger.warn(
-        `sendFromTemplate: "${templateName}" not found or inactive — falling back to hardcoded`,
-      );
-      return false;
-    }
-
-    const subject   = this.renderVars(template.subject,   vars);
-    const html      = this.renderVars(template.html_body, vars);
-    const fromEmail = fromOverride ?? template.from_email ?? 'noreply@gettempo.ca';
-    const fromName  = template.from_name ?? 'Tempo Books';
-
-    try {
-      const result = await this.resend.emails.send({
-        from: `${fromName} <${fromEmail}>`,
-        to,
-        subject,
-        html,
-      });
-
-      await this.logRepo.save(
-        this.logRepo.create({
-          to_email:      to,
-          template_name: templateName,
-          subject,
-          trigger:       'email_service',
-          status:        'sent',
-          resend_id:     (result.data as any)?.id ?? null,
-        }),
-      );
-
-      this.logger.log(`Template email sent: "${templateName}" → ${to}`);
-      return true;
-    } catch (err) {
-      await this.logRepo.save(
-        this.logRepo.create({
-          to_email:      to,
-          template_name: templateName,
-          subject,
-          trigger:       'email_service',
-          status:        'failed',
-        }),
-      );
-      this.logger.error(
-        `sendFromTemplate "${templateName}" → ${to}: ${(err as Error).message}`,
-      );
-      return false;
-    }
   }
 }

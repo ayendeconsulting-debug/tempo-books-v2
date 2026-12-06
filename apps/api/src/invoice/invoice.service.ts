@@ -303,7 +303,7 @@ export class InvoiceService {
     await new Promise<void>((resolve) => {
       doc.on('end', resolve);
 
-      const teal = '#0F6E56';
+      const teal = '#0E5E6F';
       const gray = '#6B7280';
       const dark = '#111827';
 

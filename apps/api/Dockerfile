@@ -12,9 +12,11 @@ FROM base AS builder
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm fetch --frozen-lockfile
 COPY packages/core/ packages/core/
+COPY packages/emails/ packages/emails/
 COPY apps/api/ apps/api/
 RUN pnpm install --offline --frozen-lockfile --filter api...
 RUN pnpm --filter @tempo/core build
+RUN pnpm --filter @tempo/emails build
 RUN pnpm --filter api build
 # Slim, self-contained production node_modules for the api package
 RUN pnpm --filter api deploy --prod --legacy /prod/api

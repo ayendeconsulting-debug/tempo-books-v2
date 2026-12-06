@@ -1,194 +1,68 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
-import { paymentFailedTemplate, PaymentFailedTemplateVars } from './templates/payment-failed';
-import { abandonedCartTemplate, AbandonedCartTemplateVars } from './templates/abandoned-cart';
-import { invoiceEmailTemplate, InvoiceEmailVars } from './templates/invoice-email';
-import { EmailTemplatesService } from '../command-center/email-templates.service';
+import { Injectable } from '@nestjs/common';
+import type {
+  AccountantInviteProps, AiCapProps, CancelledProps, CheckoutReminderProps, CustomerInvoiceProps,
+  PaymentFailedProps, ReadOnlyProps, ReceiptProps, UpcomingProps, WelcomeProps,
+} from '@tempo/emails';
+import { MailerService, type SendResult } from '../command-center/mailer.service';
 
+/**
+ * Account and billing emails (Phase 40.9). Thin, typed wrappers over
+ * MailerService: every email renders on the shared layout from
+ * packages/emails. There are no DB templates or inline HTML here.
+ */
 @Injectable()
 export class EmailService {
-  private readonly logger = new Logger(EmailService.name);
-  private readonly resend: Resend;
-  private readonly from: string;
+  constructor(private readonly mailer: MailerService) {}
 
-  constructor(
-    private readonly config: ConfigService,
-    private readonly emailTemplatesService: EmailTemplatesService,
-  ) {
-    this.resend = new Resend(this.config.get<string>('RESEND_API_KEY'));
-    this.from = this.config.get<string>('EMAIL_FROM') ?? 'noreply@gettempo.ca';
+  get appUrl(): string {
+    return this.mailer.appUrl();
   }
 
-  // ── Core hardcoded send (fallback) ────────────────────────────────────────
-  private async send(to: string, subject: string, html: string, from?: string): Promise<void> {
-    try {
-      await this.resend.emails.send({ from: from ?? this.from, to, subject, html });
-      this.logger.log(`Email sent → ${to} | ${subject}`);
-    } catch (err) {
-      this.logger.error(`Email failed → ${to} | ${subject} | ${(err as Error).message}`);
-    }
+  sendWelcome(to: string, p: WelcomeProps): Promise<SendResult> {
+    return this.mailer.send('welcome', to, p, { trigger: 'onboarding.completed' });
   }
 
-  // ── Payment failed ────────────────────────────────────────────────────────
-  async sendPaymentFailed(to: string, vars: PaymentFailedTemplateVars): Promise<void> {
-    const retryNote = vars.nextRetryDate
-      ? `Stripe will retry automatically on <strong>${vars.nextRetryDate}</strong>, but we recommend updating your payment method now to avoid any interruption.`
-      : 'Please update your payment method to keep access to your account.';
-
-    const sent = await this.emailTemplatesService.sendFromTemplate('payment_failed', to, {
-      first_name: vars.firstName,
-      amount:     vars.amount,
-      plan_name:  vars.planName,
-      retry_note: retryNote,
-      portal_url: vars.portalUrl,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        'Action required \u2014 payment failed for your Tempo subscription',
-        paymentFailedTemplate(vars),
-      );
-    }
+  sendReceipt(to: string, p: ReceiptProps): Promise<SendResult> {
+    return this.mailer.send('payment_receipt', to, p, { trigger: 'billing:invoice.paid' });
   }
 
-  // ── Abandoned cart ────────────────────────────────────────────────────────
-  async sendAbandonedCart(to: string, vars: AbandonedCartTemplateVars): Promise<void> {
-    const sent = await this.emailTemplatesService.sendFromTemplate('abandoned_cart', to, {
-      checkout_url: vars.checkoutUrl,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        'You left something behind \u2014 complete your Tempo setup',
-        abandonedCartTemplate(vars),
-      );
-    }
+  sendPaymentFailed(to: string, p: PaymentFailedProps): Promise<SendResult> {
+    return this.mailer.send('payment_failed', to, p, { trigger: 'billing:payment_failed' });
   }
 
-  // ── Invoice ───────────────────────────────────────────────────────────────
-  async sendInvoice(to: string, vars: InvoiceEmailVars): Promise<void> {
-    const { subject: fallbackSubject, html: fallbackHtml } = invoiceEmailTemplate(vars);
-
-    // Pre-render dynamic HTML blocks
-    const lineItemsHtml = vars.lineItems.map((item) =>
-      `<tr>
-        <td style="padding:8px 12px;border-bottom:1px solid #f3f4f6;color:#374151;">${item.description}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #f3f4f6;color:#374151;text-align:center;">${item.quantity}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #f3f4f6;color:#374151;text-align:right;">$${Number(item.unit_price).toFixed(2)}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #f3f4f6;color:#374151;text-align:right;font-weight:600;">$${Number(item.line_total).toFixed(2)}</td>
-      </tr>`,
-    ).join('');
-
-    const notesHtml = vars.notes
-      ? `<p style="font-size:14px;color:#6B7280;border-top:1px solid #f3f4f6;padding-top:16px;">${vars.notes}</p>`
-      : '';
-
-    const paymentButtonHtml = vars.stripePaymentLink
-      ? `<div style="text-align:center;margin:32px 0;"><a href="${vars.stripePaymentLink}" style="display:inline-block;background:#0F6E56;color:#ffffff;text-decoration:none;padding:14px 32px;border-radius:8px;font-size:16px;font-weight:600;">Pay Now</a></div>`
-      : '';
-
-    let reminderBannerHtml = '';
-    if (vars.isOverdue) {
-      reminderBannerHtml = `<div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:12px 16px;margin-bottom:24px;"><p style="margin:0;font-size:14px;color:#B91C1C;">This invoice is <strong>overdue</strong>. Please arrange payment at your earliest convenience.</p></div>`;
-    } else if (vars.isReminder) {
-      reminderBannerHtml = `<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:12px 16px;margin-bottom:24px;"><p style="margin:0;font-size:14px;color:#92400E;">This is a friendly reminder that invoice ${vars.invoiceNumber} is due in <strong>${vars.daysUntilDue} day${vars.daysUntilDue === 1 ? '' : 's'}</strong>.</p></div>`;
-    }
-
-    const sent = await this.emailTemplatesService.sendFromTemplate('invoice_email', to, {
-      invoice_subject:     fallbackSubject,
-      client_name:         vars.clientName,
-      business_name:       vars.businessName,
-      invoice_number:      vars.invoiceNumber,
-      issue_date:          vars.issueDate,
-      due_date:            vars.dueDate,
-      total:               vars.total,
-      line_items_html:     lineItemsHtml,
-      notes_html:          notesHtml,
-      payment_button_html: paymentButtonHtml,
-      reminder_banner_html: reminderBannerHtml,
-    });
-    if (!sent) {
-      await this.send(to, fallbackSubject, fallbackHtml);
-    }
+  sendReadOnly(to: string, p: ReadOnlyProps): Promise<SendResult> {
+    return this.mailer.send('account_read_only', to, p, { trigger: 'billing:read_only' });
   }
 
-  // ── Upcoming payment ──────────────────────────────────────────────────────
-  async sendUpcomingPayment(to: string, vars: {
-    amount: string; renewalDate: string; planName: string; portalUrl: string;
-  }): Promise<void> {
-    const sent = await this.emailTemplatesService.sendFromTemplate('upcoming_payment', to, {
-      plan_name:    vars.planName,
-      renewal_date: vars.renewalDate,
-      amount:       vars.amount,
-      portal_url:   vars.portalUrl,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        `Your Tempo Books subscription renews on ${vars.renewalDate}`,
-        this.upcomingPaymentFallback(vars),
-      );
-    }
+  sendCancellationConfirmation(to: string, p: CancelledProps): Promise<SendResult> {
+    return this.mailer.send('subscription_cancelled', to, p, { trigger: 'billing:cancelled' });
   }
 
-  // ── AI cap warning ────────────────────────────────────────────────────────
-  async sendAiCapWarning(to: string, vars: {
-    usageCount: number; cap: number; percentage: number;
-    isAtCap: boolean; pricingUrl: string;
-  }): Promise<void> {
-    const accentColour   = vars.isAtCap ? '#dc2626' : '#E07B39';
-    const warnSubject    = vars.isAtCap
-      ? 'Your Tempo Books AI quota has been reached'
-      : `You've used ${vars.percentage}% of your Tempo Books AI quota`;
-    const bodyText       = vars.isAtCap
-      ? `You've used all <strong>${vars.cap} AI credits</strong> for this month. AI features are paused until next month or until you upgrade.`
-      : `You've used <strong>${vars.usageCount} of ${vars.cap} AI credits</strong> this month (${vars.percentage}%). Upgrade to Pro for a higher limit.`;
-
-    const sent = await this.emailTemplatesService.sendFromTemplate('ai_cap_warning', to, {
-      warning_subject: warnSubject,
-      body_text:       bodyText,
-      accent_colour:   accentColour,
-      pricing_url:     vars.pricingUrl,
-    });
-    if (!sent) {
-      await this.send(to, warnSubject, this.aiCapFallback(vars));
-    }
+  sendUpcomingPayment(to: string, p: UpcomingProps): Promise<SendResult> {
+    return this.mailer.send('upcoming_payment', to, p, { trigger: 'billing:upcoming' });
   }
 
-  // ── Cancellation confirmation ─────────────────────────────────────────────
-  async sendCancellationConfirmation(to: string, vars: {
-    planName: string; accessEndDate: string; resubscribeUrl: string;
-  }): Promise<void> {
-    const sent = await this.emailTemplatesService.sendFromTemplate('cancellation_confirmation', to, {
-      plan_name:        vars.planName,
-      access_end_date:  vars.accessEndDate,
-      resubscribe_url:  vars.resubscribeUrl,
-    });
-    if (!sent) {
-      await this.send(
-        to,
-        'Your Tempo Books subscription has been cancelled',
-        this.cancellationFallback(vars),
-      );
-    }
+  sendAiCapWarning(to: string, p: AiCapProps): Promise<SendResult> {
+    return this.mailer.send('ai_cap_warning', to, p, { trigger: 'ai.cap_warning' });
   }
 
-  // ── Lead acknowledgement ──────────────────────────────────────────────────
-  async sendLeadAcknowledgement(to: string, vars: { firstName: string }): Promise<void> {
-    await this.emailTemplatesService.sendFromTemplate('lead_acknowledgement', to, {
-      first_name: vars.firstName,
+  sendCheckoutReminder(to: string, p: CheckoutReminderProps, trigger = 'billing:checkout_expired'): Promise<SendResult> {
+    return this.mailer.send('checkout_reminder', to, p, { trigger, unsubscribeCategory: 'tips' });
+  }
+
+  sendInvoice(to: string, p: CustomerInvoiceProps): Promise<SendResult> {
+    return this.mailer.send('customer_invoice', to, p, {
+      trigger: `invoice:${p.variant}`,
+      onBehalfOf: p.businessName,
+      from: `${p.businessName.replace(/[<>"]/g, '').slice(0, 60)} via Tempo Books <${this.mailer.defaultFrom().match(/<(.+)>/)?.[1] ?? 'noreply@gettempo.ca'}>`,
     });
   }
 
-  // ── Minimal hardcoded fallbacks (used only if DB template missing) ─────────
-  private upcomingPaymentFallback(vars: any): string {
-    return `<p>Your ${vars.planName} renews on ${vars.renewalDate} for ${vars.amount}. <a href="${vars.portalUrl}">Manage subscription</a></p>`;
+  sendAccountantInvite(to: string, p: AccountantInviteProps): Promise<SendResult> {
+    return this.mailer.send('accountant_invite', to, p, { trigger: 'clerk:organization_invitation' });
   }
-  private aiCapFallback(vars: any): string {
-    return `<p>You've used ${vars.usageCount} of ${vars.cap} AI credits. <a href="${vars.pricingUrl}">Upgrade</a></p>`;
-  }
-  private cancellationFallback(vars: any): string {
-    return `<p>Your ${vars.planName} subscription has been cancelled. Access ends ${vars.accessEndDate}. <a href="${vars.resubscribeUrl}">Resubscribe</a></p>`;
+
+  sendLeadAcknowledgement(to: string, vars: { firstName: string }): Promise<SendResult> {
+    return this.mailer.send('lead_acknowledgement', to, { firstName: vars.firstName || 'there', bookUrl: `${this.appUrl}/pricing` }, { trigger: 'lead.created' });
   }
 }

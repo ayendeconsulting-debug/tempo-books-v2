@@ -4,13 +4,27 @@ import * as React from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@tempo/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@tempo/ui/dialog';
-import { Pill } from '@/components/kit';
+import { Pill, Segmented } from '@/components/kit';
 
 /* Shapes from the Command Center API (Phase 25/36), shared by the Growth pages. */
 
+export type Block =
+  | { type: 'heading'; text: string; level?: 1 | 2 }
+  | { type: 'text'; text: string }
+  | { type: 'button'; label: string; url: string }
+  | { type: 'image'; src: string; alt: string; href?: string }
+  | { type: 'divider' };
+
+export type TemplateCategory = 'tips' | 'broadcasts' | 'partnership' | 'cold';
+export const CATEGORY_LABELS: Record<TemplateCategory, string> = {
+  tips: 'Tips and onboarding', broadcasts: 'News and updates', partnership: 'Partners', cold: 'Cold outreach (CASL-limited)',
+};
+
 export interface EmailTemplate {
-  id: string; name: string; description: string | null; subject: string; html_body: string;
+  id: string; name: string; key: string | null; description: string | null; subject: string; preview: string | null;
+  blocks: Block[] | null; category: TemplateCategory; html_body: string | null;
   from_email: string | null; from_name: string | null; variables: string[]; is_active: boolean; version: number;
+  needs_approval: boolean; approved_at: string | null; archived_at: string | null;
   created_at: string; updated_at: string;
 }
 
@@ -77,10 +91,49 @@ export function leadVars(lead: Lead, vars: string[]): Record<string, string> {
   return Object.fromEntries(vars.filter((v) => v in map).map((v) => [v, map[v]]));
 }
 
-/** Sandboxed email preview. Scripts never run (no allow-scripts). */
+export type FrameWidth = 'desktop' | 'phone';
+
+/** Force the email's own dark-mode rules on, the way Apple Mail would. */
+function forceDark(html: string): string {
+  return html.replace(/@media \(prefers-color-scheme: dark\)/g, '@media all');
+}
+
+/** Sandboxed email render. Scripts never run (no allow-scripts). */
+export function EmailFrame({ html, width = 'desktop', dark = false, className }: { html: string; width?: FrameWidth; dark?: boolean; className?: string }) {
+  return (
+    <div className={`mx-auto transition-[max-width] ${width === 'phone' ? 'max-w-[390px]' : 'max-w-[720px]'} ${className ?? ''}`}>
+      <iframe srcDoc={dark ? forceDark(html) : html} sandbox="" title="Email preview"
+        className="h-[65dvh] w-full rounded-lg border border-border bg-page" />
+    </div>
+  );
+}
+
+/** Desktop / phone, light / dark and HTML / plain text switches for any preview. */
+export function PreviewControls({
+  width, setWidth, dark, setDark, mode, setMode, hasText = true,
+}: {
+  width: FrameWidth; setWidth: (w: FrameWidth) => void; dark: boolean; setDark: (d: boolean) => void;
+  mode: 'html' | 'text'; setMode: (m: 'html' | 'text') => void; hasText?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Segmented label="Width" value={width} onChange={setWidth} options={[{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }]} />
+      <Segmented label="Theme" value={dark ? 'dark' : 'light'} onChange={(v) => setDark(v === 'dark')} options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
+      {hasText ? <Segmented label="Format" value={mode} onChange={setMode} options={[{ value: 'html', label: 'HTML' }, { value: 'text', label: 'Plain text' }]} /> : null}
+    </div>
+  );
+}
+
+export function PlainText({ text }: { text: string }) {
+  return <pre className="mx-auto h-[65dvh] max-w-[720px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-card p-5 font-mono text-[12px] leading-relaxed text-foreground">{text || '(no plain-text version)'}</pre>;
+}
+
 export function EmailPreview({
-  open, onOpenChange, subject, html, onEdit,
-}: { open: boolean; onOpenChange: (o: boolean) => void; subject: string; html: string; onEdit?: () => void }) {
+  open, onOpenChange, subject, html, text, onEdit,
+}: { open: boolean; onOpenChange: (o: boolean) => void; subject: string; html: string; text?: string; onEdit?: () => void }) {
+  const [width, setWidth] = React.useState<FrameWidth>('desktop');
+  const [dark, setDark] = React.useState(false);
+  const [mode, setMode] = React.useState<'html' | 'text'>('html');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[92dvh] max-w-3xl flex-col gap-0 p-0">
@@ -91,8 +144,9 @@ export function EmailPreview({
           </div>
           {onEdit ? <Button variant="outline" size="sm" className="mr-8" onClick={onEdit}><Pencil className="h-3.5 w-3.5" />Edit template</Button> : null}
         </DialogHeader>
+        <div className="border-b border-border px-6 py-3"><PreviewControls width={width} setWidth={setWidth} dark={dark} setDark={setDark} mode={mode} setMode={setMode} hasText={text !== undefined} /></div>
         <div className="flex-1 overflow-auto bg-muted/40 p-4">
-          <iframe srcDoc={html} sandbox="" title="Email preview" className="h-[65dvh] w-full rounded-lg border border-border bg-white" />
+          {mode === 'text' ? <PlainText text={text ?? ''} /> : <EmailFrame html={html} width={width} dark={dark} />}
         </div>
       </DialogContent>
     </Dialog>
@@ -102,10 +156,10 @@ export function EmailPreview({
 export function errMsg(e: unknown) { return e instanceof Error ? e.message : 'Something went wrong'; }
 
 export function usePreview() {
-  const [state, setState] = React.useState<{ open: boolean; subject: string; html: string; template?: EmailTemplate }>({ open: false, subject: '', html: '' });
+  const [state, setState] = React.useState<{ open: boolean; subject: string; html: string; text?: string; template?: EmailTemplate }>({ open: false, subject: '', html: '' });
   return {
     state,
-    show: (subject: string, html: string, template?: EmailTemplate) => setState({ open: true, subject, html, template }),
+    show: (subject: string, html: string, template?: EmailTemplate, text?: string) => setState({ open: true, subject, html, text, template }),
     setOpen: (open: boolean) => setState((s) => ({ ...s, open })),
   };
 }

@@ -13,7 +13,7 @@ describe('BillingStateProcessor', () => {
       { business_id: 'comp', status: 'past_due', is_comp: true, past_due_since: daysAgo(30) },
       { business_id: 'ok', status: 'active', is_comp: false, past_due_since: null },
     ] as any);
-    const moved = await new BillingStateProcessor(repo as any).moveOverduePastDueToReadOnly(now);
+    const moved = await new BillingStateProcessor(repo as any, { appUrl: 'https://x', sendReadOnly: jest.fn() } as any).moveOverduePastDueToReadOnly(now);
     expect(moved).toBe(1);
     const by = (id: string) => repo.rows.find((r) => r.business_id === id)!;
     expect(by('late')).toMatchObject({ status: 'read_only', read_only_since: now });

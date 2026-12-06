@@ -2,18 +2,11 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ConfigService } from '@nestjs/config';
 import { Job } from 'bullmq';
-import { Resend } from 'resend';
 import { CampaignRecipient } from './campaign-recipient.entity';
 import { Campaign } from './campaign.entity';
 import { EmailTemplatesService } from './email-templates.service';
-import { EmailPreferencesService } from './email-preferences.service';
-import {
-  TEMPLATE_CATEGORY_MAP,
-  generateToken,
-  injectUnsubscribeFooter,
-} from './unsubscribe.helper';
+import { MailerService } from './mailer.service';
 
 export interface CampaignEmailJobData {
   campaignId: string;
@@ -28,7 +21,6 @@ export interface CampaignEmailJobData {
 @Processor('campaign-email')
 export class CampaignEmailProcessor extends WorkerHost {
   private readonly logger = new Logger(CampaignEmailProcessor.name);
-  private readonly resend: Resend;
 
   constructor(
     @InjectRepository(CampaignRecipient)
@@ -36,89 +28,38 @@ export class CampaignEmailProcessor extends WorkerHost {
     @InjectRepository(Campaign)
     private readonly campaignRepo: Repository<Campaign>,
     private readonly templatesService: EmailTemplatesService,
-    private readonly prefsService: EmailPreferencesService,
-    private readonly configService: ConfigService,
+    private readonly mailer: MailerService,
   ) {
     super();
-    this.resend = new Resend(this.configService.get<string>('RESEND_API_KEY'));
   }
 
   async process(job: Job<CampaignEmailJobData>): Promise<void> {
-    const {
-      campaignId,
-      recipientId,
-      email,
-      businessName,
-      templateId,
-      templateVariables,
-    } = job.data;
+    const { campaignId, recipientId, email, businessName, templateId, templateVariables } = job.data;
 
     try {
-      const template = await this.templatesService.findOne(templateId);
-
-      // -- CASL unsubscribe check ------------------------------------------
-      const category = TEMPLATE_CATEGORY_MAP[template.name] ?? 'broadcasts';
-      const isUnsubscribed = await this.prefsService.isUnsubscribed(email, category);
-
-      if (isUnsubscribed) {
-        await this.recipientRepo.update(recipientId, {
-          status: 'failed',
-          error_message: 'CASL: recipient unsubscribed',
-        });
-        this.logger.log(
-          `Campaign email skipped (unsubscribed) -> ${email} (campaign: ${campaignId})`,
-        );
-        await this.checkCampaignComplete(campaignId);
-        return;
-      }
-
-      // Phase 25: merge campaign-level template variables with recipient vars.
-      // Template variables take precedence over auto-generated fallbacks so
-      // that values entered in the wizard (contact_name, organization_name,
-      // bank_name, etc.) are always used.
+      const template = await this.templatesService.findSendable(templateId);
       const vars: Record<string, string> = {
         business_name: businessName,
         first_name:    businessName,
         ...(templateVariables ?? {}),
       };
-
-      const subject  = this.templatesService.renderVars(template.subject,   vars);
-      const rawHtml  = this.templatesService.renderVars(template.html_body, vars);
-
-      // -- Inject CASL-compliant unsubscribe footer -------------------------
-      const secret = this.configService.get<string>('UNSUBSCRIBE_SECRET') ?? '';
-      const appUrl = this.configService.get<string>('APP_URL') ?? 'https://gettempo.ca';
-      const token  = generateToken(email, secret);
-      const html   = injectUnsubscribeFooter(rawHtml, token, appUrl);
-
-      const fromName  = template.from_name  || 'Tempo Books';
-      const fromEmail = template.from_email || 'noreply@gettempo.ca';
-
-      // Phase 24: BCC partnership@gettempo.ca on all partnership emails
-      const isPartnership = template.name.startsWith('partnership_');
-
-      await this.resend.emails.send({
-        from:    `${fromName} <${fromEmail}>`,
-        to:      email,
-        subject,
-        html,
-        ...(isPartnership ? { bcc: ['partnership@gettempo.ca'] } : {}),
+      const result = await this.mailer.sendBlocks(template.name, email, { ...template, blocks: template.blocks! }, vars, {
+        trigger: `campaign:${campaignId}`,
+        unsubscribeCategory: template.category,
+        bcc: template.category === 'partnership' ? ['partnership@gettempo.ca'] : undefined,
+        meta: { campaign_id: campaignId },
       });
-
-      await this.recipientRepo.update(recipientId, {
-        status:  'sent',
-        sent_at: new Date(),
-      });
-
-      this.logger.log(
-        `Campaign email sent -> ${email} (campaign: ${campaignId})`,
-      );
+      if (result.status === 'sent') {
+        await this.recipientRepo.update(recipientId, { status: 'sent', sent_at: new Date() });
+      } else {
+        await this.recipientRepo.update(recipientId, {
+          status: 'failed',
+          error_message: result.status === 'skipped_unsubscribed' ? 'CASL: recipient unsubscribed' : (result.error ?? result.status).substring(0, 490),
+        });
+      }
     } catch (err) {
       const msg = (err as Error).message ?? 'Unknown error';
-      await this.recipientRepo.update(recipientId, {
-        status:        'failed',
-        error_message: msg.substring(0, 490),
-      });
+      await this.recipientRepo.update(recipientId, { status: 'failed', error_message: msg.substring(0, 490) });
       this.logger.error(`Campaign email failed -> ${email}: ${msg}`);
     }
 

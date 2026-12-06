@@ -207,45 +207,38 @@ export class InvoiceReminderProcessor extends WorkerHost {
   // -- Email helpers -------------------------------------------------------
 
   private async sendInvoiceEmail(invoice: Invoice, lineItems: InvoiceLineItem[], isReminder: boolean): Promise<void> {
-    if (!invoice.client_email) return;
-    await this.emailService.sendInvoice(invoice.client_email, {
-      clientName:        invoice.client_name,
-      businessName:      'Tempo Books User',
-      invoiceNumber:     invoice.invoice_number,
-      issueDate:         new Date(invoice.issue_date).toLocaleDateString('en-CA'),
-      dueDate:           new Date(invoice.due_date).toLocaleDateString('en-CA'),
-      total:             `$${Number(invoice.total).toFixed(2)}`,
-      lineItems:         lineItems.map((li) => ({
-        description: li.description,
-        quantity:    Number(li.quantity),
-        unit_price:  Number(li.unit_price),
-        line_total:  Number(li.line_total),
-      })),
-      notes:             invoice.notes,
-      stripePaymentLink: invoice.stripe_payment_link,
-      isReminder,
-    });
+    await this.sendInvoiceVariant(invoice, lineItems, isReminder ? 'reminder' : 'new', 3);
   }
 
   private async sendReminderEmail(invoice: Invoice, lineItems: InvoiceLineItem[], daysUntilDue: number, isOverdue: boolean): Promise<void> {
+    await this.sendInvoiceVariant(invoice, lineItems, isOverdue ? 'overdue' : 'reminder', daysUntilDue);
+  }
+
+  /** Phase 40.9: invoices go out on the shared layout, from the business by name. */
+  private async sendInvoiceVariant(invoice: Invoice, lineItems: InvoiceLineItem[], variant: 'new' | 'reminder' | 'overdue', daysUntilDue: number): Promise<void> {
     if (!invoice.client_email) return;
+    let businessName = 'your supplier';
+    try {
+      businessName = (await this.businessesService.findById(invoice.business_id))?.name || businessName;
+    } catch { /* keep fallback */ }
+    const money = (n: number | string) => `$${Number(n).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const day = (d: Date | string) => new Date(d).toLocaleDateString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
     await this.emailService.sendInvoice(invoice.client_email, {
-      clientName:        invoice.client_name,
-      businessName:      'Tempo Books User',
-      invoiceNumber:     invoice.invoice_number,
-      issueDate:         new Date(invoice.issue_date).toLocaleDateString('en-CA'),
-      dueDate:           new Date(invoice.due_date).toLocaleDateString('en-CA'),
-      total:             `$${Number(invoice.total).toFixed(2)}`,
-      lineItems:         lineItems.map((li) => ({
+      businessName,
+      clientName:    invoice.client_name,
+      invoiceNumber: invoice.invoice_number,
+      issueDate:     day(invoice.issue_date),
+      dueDate:       day(invoice.due_date),
+      total:         money(invoice.total),
+      lines:         lineItems.map((li) => ({
         description: li.description,
         quantity:    Number(li.quantity),
-        unit_price:  Number(li.unit_price),
-        line_total:  Number(li.line_total),
+        unitPrice:   money(li.unit_price),
+        lineTotal:   money(li.line_total),
       })),
-      notes:             invoice.notes,
-      stripePaymentLink: invoice.stripe_payment_link,
-      isReminder:        !isOverdue,
-      isOverdue,
+      notes:         invoice.notes ?? undefined,
+      payUrl:        invoice.stripe_payment_link ?? undefined,
+      variant,
       daysUntilDue,
     });
   }

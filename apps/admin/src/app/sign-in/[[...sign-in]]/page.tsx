@@ -22,7 +22,7 @@ export default function SignInPage() {
             footer: 'bg-transparent! bg-none!',
             footerAction: 'hidden!',
           },
-          variables: { colorPrimary: '#0E5E6F', fontFamily: 'var(--font-inter), Inter, sans-serif', borderRadius: '8px' },
+          variables: { colorPrimary: '#0E5E6F', fontFamily: 'var(--font-inter), Inter, sans-serif', borderRadius: '8px' }, // style-check-ignore: Clerk needs a literal (= --primary)
         }}
       />
     </AuthFrame>

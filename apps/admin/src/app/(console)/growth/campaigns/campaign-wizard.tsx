@@ -67,8 +67,8 @@ export function CampaignWizard({
   async function showPreview() {
     if (!tpl) return;
     try {
-      const r = await apiPost<{ subject: string; html: string }>(`admin/templates/${tpl.id}/preview`, { vars: leadType && chosen[0] ? leadVars(chosen[0], tpl.variables) : vals });
-      preview.show(r.subject, r.html);
+      const r = await apiPost<{ subject: string; html: string; text: string }>(`admin/templates/${tpl.id}/preview`, { vars: leadType && chosen[0] ? leadVars(chosen[0], tpl.variables) : vals });
+      preview.show(r.subject, r.html, undefined, r.text);
     } catch (e) { toast.error('Preview failed', { description: errMsg(e) }); }
   }
 
@@ -137,9 +137,9 @@ export function CampaignWizard({
           ) : null}
 
           {step === 'template' ? (
-            templates.filter((t) => t.is_active).length === 0 ? <p className="text-sm text-muted-foreground">No templates are turned on. Add or turn one on first.</p> : (
+            templates.filter((t) => t.is_active && !t.needs_approval && !t.archived_at).length === 0 ? <p className="text-sm text-muted-foreground">No templates are turned on. Add or turn one on first.</p> : (
               <div role="radiogroup" aria-label="Template" className="flex flex-col gap-2">
-                {templates.filter((t) => t.is_active).map((t) => (
+                {templates.filter((t) => t.is_active && !t.needs_approval && !t.archived_at).map((t) => (
                   <Choice key={t.id} on={tplId === t.id} onClick={() => setTplId(t.id)} title={<span className="font-mono">{t.name}</span>} sub={t.subject} />
                 ))}
               </div>
@@ -245,7 +245,7 @@ export function CampaignWizard({
             </div>
           )}
         </DialogFooter>
-        <EmailPreview open={preview.state.open} onOpenChange={preview.setOpen} subject={preview.state.subject} html={preview.state.html} />
+        <EmailPreview open={preview.state.open} onOpenChange={preview.setOpen} subject={preview.state.subject} html={preview.state.html} text={preview.state.text} />
       </DialogContent>
     </Dialog>
   );
