@@ -50,6 +50,7 @@ import { GeneralLedgerService } from './services/general-ledger.service';
 import { ExportService } from './services/export.service';
 import { ArApService } from './services/ar-ap.service';
 import { SparklineService } from './services/sparkline.service';
+import { HomeService } from './services/home.service'; // Phase 40.5c
 
 // Phase 9
 import { ProvinceConfigService } from './services/province-config.service';
@@ -119,6 +120,7 @@ import { DocumentsModule } from '../documents/documents.module';
     ExportService,
     ArApService,
     SparklineService,
+    HomeService, // Phase 40.5c
     // Phase 9
     ProvinceConfigService,
     HstPeriodService,

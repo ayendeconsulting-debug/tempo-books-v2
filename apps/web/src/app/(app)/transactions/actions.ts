@@ -290,7 +290,7 @@ export async function bulkPostTransactions(data: {
     );
     revalidatePath('/transactions');
     revalidatePath('/dashboard');
-    revalidatePath('/freelancer/dashboard');
+    revalidatePath('/dashboard');
     return { success: true, data: result };
   } catch (error: any) {
     return { success: false, error: error.message };

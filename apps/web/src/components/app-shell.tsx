@@ -1,10 +1,16 @@
 'use client';
-import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { UserButton } from '@clerk/nextjs';
-import { Menu } from 'lucide-react';
-import { Sidebar } from '@/components/sidebar';
+import { ArrowLeftRight, CheckCheck, Home, Menu, Sparkles } from 'lucide-react';
+import { Logo, NavTree, Sidebar, ThemeToggle } from '@/components/sidebar';
 import { AiChatWidget } from '@/components/ai-chat-widget';
+import { BusinessSwitcher } from '@/components/business-switcher';
+import { AdminPortalLink } from '@/components/admin-portal-link';
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
+import { HOME_HREF } from '@/lib/nav';
 import { BusinessMode } from '@/types';
 import type { Plan } from '@tempo/core';
 
@@ -15,44 +21,105 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+/**
+ * Phase 40.5c — app shell (Option A). Desktop: quiet grouped sidebar and
+ * an AI assistant button in the header (Ctrl K / Cmd K). Phone: a bottom
+ * bar (Home, Transactions, Review, Menu) and a menu sheet with the groups.
+ */
 export function AppShell({ mode, plan, showAll = false, children }: AppShellProps) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const isMac = useSyncExternalStore(noopSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
   const pathname = usePathname();
 
+  const onKey = useCallback((e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      setAiOpen((v) => !v);
+    } else if (e.key === 'Escape') {
+      setAiOpen(false);
+    }
+  }, []);
   useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onKey]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
-      <Sidebar
-        mode={mode}
-        plan={plan}
-        showAll={showAll}
-        isMobileOpen={mobileOpen}
-        onClose={() => setMobileOpen(false)}
-      />
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top header bar */}
-        <header className="h-14 border-b border-border bg-card flex items-center justify-between px-3 md:justify-end md:px-6 flex-shrink-0">
-          {/* Hamburger – mobile only */}
-          <button
-            onClick={() => setMobileOpen(true)}
-            className="md:hidden flex items-center justify-center w-12 h-12 rounded-xl hover:bg-accent active:bg-accent/80 transition-colors duration-150 touch-manipulation"
-            aria-label="Open navigation menu"
-          >
-            <Menu className="w-6 h-6 text-foreground" />
-          </button>
-          {/* App name – mobile only */}
-          <span className="md:hidden text-sm font-semibold text-foreground">Tempo</span>
-          <UserButton appearance={{ elements: { avatarBox: 'w-9 h-9' } }} />
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <Sidebar mode={mode} plan={plan} showAll={showAll} />
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 md:justify-end md:px-6">
+          <div className="md:hidden"><Logo mode={mode} /></div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setAiOpen((v) => !v)} aria-expanded={aiOpen}
+              aria-keyshortcuts="Control+K Meta+K"
+              className={cn('flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors',
+                aiOpen ? 'bg-accent-teal-muted text-accent-teal' : 'text-foreground hover:bg-muted')}>
+              <Sparkles className="h-4 w-4 text-accent-teal" aria-hidden="true" />
+              <span className="hidden sm:inline">AI assistant</span>
+              <span className="sr-only sm:hidden">AI assistant</span>
+              <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline">
+                {isMac ? '⌘K' : 'Ctrl K'}
+              </kbd>
+            </button>
+            <UserButton appearance={{ elements: { avatarBox: 'w-9 h-9' } }} />
+          </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
           {children}
         </main>
       </div>
-      <AiChatWidget />
+
+      <BottomBar pathname={pathname} onMenu={() => setMenuOpen(true)} menuOpen={menuOpen} />
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent side="left" className="md:hidden" aria-describedby={undefined}>
+          <SheetHeader>
+            <SheetTitle>Menu</SheetTitle>
+          </SheetHeader>
+          <div className="border-b border-border"><BusinessSwitcher /></div>
+          <SheetBody className="px-3 py-2">
+            <NavTree mode={mode} plan={plan} showAll={showAll} expandAll onNavigate={() => setMenuOpen(false)} />
+          </SheetBody>
+          <AdminPortalLink onClose={() => setMenuOpen(false)} />
+          <div className="border-t border-border px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <ThemeToggle />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <AiChatWidget open={aiOpen} onOpenChange={setAiOpen} />
     </div>
+  );
+}
+
+const noopSubscribe = () => () => {};
+
+function BottomBar({ pathname, onMenu, menuOpen }: { pathname: string; onMenu: () => void; menuOpen: boolean }) {
+  const tabs = [
+    { href: HOME_HREF, label: 'Home', icon: Home, active: pathname === HOME_HREF },
+    { href: '/transactions', label: 'Transactions', icon: ArrowLeftRight, active: pathname === '/transactions' || pathname.startsWith('/transactions/') },
+    { href: '/transactions#review', label: 'Review', icon: CheckCheck, active: false },
+  ];
+  return (
+    <nav aria-label="Quick links"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+      {tabs.map((t) => (
+        <Link key={t.label} href={t.href} aria-current={t.active ? 'page' : undefined}
+          className={cn('flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+            t.active ? 'text-accent-teal' : 'text-muted-foreground hover:text-foreground')}>
+          <t.icon className="h-5 w-5" aria-hidden="true" />
+          {t.label}
+        </Link>
+      ))}
+      <button type="button" onClick={onMenu} aria-expanded={menuOpen} aria-haspopup="dialog"
+        className={cn('flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+          menuOpen ? 'text-accent-teal' : 'text-muted-foreground hover:text-foreground')}>
+        <Menu className="h-5 w-5" aria-hidden="true" />
+        Menu
+      </button>
+    </nav>
   );
 }
