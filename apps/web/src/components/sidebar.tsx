@@ -5,8 +5,6 @@ import { usePathname } from 'next/navigation';
 import { useMemo, useSyncExternalStore } from 'react';
 import { ChevronRight, Home, Moon, Sun } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { BusinessSwitcher } from '@/components/business-switcher';
-import { AdminPortalLink } from '@/components/admin-portal-link';
 import { DemoPortalLink } from '@/components/demo-portal-link';
 import { useTheme } from '@/components/theme-provider';
 import type { Plan } from '@tempo/core';
@@ -151,18 +149,20 @@ export function ThemeToggle() {
   );
 }
 
-/** Desktop and tablet sidebar (md and up). Phones use the bottom bar and menu sheet. */
+/**
+ * Desktop and tablet sidebar (md and up): logo, menu, theme. The business
+ * switcher and Platform admin live in the top bar. Phones use the bottom
+ * bar and menu sheet.
+ */
 export function Sidebar({ mode = 'business', plan = null, showAll = false }: NavProps) {
   return (
     <aside className="hidden h-screen w-[220px] flex-shrink-0 flex-col border-r border-border bg-card md:flex">
-      <div className="flex-shrink-0 border-b border-border px-4 py-5">
+      <div className="flex h-14 flex-shrink-0 items-center border-b border-border px-4">
         <Logo mode={mode} />
       </div>
-      <BusinessSwitcher />
       <div className="flex-1 overflow-y-auto px-2 py-3">
         <NavTree mode={mode} plan={plan} showAll={showAll} />
       </div>
-      <AdminPortalLink />
       <DemoPortalLink />
       <div className="flex-shrink-0 border-t border-border px-2 py-2">
         <ThemeToggle />
