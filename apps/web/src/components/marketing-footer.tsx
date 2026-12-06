@@ -14,6 +14,7 @@ const COLUMNS = [
     title: 'Company',
     links: [
       { label: 'About', href: '/about' },
+      { label: 'Partners', href: '/partners/apply' },
       { label: 'Contact', href: 'mailto:hello@gettempo.ca' },
       { label: 'Sign in', href: '/sign-in' },
     ],

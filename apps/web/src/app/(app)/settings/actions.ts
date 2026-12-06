@@ -109,6 +109,11 @@ export async function getTeam() {
   return call<import('@/components/settings/team-section').TeamView>('/team', { method: 'GET' });
 }
 
+/** Phase 40.9 D: the business's own referral link and progress. */
+export async function getMyReferral() {
+  return call<import('@/components/settings/referral-section').MyReferral>('/referrals/me', { method: 'GET' });
+}
+
 export async function inviteTeamMember(email: string, role: 'accountant' | 'viewer', access_expires_at?: string | null) {
   return call('/team/invite', { method: 'POST', body: JSON.stringify({ email, role, access_expires_at: access_expires_at || null }) });
 }

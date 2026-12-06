@@ -30,7 +30,7 @@ describe('BillingService webhooks', () => {
   let repo: FakeRepo<Subscription>;
   let businesses: { applyPlan: jest.Mock };
   let emails: Record<string, jest.Mock>;
-  let referrals: { processPaymentCommission: jest.Mock };
+  let referrals: { processPaymentCommission: jest.Mock; friendCouponFor: jest.Mock; onRefund: jest.Mock };
   let service: BillingService;
   let bus: { emit: jest.Mock };
   const saved = { ...process.env };
@@ -45,7 +45,7 @@ describe('BillingService webhooks', () => {
       sendUpcomingPayment: jest.fn(),
       sendAbandonedCart: jest.fn(),
     };
-    referrals = { processPaymentCommission: jest.fn() };
+    referrals = { processPaymentCommission: jest.fn(), friendCouponFor: jest.fn().mockResolvedValue(null), onRefund: jest.fn() };
     bus = { emit: jest.fn() };
     service = new BillingService(repo as any, emails as any, referrals as any, businesses as any, bus as any);
     service.setStripeClient({
@@ -125,6 +125,13 @@ describe('BillingService webhooks', () => {
     expect(referrals.processPaymentCommission).not.toHaveBeenCalled();
     await service.dispatchEvent(event('invoice.paid', { subscription: 'sub_live', customer: 'cus_1' }));
     expect(referrals.processPaymentCommission).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refund is passed to referrals with what was paid and refunded', async () => {
+    await service.dispatchEvent(event('charge.refunded', { invoice: 'in_1', amount: 2900, amount_refunded: 1450 }));
+    expect(referrals.onRefund).toHaveBeenCalledWith('in_1', 2900, 1450);
+    await service.dispatchEvent(event('charge.refunded', { invoice: null, amount: 2900, amount_refunded: 2900 }));
+    expect(referrals.onRefund).toHaveBeenCalledTimes(1);
   });
 
   describe('comp accounts', () => {

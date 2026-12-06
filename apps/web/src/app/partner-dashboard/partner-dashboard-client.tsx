@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 interface DashboardData {
   partner: { name: string; referral_code: string; type: string };
   summary: { clicks: number; signups: number; conversions: number; active_subscribers: number };
-  commission: { total_earned: number; current_balance: number; total_paid: number };
+  commission: { total_earned: number; current_balance: number; held?: number; payable?: number; total_paid: number };
   referrals: { user_id: string; signup_date: string; subscription_status: string | null; plan: string | null; commission_earned: number }[];
   commissions: { id: string; period_start: string; period_end: string; mrr_amount: number; commission_amount: number; status: string; paid_at: string | null; created_at: string }[];
 }
@@ -29,6 +29,9 @@ const STATUS_STYLE: Record<string, string> = {
   accrued:  'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',
   paid:     'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400',
   voided:   'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400',
+  'on hold': 'bg-amber-50 text-amber-700 dark:bg-amber-900/20 dark:text-amber-400',
+  payable:  'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
+  'in payout': 'bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400',
 };
 
 function CopyBtn({ value, label }: { value: string; label?: string }) {
@@ -109,7 +112,9 @@ export function PartnerDashboardClient({ data }: { data: DashboardData }) {
             <div>
               <p className="text-xs text-muted-foreground">Current Balance</p>
               <p className="text-lg font-bold text-primary">{fmtCurrency(commission.current_balance)}</p>
-              <p className="text-[10px] text-muted-foreground">accrued, unpaid</p>
+              <p className="text-[10px] text-muted-foreground">
+                {commission.held !== undefined ? `${fmtCurrency(commission.held)} on hold (30 days), ${fmtCurrency(commission.payable ?? 0)} payable` : 'accrued, unpaid'}
+              </p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Total Paid</p>
