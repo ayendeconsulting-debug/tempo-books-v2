@@ -1,7 +1,5 @@
-import { AccessRequestBanner } from '@/components/access-request-banner';
 import { AnomalyCard } from '@/components/anomaly-card';
 import { ReferralAttributor } from '@/components/referral-attributor';
-import { getAccessRequests } from '@/app/(app)/settings/actions';
 import { redirect } from 'next/navigation';
 import { apiGet } from '@/lib/api';
 import { TrialBalance, PlaidItem, RawTransaction, Business } from '@/types';
@@ -43,9 +41,9 @@ function statusVariant(s: string): 'pending' | 'classified' | 'posted' | 'review
 }
 
 export default async function DashboardPage() {
-  const [business, trialBalance, transactions, banks, sparklines, hstPosition, accessRequests] = await Promise.all([
+  const [business, trialBalance, transactions, banks, sparklines, hstPosition] = await Promise.all([
     getMyBusiness(), getTrialBalance(), getRecentTransactions(),
-    getConnectedBanks(), getSparklineData(), getHstPosition(), getAccessRequests(),
+    getConnectedBanks(), getSparklineData(), getHstPosition(),
   ]);
 
   if (business?.mode === 'freelancer') redirect('/freelancer/dashboard');
@@ -82,10 +80,6 @@ export default async function DashboardPage() {
           </div>
         </div>
       )}
-
-      {accessRequests.filter((r: any) => r.status === 'pending').map((r: any) => (
-        <AccessRequestBanner key={r.id} request={r} />
-      ))}
 
       {/* KPI cards with left accent strips */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-5">

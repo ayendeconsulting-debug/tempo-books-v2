@@ -1,7 +1,6 @@
 'use server';
 
 import { auth } from '@clerk/nextjs/server';
-import { cookies } from 'next/headers';
 import { apiGet, apiPost } from '@/lib/api';
 
 const API_URL = process.env.API_URL || 'http://localhost:3005';
@@ -110,8 +109,6 @@ export async function submitExport(
 ): Promise<SubmitOutcome> {
   const { getToken } = await auth();
   const token = await getToken();
-  const cookieStore = await cookies();
-  const clientBusinessId = cookieStore.get('client-business-id')?.value;
 
   let res: Response;
   try {
@@ -120,9 +117,6 @@ export async function submitExport(
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(clientBusinessId
-          ? { 'X-Client-Business-Id': clientBusinessId }
-          : {}),
       },
       body: JSON.stringify({ startDate, endDate, acknowledge_partial }),
     });

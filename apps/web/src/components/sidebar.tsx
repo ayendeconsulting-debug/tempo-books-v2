@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { BusinessMode } from '@/types';
 import { BusinessSwitcher } from '@/components/business-switcher';
-import { FirmPortalLink } from '@/components/firm-portal-link';
 import { AdminPortalLink } from '@/components/admin-portal-link';
 import { DemoPortalLink } from '@/components/demo-portal-link';
 import { useTheme } from '@/components/theme-provider';
@@ -183,7 +182,6 @@ export function Sidebar({ mode = 'business', isMobileOpen = false, onClose }: Si
           </>)}
         </nav>
 
-        <FirmPortalLink onClose={onClose} />
         <AdminPortalLink onClose={onClose} />
         <DemoPortalLink />
 

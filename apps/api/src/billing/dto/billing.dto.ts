@@ -1,15 +1,11 @@
-import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsString } from 'class-validator';
 
 export class CreateCheckoutSessionDto {
-  @IsEnum(['starter', 'pro', 'accountant'])
-  plan: 'starter' | 'pro' | 'accountant';
+  @IsEnum(['starter', 'pro'])
+  plan: 'starter' | 'pro';
 
   @IsEnum(['monthly', 'annual'])
   billing_cycle: 'monthly' | 'annual';
-
-  @IsOptional()
-  @IsBoolean()
-  ai_addon?: boolean;
 }
 
 export class CreatePortalSessionDto {

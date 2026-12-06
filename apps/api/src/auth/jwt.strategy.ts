@@ -13,10 +13,6 @@ import { BusinessesService } from '../businesses/businesses.service';
  * Resolves the Clerk org_id to a real business UUID from the DB.
  * Attaches ClerkUser (with real businessId UUID) to req.user.
  *
- * When ClientContextMiddleware has set req.__clientBusinessId, that value
- * overrides the businessId so all downstream services operate on the
- * client's data transparently.
- *
  * Required env var:
  *   CLERK_JWKS_URL – Clerk Dashboard → API Keys → Advanced → JWKS URL
  *
@@ -60,14 +56,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    // If ClientContextMiddleware detected a valid X-Client-Business-Id header
-    // and stored it on the request, use that as the effective businessId.
-    const clientBusinessId = (req as any).__clientBusinessId as string | undefined;
-    const effectiveBusinessId = clientBusinessId ?? business.id;
-
     return {
       userId:        payload.sub          as string,
-      businessId:    effectiveBusinessId,
+      businessId:    business.id,
       role:          (payload.org_role    as string) ?? null,
       platform_role: (payload.platform_role as string) ?? null,
     };

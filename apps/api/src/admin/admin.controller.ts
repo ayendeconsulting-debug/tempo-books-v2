@@ -86,18 +86,11 @@ export class AdminController {
     return this.adminService.provisionDemoPro(body);
   }
 
-  /** POST /admin/provision-demo/accountant */
-  @Post('provision-demo/accountant')
+  /** POST /admin/provision-demo/business */
+  @Post('provision-demo/business')
   @HttpCode(HttpStatus.CREATED)
-  provisionDemoAccountant(@Body() body: { ownerClerkUserId: string; orgId: string; firmName: string; firmSubdomain: string; trialEndsAt?: string }) {
-    return this.adminService.provisionDemoAccountant(body);
-  }
-
-  /** POST /admin/provision-demo/client */
-  @Post('provision-demo/client')
-  @HttpCode(HttpStatus.CREATED)
-  provisionDemoClient(@Body() body: { orgId: string; businessName: string; mode: string; firmId: string; trialEndsAt?: string }) {
-    return this.adminService.provisionDemoClient(body);
+  provisionDemoBusiness(@Body() body: { orgId: string; businessName: string; trialEndsAt?: string }) {
+    return this.adminService.provisionDemoBusiness(body);
   }
 
   /** POST /admin/provision-demo-suite */
@@ -106,18 +99,12 @@ export class AdminController {
   provisionDemoSuite(
     @Body()
     body: {
-      ownerClerkUserId: string;
       starterOrgId: string;
       starterBusinessName: string;
       proOrgId: string;
       proBusinessName: string;
-      accountantOrgId: string;
-      firmName: string;
-      firmSubdomain: string;
-      client1OrgId: string;
-      client1BusinessName: string;
-      client2OrgId: string;
-      client2BusinessName: string;
+      businessOrgId: string;
+      businessBusinessName: string;
       trialEndsAt?: string;
     },
   ) {

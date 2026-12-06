@@ -150,7 +150,6 @@ export class BillingService {
   // Phase 27.2 A-2: createCheckoutSession is now a router by plan tier.
   //
   // Starter/Pro -> createTrialSubscriptionRecord() : no Stripe, local 14-day trial
-  // Accountant  -> buildAccountantCheckoutSession() : Stripe Checkout, immediate billing
   //
   // Both pipelines return { url } so the controller and frontend callers
   // are unchanged. For the no-card trial pipeline the URL skips Stripe and
@@ -161,9 +160,6 @@ export class BillingService {
     userId: string,
     dto: CreateCheckoutSessionDto,
   ): Promise<{ url: string }> {
-    if (dto.plan === 'accountant') {
-      return this.buildAccountantCheckoutSession(businessId, userId, dto);
-    }
     return this.createTrialSubscriptionRecord(businessId, userId, dto);
   }
 
@@ -232,111 +228,6 @@ export class BillingService {
     // The frontend redirects to this URL. The success page will be updated
     // in A-11 to render trial-specific copy when ?trial=true is present.
     return { url: frontendUrl + '/billing/success?trial=true' };
-  }
-
-  /**
-   * Phase 27.2 A-2 : Accountant paid pipeline (Accountant monthly, annual).
-   *
-   * Stripe Checkout with immediate billing - no trial_period_days.
-   * Subscription metadata carries Phase 27.2 safety-net signals:
-   *   - monthly : trial_type='mbg_30d', mbg_starts_at, mbg_ends_at
-   *   - annual  : trial_type='none',    is_annual_commitment='true'
-   *
-   * A-6 webhook updates harvest this metadata into the local row.
-   *
-   * Launch coupon (STRIPE_LAUNCH_COUPON_ID) is Starter/Pro only per the
-   * Pricing Amendment v1.0 - not applied to Accountant.
-   */
-  private async buildAccountantCheckoutSession(
-    businessId: string,
-    userId: string,
-    dto: CreateCheckoutSessionDto,
-  ): Promise<{ url: string }> {
-    const frontendUrl = process.env.FRONTEND_URL || 'https://gettempo.ca';
-    const priceId     = getPriceId(dto.plan, dto.billing_cycle);
-
-    let customerId: string | undefined;
-    const existing = await this.subscriptionRepo.findOne({
-      where: { business_id: businessId },
-    });
-    if (existing?.stripe_customer_id) {
-      customerId = existing.stripe_customer_id;
-    } else {
-      const customer = await this.stripe.customers.create({
-        metadata: { business_id: businessId, clerk_user_id: userId },
-      });
-      customerId = customer.id;
-    }
-
-    const now       = new Date();
-    const mbgEndsAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-    // Metadata written onto the Stripe Subscription object itself.
-    // A-6 webhook reads these and persists to the local subscriptions row.
-    const subMetadata: Record<string, string> = {
-      business_id:   businessId,
-      clerk_user_id: userId,
-      plan:          dto.plan,
-      billing_cycle: dto.billing_cycle,
-    };
-    if (dto.billing_cycle === 'monthly') {
-      subMetadata.trial_type    = 'mbg_30d';
-      subMetadata.mbg_starts_at = now.toISOString();
-      subMetadata.mbg_ends_at   = mbgEndsAt.toISOString();
-    } else {
-      // Annual Accountant: non-refundable 12-month commitment.
-      subMetadata.trial_type            = 'none';
-      subMetadata.is_annual_commitment  = 'true';
-    }
-
-    const sessionParams: Stripe.Checkout.SessionCreateParams = {
-      customer: customerId,
-      mode:     'subscription',
-      line_items: (() => {
-        const items: import('stripe').Stripe.Checkout.SessionCreateParams.LineItem[] = [
-          { price: priceId, quantity: 1 },
-        ];
-        const perClientId = dto.billing_cycle === 'annual'
-          ? process.env.STRIPE_PER_CLIENT_ANNUAL_PRICE_ID
-          : process.env.STRIPE_PER_CLIENT_MONTHLY_PRICE_ID;
-        if (perClientId) items.push({ price: perClientId });
-        const seatId = process.env.STRIPE_STAFF_SEAT_MONTHLY_PRICE_ID;
-        if (seatId) items.push({ price: seatId });
-        if (dto.ai_addon) {
-          const aiId = dto.billing_cycle === 'annual'
-            ? process.env.STRIPE_ACCOUNTANT_AI_ADDON_ANNUAL_PRICE_ID
-            : process.env.STRIPE_ACCOUNTANT_AI_ADDON_MONTHLY_PRICE_ID;
-          if (aiId) items.push({ price: aiId, quantity: 1 });
-        }
-        return items;
-      })(),
-      // No trial_period_days - card is charged immediately on checkout completion.
-      subscription_data: {
-        metadata: subMetadata,
-      },
-      metadata: {
-        business_id:   businessId,
-        clerk_user_id: userId,
-        plan:          dto.plan,
-        billing_cycle: dto.billing_cycle,
-      },
-      success_url: frontendUrl + '/billing/success?session_id={CHECKOUT_SESSION_ID}',
-      cancel_url:  frontendUrl + '/pricing',
-      currency:    'cad',
-    };
-
-    const session = await this.stripe.checkout.sessions.create(sessionParams);
-    if (!session.url) {
-      throw new InternalServerErrorException('Failed to create Stripe Checkout session');
-    }
-
-    this.logger.log(
-      'Accountant checkout created - business: ' + businessId +
-      ' cycle: ' + dto.billing_cycle +
-      ' mbg: ' + (dto.billing_cycle === 'monthly' ? 'yes' : 'no'),
-    );
-
-    return { url: session.url };
   }
 
   async createPortalSession(
@@ -426,9 +317,6 @@ export class BillingService {
         break;
       case 'invoice.payment_succeeded':
         await this.handlePaymentSucceeded(event.data.object as Stripe.Invoice);
-        break;
-      case 'invoice.updated':
-        await this.handleInvoiceUpdated(event.data.object as Stripe.Invoice);
         break;
       case 'invoice.upcoming':
         await this.handleInvoiceUpcoming(event.data.object as Stripe.Invoice);
@@ -810,22 +698,6 @@ export class BillingService {
     } catch (err) {
       this.logger.error('Failed to send upcoming payment email', err);
     }
-  }
-
-  // Phase 10: invoice.updated
-  private async handleInvoiceUpdated(invoice: Stripe.Invoice): Promise<void> {
-    if (invoice.status !== 'open' && invoice.status !== 'paid') return;
-    const customerId = invoice.customer as string;
-    if (!customerId) return;
-    const lineItems    = invoice.lines?.data ?? [];
-    const meteredLines = lineItems.filter((l) => l.type === 'invoiceitem' || l.proration === false);
-    if (meteredLines.length === 0) return;
-    this.logger.log(
-      'invoice.updated - customer: ' + customerId +
-      ' status: ' + invoice.status +
-      ' amount: ' + invoice.amount_due +
-      ' lines: ' + meteredLines.length,
-    );
   }
 
   private async handleTrialWillEnd(

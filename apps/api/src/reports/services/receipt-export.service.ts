@@ -227,9 +227,7 @@ export class ReceiptExportService {
   // Internal: AI cap lookup (mirrors AiUsageGuard logic, inlined)
   // ======================================================================
   /**
-   * Returns the per-business cap and current month usage. Firm-scope cap
-   * (Accountant plan under a firm) is enforced at extract time by AiUsageGuard;
-   * preflight uses per-business view. Carry-over: tighter firm-scope preflight.
+   * Returns the per-business cap and current month usage.
    */
   private async getCapState(businessId: string): Promise<{
     cap: number;

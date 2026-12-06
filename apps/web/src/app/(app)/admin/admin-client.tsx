@@ -64,9 +64,7 @@ interface DemoAccount {
 interface ProvisionResult {
   starter:    { businessId: string; created: boolean };
   pro:        { businessId: string; created: boolean };
-  accountant: { businessId: string; created: boolean; firmId: string };
-  client1:    { businessId: string; created: boolean };
-  client2:    { businessId: string; created: boolean };
+  business:   { businessId: string; created: boolean };
 }
 
 // ── Copy button (inline) ──────────────────────────────────────────────────
@@ -181,9 +179,7 @@ export function AdminClient() {
   const DEFAULT_SUITE_FORM: Record<string, string> = {
     starterOrgId: '', starterBusinessName: 'Maple Leaf Construction',
     proOrgId: '', proBusinessName: 'Jordan Rivera Design',
-    accountantOrgId: '', firmName: 'Clearview Accounting', firmSubdomain: 'clearview',
-    client1OrgId: '', client1BusinessName: 'Northgate Café',
-    client2OrgId: '', client2BusinessName: 'Rivera Consulting',
+    businessOrgId: '', businessBusinessName: 'Northgate Café',
     trialEndsAt: ONE_YEAR.toISOString().split('T')[0],
   };
 
@@ -193,15 +189,14 @@ export function AdminClient() {
   const [suiteError, setSuiteError] = useState('');
 
   async function handleProvision() {
-    const required = ['starterOrgId', 'proOrgId', 'accountantOrgId', 'client1OrgId', 'client2OrgId', 'firmSubdomain', 'firmName'];
+    const required = ['starterOrgId', 'proOrgId', 'businessOrgId'];
     const missing = required.filter((k) => !suiteForm[k]?.trim());
     if (missing.length > 0) { setSuiteError(`Missing fields: ${missing.join(', ')}`); return; }
-    if (!user?.id) { setSuiteError('Could not read your Clerk user ID. Please refresh and try again.'); return; }
     setProvisioning(true); setSuiteError(''); setSuiteResult(null);
     try {
       const res = await fetch('/api/proxy/admin/provision-demo-suite', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ownerClerkUserId: user.id, ...suiteForm }),
+        body: JSON.stringify(suiteForm),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message ?? 'Provision failed');
@@ -216,8 +211,7 @@ export function AdminClient() {
   const [slotForms, setSlotForms] = useState({
     starter:    { orgId: '', businessName: 'Maple Leaf Construction', trialEndsAt: ONE_YEAR_STR },
     pro:        { orgId: '', businessName: 'Jordan Rivera Design',    trialEndsAt: ONE_YEAR_STR },
-    accountant: { orgId: '', firmName: 'Clearview Accounting', firmSubdomain: 'clearview', trialEndsAt: ONE_YEAR_STR },
-    client:     { orgId: '', businessName: 'Northgate Cafe', mode: 'business', firmId: '', trialEndsAt: ONE_YEAR_STR },
+    business:   { orgId: '', businessName: 'Northgate Cafe',          trialEndsAt: ONE_YEAR_STR },
   });
   const [slotLoading, setSlotLoading] = useState<Record<string, boolean>>({});
   const [slotResult, setSlotResult]   = useState<Record<string, string>>({});
@@ -234,18 +228,14 @@ export function AdminClient() {
     try {
       const form = (slotForms as any)[slot];
       const body: any = { ...form };
-      if (slot === 'accountant') body.ownerClerkUserId = user?.id;
       const res = await fetch(`/api/proxy/admin/provision-demo/${slot}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message ?? 'Provision failed');
-      const msg = slot === 'accountant'
-        ? `Done — businessId: ${data.businessId} | firmId: ${data.firmId}`
-        : `Done — businessId: ${data.businessId} (${data.created ? 'created' : 'existing'})`;
+      const msg = `Done — businessId: ${data.businessId} (${data.created ? 'created' : 'existing'})`;
       setSlotResult((r) => ({ ...r, [slot]: msg }));
-      if (slot === 'accountant' && data.firmId) updateSlot('client', 'firmId', data.firmId);
       await loadAccounts();
     } catch (e: any) {
       setSlotError((err) => ({ ...err, [slot]: e.message }));
@@ -442,17 +432,12 @@ export function AdminClient() {
               </div>
               <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/20">
                 <div className="flex items-center gap-2">
-                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['accountant'])}>Accountant</span>
+                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full uppercase', PLAN_BADGE['pro'])}>Business</span>
+                  <ChevronRight className="w-3 h-3 text-muted-foreground" />
+                  <span className={cn('text-[10px] font-bold px-2 py-0.5 rounded-full capitalize', MODE_BADGE['business'])}>Business</span>
                 </div>
-                <div className="space-y-1.5">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Firm</p>
-                  <Input value={suiteForm['accountantOrgId'] ?? ''} onChange={(e) => setSuiteForm((f) => ({ ...f, accountantOrgId: e.target.value }))} placeholder="org_accountant…" className="font-mono text-xs h-8" />
-                  <Input value={suiteForm['firmName'] ?? ''} onChange={(e) => setSuiteForm((f) => ({ ...f, firmName: e.target.value }))} placeholder="Firm display name" className="text-xs h-8" />
-                  <Input value={suiteForm['firmSubdomain'] ?? ''} onChange={(e) => setSuiteForm((f) => ({ ...f, firmSubdomain: e.target.value }))} placeholder="subdomain (e.g. clearview)" className="font-mono text-xs h-8" />
-                </div>
-                <SlotField label="Client 1 – Business" orgIdKey="client1OrgId" nameKey="client1BusinessName" orgIdPlaceholder="org_client1…" namePlaceholder="Client business name" form={suiteForm} setForm={setSuiteForm} />
-                <SlotField label="Client 2 – Freelancer" orgIdKey="client2OrgId" nameKey="client2BusinessName" orgIdPlaceholder="org_client2…" namePlaceholder="Client freelancer name" form={suiteForm} setForm={setSuiteForm} />
-                <p className="text-[10px] text-muted-foreground">Client 1: business_enriched (99 tx). Client 2: freelancer_enriched (107 tx).</p>
+                <SlotField label="Business Slot" orgIdKey="businessOrgId" nameKey="businessBusinessName" orgIdPlaceholder="org_business…" namePlaceholder="Business name" form={suiteForm} setForm={setSuiteForm} />
+                <p className="text-[10px] text-muted-foreground">Seeds: business_enriched (99 tx · HST)</p>
               </div>
             </div>
 
@@ -468,14 +453,7 @@ export function AdminClient() {
                 <p className="text-sm font-semibold text-primary mb-3">All 3 slots provisioned ✓</p>
                 <ResultRow label="Personal"  businessId={suiteResult.starter.businessId}    created={suiteResult.starter.created} />
                 <ResultRow label="Pro"      businessId={suiteResult.pro.businessId}         created={suiteResult.pro.created} />
-                <ResultRow label="Acct Biz" businessId={suiteResult.accountant.businessId} created={suiteResult.accountant.created} />
-                <ResultRow label="Client 1" businessId={suiteResult.client1.businessId}    created={suiteResult.client1.created} />
-                <ResultRow label="Client 2" businessId={suiteResult.client2.businessId}    created={suiteResult.client2.created} />
-                <div className="pt-1 flex items-center gap-2 text-xs">
-                  <span className="text-muted-foreground w-20">Firm ID</span>
-                  <code className="font-mono text-foreground bg-muted px-2 py-0.5 rounded flex-1 truncate">{suiteResult.accountant.firmId}</code>
-                  <CopyButton value={suiteResult.accountant.firmId} />
-                </div>
+                <ResultRow label="Business" businessId={suiteResult.business.businessId}   created={suiteResult.business.created} />
               </div>
             )}
 
@@ -520,37 +498,18 @@ export function AdminClient() {
                 {slotResult['pro'] && <p className="text-xs text-green-600 dark:text-green-400 font-mono">{slotResult['pro']}</p>}
                 {slotError['pro']  && <p className="text-xs text-destructive">{slotError['pro']}</p>}
               </div>
-              {/* Accountant */}
+              {/* Business */}
               <div className="rounded-xl border border-border p-4 space-y-2 bg-muted/20">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Accountant + Firm</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Business — Business Mode</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <Input value={slotForms.accountant.orgId} onChange={(e) => updateSlot('accountant','orgId',e.target.value)} placeholder="org_accountant..." className="font-mono text-xs h-8" />
-                  <Input value={slotForms.accountant.firmName} onChange={(e) => updateSlot('accountant','firmName',e.target.value)} placeholder="Firm name" className="text-xs h-8" />
-                  <Input value={slotForms.accountant.firmSubdomain} onChange={(e) => updateSlot('accountant','firmSubdomain',e.target.value)} placeholder="subdomain" className="font-mono text-xs h-8" />
+                  <Input value={slotForms.business.orgId} onChange={(e) => updateSlot('business','orgId',e.target.value)} placeholder="org_business..." className="font-mono text-xs h-8" />
+                  <Input value={slotForms.business.businessName} onChange={(e) => updateSlot('business','businessName',e.target.value)} placeholder="Business name" className="text-xs h-8" />
                 </div>
-                <Button size="sm" disabled={slotLoading['accountant'] || !slotForms.accountant.orgId || !slotForms.accountant.firmSubdomain} onClick={() => handleSlotProvision('accountant')} className="h-7 text-xs">
-                  {slotLoading['accountant'] ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}Provision Accountant
+                <Button size="sm" disabled={slotLoading['business'] || !slotForms.business.orgId} onClick={() => handleSlotProvision('business')} className="h-7 text-xs">
+                  {slotLoading['business'] ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}Provision Business
                 </Button>
-                {slotResult['accountant'] && <p className="text-xs text-green-600 dark:text-green-400 font-mono">{slotResult['accountant']}</p>}
-                {slotError['accountant']  && <p className="text-xs text-destructive">{slotError['accountant']}</p>}
-              </div>
-              {/* Client */}
-              <div className="rounded-xl border border-border p-4 space-y-2 bg-muted/20">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Client — links to existing firm</p>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input value={slotForms.client.orgId} onChange={(e) => updateSlot('client','orgId',e.target.value)} placeholder="org_client..." className="font-mono text-xs h-8" />
-                  <Input value={slotForms.client.businessName} onChange={(e) => updateSlot('client','businessName',e.target.value)} placeholder="Client business name" className="text-xs h-8" />
-                  <Input value={slotForms.client.firmId} onChange={(e) => updateSlot('client','firmId',e.target.value)} placeholder="Firm ID (UUID)..." className="font-mono text-xs h-8" />
-                  <select value={slotForms.client.mode} onChange={(e) => updateSlot('client','mode',e.target.value)} className="rounded-lg border border-border bg-input text-foreground text-xs px-2 h-8">
-                    <option value="business">Business</option>
-                    <option value="freelancer">Freelancer</option>
-                  </select>
-                </div>
-                <Button size="sm" disabled={slotLoading['client'] || !slotForms.client.orgId || !slotForms.client.firmId} onClick={() => handleSlotProvision('client')} className="h-7 text-xs">
-                  {slotLoading['client'] ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : null}Provision Client
-                </Button>
-                {slotResult['client'] && <p className="text-xs text-green-600 dark:text-green-400 font-mono">{slotResult['client']}</p>}
-                {slotError['client']  && <p className="text-xs text-destructive">{slotError['client']}</p>}
+                {slotResult['business'] && <p className="text-xs text-green-600 dark:text-green-400 font-mono">{slotResult['business']}</p>}
+                {slotError['business']  && <p className="text-xs text-destructive">{slotError['business']}</p>}
               </div>
             </div>
           </div>

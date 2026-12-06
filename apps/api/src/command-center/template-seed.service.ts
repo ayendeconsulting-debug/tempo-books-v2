@@ -383,97 +383,6 @@ const TEMPLATES: SeedTemplate[] = [
 </body></html>`,
   },
 
-  // 7 -- staff_invite --------------------------------------------------------
-  {
-    name:        'staff_invite',
-    description: 'Invitation email sent to new firm staff members',
-    subject:     "You've been invited to join {{firm_name}} on Tempo Books",
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['first_name', 'firm_name', 'sign_up_url'],
-    html_body: wrap(`
-  ${hero('You\u2019ve been invited to join {{firm_name}} on Tempo Books.')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 16px;font-size:16px;color:#333333;">Hi {{first_name}},</p>
-    <p style="margin:0 0 16px;font-size:16px;color:#374151;">
-      You\u2019ve been invited to join <strong>{{firm_name}}</strong> on Tempo Books as a staff member.
-    </p>
-    <p style="margin:0 0 32px;font-size:16px;color:#374151;">
-      Click the button below to create your account and accept the invitation.
-    </p>
-    ${cta('Accept Invitation', '{{sign_up_url}}')}
-    <p style="margin:24px 0 0;font-size:14px;color:#6b7280;">
-      If you weren\u2019t expecting this invitation, you can safely ignore this email.
-    </p>
-  </td></tr>`),
-  },
-
-  // 8 -- access_request ------------------------------------------------------
-  {
-    name:        'access_request',
-    description: 'Sent to a client when an accountant firm requests edit access',
-    subject:     '{{firm_name}} has requested edit access to your books',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['firm_name', 'access_note', 'requested_expiry', 'approve_url', 'deny_url'],
-    html_body: wrap(`
-  ${hero('Edit access requested for your Tempo Books account.')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 16px;font-size:16px;color:#374151;">
-      <strong>{{firm_name}}</strong> has requested edit access to your Tempo Books account.
-    </p>
-    <table cellpadding="0" cellspacing="0"
-           style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:16px;margin:0 0 24px;width:100%;">
-      <tr><td style="padding-bottom:12px;">
-        <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;">Reason</p>
-        <p style="margin:0;font-size:15px;color:#111827;">{{access_note}}</p>
-      </td></tr>
-      <tr><td>
-        <p style="margin:0 0 4px;font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;">Requested until</p>
-        <p style="margin:0;font-size:15px;color:#111827;">{{requested_expiry}}</p>
-      </td></tr>
-    </table>
-    <table cellpadding="0" cellspacing="0"><tr>
-      <td style="padding-right:12px;">
-        <table cellpadding="0" cellspacing="0"><tr>
-          <td style="background:#0F6E56;border-radius:6px;">
-            <a href="{{approve_url}}"
-               style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;font-family:Arial,sans-serif;">
-              Approve Access
-            </a>
-          </td>
-        </tr></table>
-      </td>
-      <td>
-        <table cellpadding="0" cellspacing="0"><tr>
-          <td style="background:#ef4444;border-radius:6px;">
-            <a href="{{deny_url}}"
-               style="display:inline-block;padding:12px 24px;font-size:14px;font-weight:bold;color:#fff;text-decoration:none;font-family:Arial,sans-serif;">
-              Deny
-            </a>
-          </td>
-        </tr></table>
-      </td>
-    </tr></table>
-  </td></tr>`),
-  },
-
-  // 9 -- access_response -----------------------------------------------------
-  {
-    name:        'access_response',
-    description: 'Sent to accountant firm when client approves or denies access \u2014 status_colour and body_text pre-rendered',
-    subject:     'Edit access request {{status_word}} \u2014 Tempo Books',
-    from_email:  'noreply@gettempo.ca',
-    from_name:   'Tempo Books',
-    variables:   ['firm_name', 'status_word', 'status_colour', 'body_text', 'business_name'],
-    html_body: wrap(`
-  ${hero('Access Request \u2014 <span style="color:{{status_colour}};">{{status_word}}</span>', '#ffffff', '#111827', '#e5e7eb')}
-  <tr><td style="padding:36px 40px;">
-    <p style="margin:0 0 24px;font-size:16px;color:#374151;">{{body_text}}</p>
-    <p style="margin:0;font-size:13px;color:#6b7280;">Log in to Tempo Books to view your firm portal.</p>
-  </td></tr>`),
-  },
-
   // 10 -- trial_reminder_cron ------------------------------------------------
   {
     name:        'trial_reminder_cron',
@@ -1086,7 +995,7 @@ const TEMPLATES: SeedTemplate[] = [
   // 24 -- refund_processed ---------------------------------------------------
   {
     name:        'refund_processed',
-    description: 'Manual admin send after refund processed - firm-tier copy',
+    description: 'Manual admin send after refund processed',
     subject:     'Your Tempo Books refund has been processed',
     from_email:  'noreply@gettempo.ca',
     from_name:   'Tempo Books',
@@ -1102,9 +1011,8 @@ const TEMPLATES: SeedTemplate[] = [
     </p>
     <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.7;">{{refund_reason}}</p>
     <p style="margin:0 0 20px;font-size:16px;color:#333333;line-height:1.7;">
-      Your Tempo Books firm account has been closed. All firm and client data remains
-      available to you for 90 days so you can export records and complete any outstanding
-      client work in progress.
+      Your Tempo Books subscription has been closed. Your data remains available to you
+      for 90 days so you can export your records.
     </p>
     <p style="margin:0 0 28px;font-size:16px;color:#333333;line-height:1.7;">
       If there\u2019s anything we can do differently in the future, we\u2019d love to hear

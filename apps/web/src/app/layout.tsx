@@ -3,7 +3,6 @@ import { Inter } from 'next/font/google';
 import { ClerkProvider } from '@clerk/nextjs';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/theme-provider';
-import { BrandingProvider } from '@/components/branding-provider';
 import { PwaRegister } from '@/components/pwa-register';
 import './globals.css';
 
@@ -70,7 +69,6 @@ export default function RootLayout({
               `,
             }}
           />
-          <BrandingProvider>
             <ThemeProvider>
               {children}
               <Toaster
@@ -89,7 +87,6 @@ export default function RootLayout({
                 closeButton
               />
             </ThemeProvider>
-          </BrandingProvider>
           <PwaRegister />
         </body>
       </html>

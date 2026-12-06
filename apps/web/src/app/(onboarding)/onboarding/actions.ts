@@ -174,7 +174,7 @@ export async function acceptLegalDocuments(
 
 /* ── Phase 12 Step 6: Create Stripe checkout from onboarding ─────────────── */
 export async function createCheckoutSessionFromOnboarding(
-  plan: 'starter' | 'pro' | 'accountant',
+  plan: 'starter' | 'pro',
   billing_cycle: 'monthly' | 'annual',
 ): Promise<{ url?: string; error?: string }> {
   const res = await fetch(`${API_URL}/billing/create-checkout-session`, {
@@ -191,16 +191,8 @@ export async function createCheckoutSessionFromOnboarding(
   const cookieStore = await cookies();
 
   // Mark this checkout as coming from onboarding so /billing/success
-  // redirects correctly (to /accountant-setup for accountant plan, /banks otherwise)
+  // sends the user straight on to /banks
   cookieStore.set('onboarding_checkout', '1', {
-    maxAge: 60 * 30,
-    path: '/',
-    sameSite: 'lax',
-  });
-
-  // Store the selected plan so billing/success can route accountant users
-  // to /accountant-setup instead of /banks
-  cookieStore.set('onboarding_plan', plan, {
     maxAge: 60 * 30,
     path: '/',
     sameSite: 'lax',
