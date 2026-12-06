@@ -7,6 +7,7 @@ import type { SubscriptionStatusUI, SubscriptionView } from '@/lib/subscription-
 import { BillingSection } from '@/components/settings/billing-section';
 import { TeamSection, type TeamView } from '@/components/settings/team-section';
 import { AutopilotSection } from '@/components/settings/autopilot-section';
+import { ReferralSection, type MyReferral } from '@/components/settings/referral-section';
 import type { AutopilotStats, AutopilotSummary } from '@/lib/autopilot-types';
 import {
   Settings, Building2, User, ShieldCheck,
@@ -29,7 +30,7 @@ import {
 interface Province { id: string; province_code: string; province_name: string; hst_rate: number | null; gst_rate: number; is_hst_province: boolean; }
 interface Business { id: string; name: string; legal_name?: string; tax_id?: string; currency_code: string; fiscal_year_end: string; created_at: string; province_code?: string | null; hst_registration_number?: string | null; hst_reporting_frequency?: 'monthly' | 'quarterly' | 'annual' | null; mode?: 'business' | 'freelancer' | 'personal'; settings?: Record<string, any>; }
 type Subscription = SubscriptionView;
-interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; team: TeamView | null; autopilot?: { stats: AutopilotStats | null; summary: AutopilotSummary | null }; }
+interface SettingsClientProps { business: Business | null; subscription: Subscription | null; provinces: Province[]; team: TeamView | null; autopilot?: { stats: AutopilotStats | null; summary: AutopilotSummary | null }; referral?: MyReferral | null; }
 
 const selectCls = 'text-sm border border-border rounded-lg px-3 py-2 outline-none focus:border-accent-teal bg-background text-foreground';
 
@@ -292,7 +293,7 @@ function IntegritySection() {
   );
 }
 
-export function SettingsClient({ business, subscription, provinces, team, autopilot }: SettingsClientProps) {
+export function SettingsClient({ business, subscription, provinces, team, autopilot, referral }: SettingsClientProps) {
   const [showProfile, setShowProfile] = useState(false);
 
   return (
@@ -308,6 +309,7 @@ export function SettingsClient({ business, subscription, provinces, team, autopi
         <TaxSettingsSection business={business} provinces={provinces} />
         <BillingSection subscription={subscription} />
         <TeamSection team={team} />
+        <ReferralSection referral={referral ?? null} />
         <DisplaySection />
         <CurrencyRatesSection baseCurrency={business?.currency_code ?? 'CAD'} />
 

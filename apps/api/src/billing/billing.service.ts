@@ -151,6 +151,10 @@ export class BillingService {
       billing_cycle: dto.billing_cycle,
     };
 
+    // Phase 40.9 D: a friend who joined with a customer's link gets their first month discounted.
+    // Stripe allows either a fixed discount or promotion codes, not both.
+    const friendCoupon = existing?.stripe_subscription_id ? null : await this.referralsService.friendCouponFor(businessId, priceId);
+
     const session = await this.stripe.checkout.sessions.create({
       mode: 'subscription',
       customer: customerId,
@@ -158,7 +162,7 @@ export class BillingService {
       line_items: [{ price: priceId, quantity: 1 }],
       subscription_data: { metadata },
       metadata,
-      allow_promotion_codes: true,
+      ...(friendCoupon ? { discounts: [{ coupon: friendCoupon }] } : { allow_promotion_codes: true }),
       // Phase 40.9: unfinished checkouts expire after an hour so checkout recovery starts promptly.
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       success_url: this.frontendUrl() + '/billing/success?session_id={CHECKOUT_SESSION_ID}',
@@ -424,6 +428,8 @@ export class BillingService {
         return this.handlePaymentSucceeded(event.data.object as Stripe.Invoice, event.type);
       case 'invoice.upcoming':
         return this.handleInvoiceUpcoming(event.data.object as Stripe.Invoice);
+      case 'charge.refunded':
+        return this.handleChargeRefunded(event.data.object as Stripe.Charge);
       default:
         this.logger.log('Unhandled Stripe event: ' + event.type);
     }
@@ -655,14 +661,44 @@ export class BillingService {
       }
     }
     try {
-      await this.referralsService.processPaymentCommission(
-        row.business_id,
-        row.monthly_amount_cents ?? 0,
-        fromUnix(invoice.period_start) ?? new Date(),
-        fromUnix(invoice.period_end) ?? new Date(),
-      );
+      // Commission is on what the customer actually paid, before tax; held 30 days.
+      const line = invoice.lines?.data?.find((l) => l.period?.start && l.period?.end);
+      await this.referralsService.processPaymentCommission(row.business_id, {
+        invoiceId: invoice.id ?? null,
+        paidCents: Math.max(0, (invoice.amount_paid ?? 0) - (invoice.tax ?? 0)),
+        periodStart: fromUnix(line?.period?.start ?? invoice.period_start) ?? new Date(),
+        periodEnd: fromUnix(line?.period?.end ?? invoice.period_end) ?? new Date(),
+        customerId: refId(invoice.customer as any),
+      });
     } catch (err) {
       this.logger.error('Failed to process referral commission', err);
+    }
+  }
+
+  /**
+   * Phase 40.9 D: a refund takes back the partner commission on that
+   * payment (voided if not yet paid, otherwise a negative line on the next
+   * payout) and cancels a friend's pending referral credit.
+   */
+  private async handleChargeRefunded(charge: Stripe.Charge): Promise<void> {
+    const invoiceId = refId(charge.invoice as any);
+    if (!invoiceId) return;
+    try {
+      const tax = await this.invoiceTax(invoiceId);
+      const paid = Math.max(0, (charge.amount ?? 0) - tax);
+      const refunded = Math.min(paid, charge.amount_refunded ?? 0);
+      await this.referralsService.onRefund(invoiceId, paid, refunded);
+    } catch (err) {
+      this.logger.error('Failed to apply refund to referrals', err);
+    }
+  }
+
+  private async invoiceTax(invoiceId: string): Promise<number> {
+    try {
+      const inv = await this.stripe.invoices.retrieve(invoiceId);
+      return inv.tax ?? 0;
+    } catch {
+      return 0;
     }
   }
 

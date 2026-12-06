@@ -42,6 +42,23 @@ export class ReferralCommission {
   })
   status: CommissionStatus;
 
+  /** Phase 40.9 D: payable only after this (30 days after the payment, in case of refunds). */
+  @Column({ type: 'timestamp with time zone', default: () => "now() + interval '30 days'" })
+  hold_until: Date;
+
+  @Column({ type: 'varchar', length: 80, nullable: true })
+  stripe_invoice_id: string | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  payout_batch_id: string | null;
+
+  /** Refund cents already reflected (so a second refund event only adjusts the difference). */
+  @Column({ type: 'int', default: 0 })
+  refunded_cents: number;
+
+  @Column({ type: 'text', nullable: true })
+  note: string | null;
+
   /** Set when manually marked as paid */
   @Column({ type: 'timestamp with time zone', nullable: true })
   paid_at: Date | null;

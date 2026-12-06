@@ -25,6 +25,8 @@ const isPublicRoute = createRouteMatcher([
   '/select-org',
   '/unsubscribe(.*)',
   '/partner-dashboard(.*)',
+  '/partners(.*)',
+  '/api/public/partners(.*)',
   '/api/public/leads',
   '/api/public/unsubscribe(.*)',
 ]);

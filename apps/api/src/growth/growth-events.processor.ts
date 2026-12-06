@@ -25,7 +25,6 @@ const CONSENT_BY_EVENT: Partial<Record<GrowthEventType, ConsentType>> = {
   'lead.created': 'implied_inquiry',
   'lead.cold_created': 'cold',
   'partner.approved': 'implied_inquiry',
-  'referral.signed_up': 'implied_inquiry',
 };
 
 const KIND_BY_EVENT: Partial<Record<GrowthEventType, ContactInput['kind']>> = {
@@ -34,7 +33,8 @@ const KIND_BY_EVENT: Partial<Record<GrowthEventType, ContactInput['kind']>> = {
   'subscription.cancelled': 'customer', 'ai.cap_warning': 'customer', 'ai.cap_reached': 'customer',
   'bank.not_connected': 'customer', 'plan.limit_reached': 'customer', 'autopilot.first_win': 'customer',
   'lead.created': 'lead', 'lead.cold_created': 'lead', 'lead.scored_hot': 'lead', 'lead.replied': 'lead',
-  'partner.approved': 'partner', 'referral.signed_up': 'customer',
+  // referral.signed_up is sent for the partner (their link worked), so it ends partner onboarding.
+  'partner.approved': 'partner', 'referral.signed_up': 'partner',
 };
 
 /**
