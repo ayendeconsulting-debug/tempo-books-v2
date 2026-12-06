@@ -1,8 +1,6 @@
-import type { Metadata } from 'next';
-import { AutomationsClient } from './automations-client';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Automations' };
-
+/** Phase 40.9: automations became journeys. */
 export default function AutomationsPage() {
-  return <AutomationsClient />;
+  redirect('/growth/journeys');
 }

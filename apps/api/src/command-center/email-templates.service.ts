@@ -76,7 +76,8 @@ export class EmailTemplatesService {
     if (dto.subject !== undefined && (!dto.subject.trim() || dto.subject.length > 200)) throw new BadRequestException('Subject is required (200 characters max).');
   }
 
-  async create(dto: CreateTemplateDto, actor?: string): Promise<EmailTemplate> {
+  /** needsApproval: AI-drafted copy; it can't be sent until a person approves it. */
+  async create(dto: CreateTemplateDto, actor?: string, opts: { needsApproval?: boolean } = {}): Promise<EmailTemplate> {
     const name = (dto.name ?? '').trim();
     if (!/^[a-z0-9_]{3,80}$/.test(name)) throw new BadRequestException('Name: 3-80 lowercase letters, numbers or underscores.');
     this.check(dto);
@@ -93,8 +94,9 @@ export class EmailTemplatesService {
       from_email: dto.from_email?.trim() || 'hello@gettempo.ca',
       from_name: dto.from_name?.trim() || 'Tempo Books',
       is_active: true,
-      approved_at: new Date(),
-      approved_by: actor ?? null,
+      needs_approval: !!opts.needsApproval,
+      approved_at: opts.needsApproval ? null : new Date(),
+      approved_by: opts.needsApproval ? null : actor ?? null,
       version: 1,
     }));
   }

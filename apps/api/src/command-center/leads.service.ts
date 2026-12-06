@@ -6,7 +6,7 @@ import { Queue } from 'bullmq';
 import { ConfigService } from '@nestjs/config';
 import { Lead, LeadStatus, LeadType, EnrichmentStatus } from './lead.entity';
 import { MailerService } from './mailer.service';
-import { AutomationsService } from './automations.service';
+import { GrowthBus } from '../growth/growth-bus';
 
 export interface CreateLeadDto {
   first_name: string;
@@ -50,7 +50,7 @@ export class LeadsService {
   constructor(
     @InjectRepository(Lead)
     private readonly repo: Repository<Lead>,
-    private readonly automationsService: AutomationsService,
+    private readonly bus: GrowthBus,
     private readonly mailer: MailerService,
     @InjectQueue('lead-enrichment')
     private readonly enrichmentQueue: Queue,
@@ -92,18 +92,7 @@ export class LeadsService {
     }
 
     if (isNew && lead.type === 'cold') {
-      try {
-        await this.automationsService.fireRules('lead.cold_created', {
-          email:      lead.email,
-          first_name: lead.first_name,
-          last_name:  lead.last_name,
-          company:    lead.company ?? '',
-        });
-      } catch (err) {
-        this.logger.error(
-          `lead.cold_created automation failed for ${lead.email}: ${(err as Error).message}`,
-        );
-      }
+      this.bus.emit('lead.cold_created', this.eventPayload(lead));
     }
 
     if (isNew && lead.type === 'inbound') {
@@ -112,12 +101,7 @@ export class LeadsService {
           firstName: lead.first_name || 'there',
           bookUrl: `${this.mailer.appUrl()}/pricing`,
         }, { trigger: 'lead.created' });
-        await this.automationsService.fireRules('lead.created', {
-          email:      lead.email,
-          first_name: lead.first_name,
-          last_name:  lead.last_name,
-          company:    lead.company ?? '',
-        });
+        this.bus.emit('lead.created', this.eventPayload(lead));
       } catch (err) {
         this.logger.error(
           `lead.created automation failed for ${lead.email}: ${(err as Error).message}`,
@@ -130,6 +114,16 @@ export class LeadsService {
     }
 
     return lead;
+  }
+
+  /** Growth event payload for a lead (journeys, consent, UTM kept for revenue by source). */
+  private eventPayload(lead: Lead) {
+    return {
+      email: lead.email, first_name: lead.first_name, last_name: lead.last_name, company: lead.company ?? null,
+      lead_id: lead.id, lead_type: lead.type, source: lead.source,
+      utm_source: lead.utm_source ?? null, utm_medium: lead.utm_medium ?? null, utm_campaign: lead.utm_campaign ?? null,
+      consent_source: `lead form: ${lead.source}`,
+    };
   }
 
   private async enqueueEnrichment(lead: Lead): Promise<void> {
@@ -176,7 +170,11 @@ export class LeadsService {
   async update(id: string, dto: UpdateLeadDto): Promise<Lead> {
     const lead = await this.repo.findOne({ where: { id, deleted_at: IsNull() } });
     if (!lead) throw new NotFoundException('Lead not found');
+    const before = lead.status;
     Object.assign(lead, dto);
+    if (dto.status === 'contacted' && before !== 'contacted') {
+      this.bus.emit('lead.replied', { email: lead.email, lead_id: lead.id });
+    }
     if (dto.status === 'converted' && !lead.converted_at) {
       lead.converted_at = new Date();
     }

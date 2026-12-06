@@ -37,6 +37,8 @@ export function CampaignWizard({
   const [when, setWhen] = React.useState<'now' | 'later'>('now');
   const [day, setDay] = React.useState('');
   const [time, setTime] = React.useState('09:00');
+  const [recurrence, setRecurrence] = React.useState<'none' | 'weekly' | 'monthly'>('none');
+  const [subjectB, setSubjectB] = React.useState('');
   const [busy, setBusy] = React.useState(false);
 
   const seg = segments.find((s) => s.key === segKey);
@@ -60,7 +62,7 @@ export function CampaignWizard({
 
   function reset() {
     setI(0); setSegKey(''); setTplId(''); setLeads(null); setPicked(new Set()); setSearch(''); setVals({});
-    setName(''); setWhen('now'); setDay(''); setTime('09:00');
+    setName(''); setWhen('now'); setDay(''); setTime('09:00'); setRecurrence('none'); setSubjectB('');
   }
   function close() { onOpenChange(false); reset(); }
 
@@ -75,6 +77,8 @@ export function CampaignWizard({
   function payload() {
     const p: Record<string, unknown> = { name: name.trim(), template_id: tplId, segment_key: segKey };
     if (when === 'later' && day) p.scheduled_at = new Date(`${day}T${time}`).toISOString();
+    if (recurrence !== 'none') p.recurrence = recurrence;
+    if (subjectB.trim()) p.subject_b = subjectB.trim();
     if (leadType) {
       p.recipient_variables = Object.fromEntries(chosen.map((l) => [l.email, leadVars(l, tpl?.variables ?? [])]));
       p.recipient_filter = chosen.map((l) => l.email);
@@ -85,29 +89,39 @@ export function CampaignWizard({
   async function create(andSend: boolean) {
     if (!name.trim()) { toast.error('Give the campaign a name'); return; }
     if (when === 'later' && !day) { toast.error('Pick a date to send'); return; }
-    const go = async () => {
-      setBusy(true);
-      try {
-        const c = await apiPost<{ id: string }>('admin/campaigns', payload());
-        if (andSend && when === 'now') await apiPost(`admin/campaigns/${c.id}/send`);
-        toast.success(!andSend ? 'Draft saved' : when === 'later' ? 'Campaign scheduled' : 'Campaign is sending');
-        onCreated();
-        close();
-      } catch (e) { toast.error('Could not create the campaign', { description: errMsg(e) }); throw e; }
-      finally { setBusy(false); }
-    };
-    if (!andSend) { void go().catch(() => {}); return; }
+    // 1) Save as a draft. 2) Ask the server who it would go to right now. 3) Confirm (type the count for large sends). 4) Send or schedule.
+    setBusy(true);
+    let c: { id: string };
+    let pre: { count: number; needs_confirmation: boolean };
+    try {
+      c = await apiPost<{ id: string }>('admin/campaigns', payload());
+      if (!andSend) { toast.success('Draft saved'); onCreated(); close(); return; }
+      pre = await api<{ count: number; needs_confirmation: boolean }>(`admin/campaigns/${c.id}/preflight`);
+    } catch (e) { toast.error('Could not create the campaign', { description: errMsg(e) }); return; }
+    finally { setBusy(false); }
+    onCreated();
+    const later = when === 'later' || recurrence !== 'none';
+    const word = pre.needs_confirmation ? String(pre.count) : 'send';
     confirm({
-      title: when === 'later' ? 'Schedule this campaign?' : 'Send this campaign now?',
-      typeToConfirm: 'send', confirmLabel: when === 'later' ? 'Schedule' : 'Send emails',
-      description: when === 'later' ? 'It sends on its own at the time below unless you cancel it.' : 'Emails go out right away and cannot be recalled.',
+      title: later ? 'Schedule this campaign?' : 'Send this campaign now?',
+      typeToConfirm: word, confirmLabel: later ? 'Schedule' : 'Send emails',
+      description: `${later ? 'It sends on its own unless you cancel it.' : 'Emails go out right away and cannot be recalled.'} Only people with consent get it; nobody gets the same campaign twice.${pre.needs_confirmation ? ` This is a large send: type ${pre.count} to confirm.` : ''} If you stop here it stays as a draft.`,
       details: [
         { label: 'Audience', value: seg?.label ?? segKey },
-        { label: 'Recipients', value: count(recipients) },
+        { label: 'Recipients now', value: count(pre.count) },
         { label: 'Template', value: <span className="font-mono text-[12px]">{tpl?.name}</span> },
-        ...(when === 'later' ? [{ label: 'Sends', value: new Date(`${day}T${time}`).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }] : []),
+        ...(subjectB.trim() ? [{ label: 'Subject test', value: 'A/B on 20%, winner after 4 hours' }] : []),
+        ...(recurrence !== 'none' ? [{ label: 'Repeats', value: recurrence === 'weekly' ? 'Every week (new people only)' : 'Every month (new people only)' }] : []),
+        ...(when === 'later' ? [{ label: 'First send', value: new Date(`${day}T${time}`).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' }) }] : []),
       ],
-    }, () => go().catch(() => {}));
+    }, async () => {
+      try {
+        await apiPost(`admin/campaigns/${c.id}/send`, { confirm: pre.count });
+        toast.success(later ? 'Campaign scheduled' : 'Campaign is sending');
+        onCreated();
+        close();
+      } catch (e) { toast.error('Could not send', { description: errMsg(e) }); }
+    });
   }
 
   const nextOk = step === 'audience' ? !!segKey : step === 'template' ? !!tplId : step === 'people' ? picked.size > 0 : true;
@@ -219,6 +233,16 @@ export function CampaignWizard({
                       {w === 'now' ? 'Right away' : 'Schedule'}
                     </button>
                   ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Repeat" hint="Each run goes only to people who have not had it.">
+                    <select value={recurrence} onChange={(e) => setRecurrence(e.target.value as typeof recurrence)} className={inputCls}>
+                      <option value="none">Once</option><option value="weekly">Every week</option><option value="monthly">Every month</option>
+                    </select>
+                  </Field>
+                  <Field label="Subject B (optional)" hint="Tests on 20%, then sends the winner.">
+                    <input value={subjectB} onChange={(e) => setSubjectB(e.target.value)} placeholder={tpl?.subject} className={inputCls} />
+                  </Field>
                 </div>
                 {when === 'later' ? (
                   <div className="grid grid-cols-2 gap-3">

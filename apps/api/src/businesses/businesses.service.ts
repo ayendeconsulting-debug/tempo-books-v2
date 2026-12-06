@@ -9,7 +9,7 @@ import { PLAN_MODE, type Plan } from '@tempo/core';
 import { TaxSeedService } from '../reports/services/tax-seed.service';
 import { ProvinceConfigService } from '../reports/services/province-config.service';
 import { MailerService } from '../command-center/mailer.service';
-import { AutomationsService } from '../command-center/automations.service';
+import { GrowthBus } from '../growth/growth-bus';
 
 type AccountTypeStr = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 
@@ -76,7 +76,7 @@ export class BusinessesService {
     private readonly config: ConfigService,
     private readonly taxSeedService: TaxSeedService,
     private readonly provinceConfigService: ProvinceConfigService,
-    private readonly automationsService: AutomationsService,
+    private readonly bus: GrowthBus,
     private readonly mailer: MailerService,
   ) {}
 
@@ -128,7 +128,7 @@ export class BusinessesService {
     // bug to be addressed in Phase 33), so cancel calls never reach this point.
     const isNowOnboarded = saved.settings?.mode_selected === true;
     if (!wasOnboarded && isNowOnboarded && clerkUserId) {
-      void this.fireOnboardingCompleted(clerkUserId);
+      void this.fireOnboardingCompleted(clerkUserId, saved.id);
     }
 
     return saved;
@@ -166,7 +166,7 @@ export class BusinessesService {
 
   // Phase 32b: fetch verified user details from Clerk and fire automation rules.
   // Fire-and-forget; swallow errors so onboarding write never fails on email issues.
-  private async fireOnboardingCompleted(clerkUserId: string): Promise<void> {
+  private async fireOnboardingCompleted(clerkUserId: string, businessId: string): Promise<void> {
     try {
       const secretKey = this.config.get<string>('CLERK_SECRET_KEY') ?? '';
       if (!secretKey) {
@@ -196,10 +196,11 @@ export class BusinessesService {
         connectBankUrl: `${app}/settings`,
       }, { trigger: 'onboarding.completed' });
 
-      await this.automationsService.fireRules('onboarding.completed', {
+      this.bus.emit('onboarding.completed', {
         email,
-        first_name: user.firstName ?? '',
-        last_name:  user.lastName  ?? '',
+        first_name: user.firstName ?? null,
+        last_name:  user.lastName  ?? null,
+        business_id: businessId,
       });
     } catch (err: any) {
       this.logger.error(`fireOnboardingCompleted ${clerkUserId}: ERROR - ${err.message}`, err.stack);

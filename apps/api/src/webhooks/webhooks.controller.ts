@@ -6,7 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 import { Webhook } from 'svix';
 import { Public } from '../auth/public.decorator';
-import { AutomationsService } from '../command-center/automations.service';
+import { GrowthBus } from '../growth/growth-bus';
 import { MailerService } from '../command-center/mailer.service';
 
 interface ClerkEmailAddress {
@@ -45,7 +45,7 @@ export class WebhooksController {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly automationsService: AutomationsService,
+    private readonly bus: GrowthBus,
     private readonly mailer: MailerService,
   ) {
     const secret = this.configService.get<string>('CLERK_WEBHOOK_SECRET') ?? '';
@@ -110,19 +110,8 @@ export class WebhooksController {
 
     this.logger.log(`New signup: ${fullName} (${email})`);
 
-    // 1 ── Fire automation rules (e.g. signup_welcome template if configured)
-    try {
-      await this.automationsService.fireRules('user.created', {
-        email,
-        first_name:    firstName,
-        last_name:     lastName,
-        business_name: fullName,
-      });
-    } catch (err) {
-      this.logger.error(
-        `Automation rules failed for user.created (${email}): ${(err as Error).message}`,
-      );
-    }
+    // 1 ── Growth event (contact + consent; journeys may start)
+    this.bus.emit('user.signed_up', { email, first_name: firstName || null, last_name: lastName || null, consent_source: 'sign-up' });
 
     // 2 ── Admin alert, always sent (shared layout)
     await this.mailer.send('admin_signup_alert', this.adminEmail, {

@@ -23,7 +23,7 @@ export const NAV: NavGroup[] = [
       { href: '/growth/campaigns', label: 'Campaigns', icon: Megaphone },
       { href: '/growth/templates', label: 'Email templates', icon: Mail },
       { href: '/growth/emails', label: 'Email previews', icon: MailCheck },
-      { href: '/growth/automations', label: 'Automations', icon: Workflow },
+      { href: '/growth/journeys', label: 'Journeys', icon: Workflow },
       { href: '/growth/referrals', label: 'Referrals', icon: Link2 },
     ],
   },

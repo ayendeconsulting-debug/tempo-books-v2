@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { Lead, EnrichmentStatus } from './lead.entity';
 import { MailerService } from './mailer.service';
+import { GrowthBus } from '../growth/growth-bus';
 import { LlmService } from '../ai/services/llm.service';
 
 interface ApolloPerson {
@@ -53,6 +54,7 @@ export class LeadEnrichmentService {
     private readonly llmService: LlmService,
     private readonly configService: ConfigService,
     private readonly mailer: MailerService,
+    private readonly bus: GrowthBus,
   ) {
   }
 
@@ -116,6 +118,10 @@ export class LeadEnrichmentService {
       await this.sendEmailAlert(lead, scoreResult);
     } catch (err) {
       this.logger.error(`Email alert failed for ${leadId}: ${(err as Error).message}`);
+    }
+
+    if (scoreResult.score >= 7) {
+      this.bus.emit('lead.scored_hot', { email: lead.email, lead_id: lead.id, score: scoreResult.score, company: lead.company ?? null });
     }
 
     if (scoreResult.score >= 8) {

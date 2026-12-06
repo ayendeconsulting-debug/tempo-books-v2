@@ -26,7 +26,7 @@ describe('PlanGuard', () => {
       { business_id: 'biz', plan: 'business', status: 'past_due' },
       { business_id: 'unpaid', plan: 'business', status: 'incomplete' },
     ] as any);
-    guard = new PlanGuard(new Reflector(), repo as any);
+    guard = new PlanGuard(new Reflector(), repo as any, { planLimit: jest.fn(), aiUsage: jest.fn() } as any);
   });
 
   it('lets untagged routes through', async () => {

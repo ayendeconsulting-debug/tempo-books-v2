@@ -46,7 +46,8 @@ export class EmailSendLog {
   @Column({ type: 'uuid', nullable: true })
   journey_id: string | null;
 
-  @Column({ type: 'uuid', nullable: true })
+  /** Step ids are short stable strings inside the journey's steps json. */
+  @Column({ type: 'varchar', length: 40, nullable: true })
   journey_step_id: string | null;
 
   @Column({ type: 'uuid', nullable: true })

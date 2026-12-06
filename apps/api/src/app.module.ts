@@ -31,6 +31,8 @@ import { FiscalYearModule } from './fiscal-year/fiscal-year.module';
 import { CcaModule } from './cca/cca.module';
 import { VehicleModule } from './vehicle/vehicle.module';
 import { CommandCenterModule } from './command-center/command-center.module';
+import { GrowthBusModule } from './growth/growth-bus';
+import { GrowthModule } from './growth/growth.module';
 import { WebhooksModule } from './webhooks/webhooks.module';
 import { ReferralsModule } from './referrals/referrals.module';
 import { NotificationsModule } from './notifications/notifications.module';
@@ -87,7 +89,9 @@ function getRedisBullMQConnection() {
     FiscalYearModule,
     CcaModule,
     VehicleModule,
+    GrowthBusModule,
     CommandCenterModule,
+    GrowthModule,
     WebhooksModule,
     ReferralsModule,
     NotificationsModule,
