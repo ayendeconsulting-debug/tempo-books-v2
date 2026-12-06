@@ -14,13 +14,13 @@ export default function SignInPage() {
         forceRedirectUrl="/"
         appearance={{
           elements: {
-            rootBox: 'w-full',
-            cardBox: 'w-full shadow-none',
-            card: 'shadow-none border-0 bg-transparent p-0',
-            headerTitle: 'hidden',
-            headerSubtitle: 'hidden',
-            footer: 'hidden',
-            footerAction: 'hidden',
+            rootBox: 'w-full!',
+            cardBox: 'w-full! max-w-none! shadow-none! border-0! rounded-none! bg-transparent!',
+            card: 'shadow-none! border-0! bg-transparent! p-0! gap-6!',
+            logoBox: 'hidden!',
+            header: 'hidden!',
+            footer: 'bg-transparent! bg-none!',
+            footerAction: 'hidden!',
           },
           variables: { colorPrimary: '#0E5E6F', fontFamily: 'var(--font-inter), Inter, sans-serif', borderRadius: '8px' },
         }}

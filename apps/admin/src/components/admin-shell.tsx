@@ -143,7 +143,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="ml-auto flex items-center gap-2">
               <EnvBadge />
               <ThemeButton />
-              <UserButton appearance={{ elements: { avatarBox: 'h-8 w-8' } }} />
+              <UserButton appearance={{ elements: { avatarBox: 'h-8! w-8!' } }} />
             </div>
           </header>
           <main className="flex-1 overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom)]">{children}</main>
