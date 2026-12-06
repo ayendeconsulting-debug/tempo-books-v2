@@ -7,7 +7,6 @@ import { ArrowLeftRight, CheckCheck, Home, Menu, Sparkles } from 'lucide-react';
 import { Logo, NavTree, Sidebar, ThemeToggle } from '@/components/sidebar';
 import { AiChatWidget } from '@/components/ai-chat-widget';
 import { BusinessSwitcher } from '@/components/business-switcher';
-import { AdminPortalLink } from '@/components/admin-portal-link';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from '@tempo/ui/sheet';
 import { cn } from '@/lib/utils';
 import { HOME_HREF } from '@/lib/nav';
@@ -17,7 +16,6 @@ import type { Plan } from '@tempo/core';
 interface AppShellProps {
   mode: BusinessMode;
   plan: Plan | null;
-  showAll?: boolean;
   children: React.ReactNode;
 }
 
@@ -26,7 +24,7 @@ interface AppShellProps {
  * an AI assistant button in the header (Ctrl K / Cmd K). Phone: a bottom
  * bar (Home, Transactions, Review, Menu) and a menu sheet with the groups.
  */
-export function AppShell({ mode, plan, showAll = false, children }: AppShellProps) {
+export function AppShell({ mode, plan, children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const isMac = useSyncExternalStore(noopSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => false);
@@ -47,13 +45,12 @@ export function AppShell({ mode, plan, showAll = false, children }: AppShellProp
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
-      <Sidebar mode={mode} plan={plan} showAll={showAll} />
+      <Sidebar mode={mode} plan={plan} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-14 flex-shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 md:px-6">
           <div className="md:hidden"><Logo mode={mode} /></div>
           <div className="hidden min-w-0 md:block"><BusinessSwitcher variant="header" /></div>
           <div className="flex flex-shrink-0 items-center gap-2">
-            <div className="hidden md:block"><AdminPortalLink variant="header" /></div>
             <button type="button" onClick={() => setAiOpen((v) => !v)} aria-expanded={aiOpen}
               aria-keyshortcuts="Control+K Meta+K"
               className={cn('flex min-h-[44px] items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium transition-colors',
@@ -83,9 +80,8 @@ export function AppShell({ mode, plan, showAll = false, children }: AppShellProp
           </SheetHeader>
           <div className="border-b border-border"><BusinessSwitcher /></div>
           <SheetBody className="px-3 py-2">
-            <NavTree mode={mode} plan={plan} showAll={showAll} onNavigate={() => setMenuOpen(false)} />
+            <NavTree mode={mode} plan={plan} onNavigate={() => setMenuOpen(false)} />
           </SheetBody>
-          <AdminPortalLink onClose={() => setMenuOpen(false)} />
           <div className="border-t border-border px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <ThemeToggle />
           </div>

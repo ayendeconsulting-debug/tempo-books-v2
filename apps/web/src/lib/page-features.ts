@@ -46,9 +46,8 @@ export function featureForPath(pathname: string): Feature | null {
   return best ? best[1] : null;
 }
 
-/** Can this plan open the page? A null plan (platform admin, loading) shows everything. */
-export function canOpenPath(plan: Plan | null | undefined, pathname: string, showAll = false): boolean {
-  if (showAll) return true;
+/** Can this plan open the page? */
+export function canOpenPath(plan: Plan | null | undefined, pathname: string): boolean {
   const feature = featureForPath(pathname);
   return !feature || hasFeature(plan ?? null, feature);
 }

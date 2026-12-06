@@ -2,7 +2,7 @@
 
 import { useRef, useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser, useOrganization, useOrganizationList } from '@clerk/nextjs';
+import { useOrganization, useOrganizationList } from '@clerk/nextjs';
 import { ChevronDown, Check, Loader2, Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 export function BusinessSwitcher({ variant = 'panel' }: { variant?: 'panel' | 'header' } = {}) {
   const header = variant === 'header';
   const router = useRouter();
-  const { user } = useUser();
   const { organization } = useOrganization();
   const { userMemberships, setActive } = useOrganizationList({ userMemberships: { infinite: true } });
 
@@ -20,8 +19,6 @@ export function BusinessSwitcher({ variant = 'panel' }: { variant?: 'panel' | 'h
 
   const orgs        = userMemberships?.data ?? [];
   const hasMultiple = orgs.length > 1;
-
-  const isPlatformAdmin = (user?.publicMetadata as any)?.platform_role === 'admin';
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -36,7 +33,7 @@ export function BusinessSwitcher({ variant = 'panel' }: { variant?: 'panel' | 'h
     setOpen(false);
     startSwitch(async () => {
       await setActive?.({ organization: orgId });
-      router.push(isPlatformAdmin ? '/admin' : '/dashboard');
+      router.push('/dashboard');
       router.refresh();
     });
   }

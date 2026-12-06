@@ -85,16 +85,10 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { userId, orgId, orgSlug, getToken, sessionClaims } = await auth();
+  const { userId, orgId, orgSlug, getToken } = await auth();
 
   if (!userId) redirect('/sign-in');
   if (!orgId)  redirect('/select-org');
-
-  // ── Platform admin bypass ──────────────────────────────────────────────────
-  // Users with platform_role: 'admin' in Clerk publicMetadata skip all gates.
-  // Set via Clerk Dashboard → Users → Public Metadata → { "platform_role": "admin" }
-  const platformRole = (sessionClaims as any)?.platform_role;
-  const isPlatformAdmin = platformRole === 'admin' || platformRole === 'demo';
 
   await provisionBusiness(orgId, orgSlug ?? 'My Business');
 
@@ -110,17 +104,16 @@ export default async function AppLayout({
       getBillingAlerts(token),
     ]);
 
-    if (!isPlatformAdmin) {
-      // ── Payment gate (Phase 40.3: no free trial) ───────────────────────────
-      // The app opens only after the plan is paid for. Onboarding ends at
-      // Stripe Checkout, so an unpaid business goes back to onboarding.
-      // Read-only and cancelled businesses can still view and export.
-      const exempt = ['/billing/success', '/billing/cancel', '/admin'];
-      const pathname = (await headers()).get('x-pathname') ?? '';
-      const paid = subscription && subscription.status !== 'none' && subscription.status !== 'incomplete';
-      if (business && !paid && !exempt.some((p) => pathname.startsWith(p))) {
-        redirect('/onboarding');
-      }
+    // ── Payment gate (Phase 40.3: no free trial) ─────────────────────────────
+    // The app opens only after the plan is paid for. Onboarding ends at
+    // Stripe Checkout, so an unpaid business goes back to onboarding.
+    // Read-only and cancelled businesses can still view and export.
+    // Phase 40.7: no platform-role bypass; demo businesses are comp plans.
+    const exempt = ['/billing/success', '/billing/cancel'];
+    const pathname = (await headers()).get('x-pathname') ?? '';
+    const paid = subscription && subscription.status !== 'none' && subscription.status !== 'incomplete';
+    if (business && !paid && !exempt.some((p) => pathname.startsWith(p))) {
+      redirect('/onboarding');
     }
   }
 
@@ -128,10 +121,10 @@ export default async function AppLayout({
   const live = subscription && subscription.status !== 'none' && subscription.status !== 'incomplete';
   const plan: Plan | null = live && isPlan(subscription?.plan) ? subscription!.plan as Plan : null;
   const pathname = (await headers()).get('x-pathname') ?? '';
-  const blockedFeature = !isPlatformAdmin && !canOpenPath(plan, pathname) ? featureForPath(pathname) : null;
+  const blockedFeature = !canOpenPath(plan, pathname) ? featureForPath(pathname) : null;
 
   return (
-    <AppShell mode={mode} plan={plan} showAll={isPlatformAdmin}>
+    <AppShell mode={mode} plan={plan}>
       <AlertBanner alerts={alerts} />
       {blockedFeature ? <PlanUpgradePrompt feature={blockedFeature} plan={plan} /> : children}
     </AppShell>
