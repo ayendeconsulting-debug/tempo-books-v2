@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Pencil } from 'lucide-react';
 import { Button } from '@tempo/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@tempo/ui/dialog';
+import { cn } from '@tempo/ui/utils';
 import { Pill, Segmented } from '@/components/kit';
 
 /* Shapes from the Command Center API (Phase 25/36), shared by the Growth pages. */
@@ -28,13 +29,79 @@ export interface EmailTemplate {
   created_at: string; updated_at: string;
 }
 
+export type Recurrence = 'none' | 'weekly' | 'monthly';
 export interface Campaign {
   id: string; name: string; template_id: string; template?: EmailTemplate; segment_key: string;
-  status: 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
+  status: 'draft' | 'scheduled' | 'testing' | 'sending' | 'sent' | 'active' | 'paused' | 'cancelled';
   recipient_count: number; scheduled_at: string | null; sent_at: string | null; created_at: string;
+  recurrence: Recurrence; next_run_at: string | null; last_run_at: string | null; run_count: number;
+  subject_b: string | null; ab_test_pct: number; ab_decide_hours: number; ab_winner: 'a' | 'b' | null; ab_decide_at: string | null;
 }
 
-export interface CampaignRecipient { id: string; email: string; business_name: string | null; status: 'pending' | 'sent' | 'failed'; sent_at: string | null; error_message: string | null }
+export interface CampaignRecipient { id: string; email: string; business_name: string | null; status: 'pending' | 'held' | 'sent' | 'failed' | 'skipped'; sent_at: string | null; error_message: string | null; variant: 'a' | 'b' | null; run_number: number }
+
+/** Delivery results from Resend webhooks. */
+export interface SendStats { sent: number; delivered: number; opened: number; clicked: number; bounced: number; complained: number; unsubscribed: number; converted: number; failed?: number; skipped?: number }
+export interface CampaignResults {
+  campaign: { id: string; status: Campaign['status']; subject_b: string | null; ab_winner: 'a' | 'b' | null; run_count: number; next_run_at: string | null };
+  variants: (SendStats & { variant: string })[];
+  recipients: { status: string; n: number }[];
+}
+
+/* ── Journeys (40.9 B) ─────────────────────────────────────────────────── */
+
+export type Goto = 'next' | 'exit' | { step: string };
+export type ConditionKind = 'has_bank' | 'is_paying' | 'past_due' | 'plan_is' | 'has_tag' | 'opened_previous' | 'clicked_previous' | 'autopilot_active';
+export type JourneyStep =
+  | { id: string; type: 'send'; template_key?: string; template_id?: string; email_id?: string; props?: Record<string, unknown>; subject_b?: string }
+  | { id: string; type: 'wait'; minutes: number }
+  | { id: string; type: 'condition'; check: { kind: ConditionKind; value?: string }; if_true?: Goto; if_false?: Goto }
+  | { id: string; type: 'tag'; add?: string[]; remove?: string[] }
+  | { id: string; type: 'update_lead'; status: LeadStatus };
+export type JourneyKind = 'marketing' | 'transactional' | 'cold';
+export interface Journey {
+  id: string; key: string | null; name: string; description: string | null; trigger_event: string;
+  trigger_filter: Record<string, unknown> | null; goal_events: string[]; kind: JourneyKind; reentry_days: number | null;
+  steps: JourneyStep[]; is_active: boolean; activated_at: string | null; created_at: string; updated_at: string;
+}
+export interface JourneyEnrollmentStats { journey_id: string; active: number; completed: number; exited: number; goals: number; total: number }
+export interface StepStats extends SendStats { id: string; step_id: string | null; variant: string | null }
+export interface JourneyEnrollment {
+  id: string; email: string; status: 'active' | 'completed' | 'exited'; step_index: number; next_run_at: string | null;
+  exit_reason: string | null; last_error: string | null; enrolled_at: string; finished_at: string | null;
+}
+export interface GrowthCatalog {
+  events: { key: string; label: string }[];
+  conditions: { kind: ConditionKind; label: string; needsValue?: boolean }[];
+  emails: { id: string; name: string; category: 'transactional' | 'marketing' }[];
+}
+export interface GrowthSettings {
+  paused: boolean; daily_cap: number; marketing_gap_days: number; window_start_hour: number; window_end_hour: number;
+  default_timezone: string; large_send_threshold: number; wait_scale: number; test_mode: boolean;
+  bank_reminder_days: number; lead_lost_days: number; updated_at: string;
+}
+export interface GrowthOverview {
+  paused: boolean; test_mode: boolean; wait_scale: number; daily_cap: number; marketing_sent_today: number; active_enrollments: number;
+  contacts: { total: number; mailable: number; express: number; implied: number; expired: number; cold: number; unsubscribed: number; bounced: number };
+  journeys: { live: number; total: number };
+}
+
+export const KIND_LABELS: Record<JourneyKind, string> = {
+  marketing: 'Marketing', transactional: 'Account notice', cold: 'Cold outreach',
+};
+
+/** Percent helper for results tables. */
+export function pct(n: number, of: number) { return of ? `${Math.round((n / of) * 1000) / 10}%` : '—'; }
+
+/** On/off switch (accessible). */
+export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: () => void; label: string; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onChange}
+      className={cn('relative h-6 w-10 flex-shrink-0 rounded-full transition-colors disabled:opacity-50', on ? 'bg-primary' : 'bg-muted-foreground/30')}>
+      <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-card shadow transition-transform', on ? 'translate-x-[18px]' : 'translate-x-0.5')} />
+    </button>
+  );
+}
 export interface SegmentInfo { key: string; label: string; description: string; count: number }
 
 export type LeadStatus = 'new' | 'contacted' | 'nurturing' | 'converted' | 'lost';
@@ -48,25 +115,13 @@ export interface Lead {
   enrichment_status: 'pending' | 'complete' | 'failed' | 'skipped' | null; enrichment_error: string | null;
 }
 
-export interface AutomationRule { id: string; name: string; trigger_event: string; template_id: string; delay_minutes: number; is_active: boolean; created_at: string }
-
 export const LEAD_STATUSES: LeadStatus[] = ['new', 'contacted', 'nurturing', 'converted', 'lost'];
 export const LEAD_TYPES: LeadType[] = ['inbound', 'cold', 'partnership'];
 
-export const TRIGGER_LABELS: Record<string, string> = {
-  'user.created': 'New sign-up',
-  'payment.failed': 'Payment failed',
-  'cart.abandoned': 'Checkout not finished',
-  'lead.created': 'New lead from the website form',
-  'lead.cold_created': 'New cold lead added by hand',
-  'upcoming.payment': 'Payment coming up',
-  'ai.cap_warning': 'AI allowance nearly used',
-  'subscription.cancelled': 'Subscription cancelled',
-};
-
+const CAMPAIGN_STATUS_LABEL: Partial<Record<Campaign['status'], string>> = { testing: 'Testing subjects', active: 'Recurring' };
 export function CampaignStatusPill({ status }: { status: Campaign['status'] }) {
-  const tone = status === 'sent' ? 'good' : status === 'sending' ? 'warn' : status === 'scheduled' ? 'info' : status === 'cancelled' ? 'bad' : 'neutral';
-  return <Pill tone={tone} dot>{status.charAt(0).toUpperCase() + status.slice(1)}</Pill>;
+  const tone = status === 'sent' || status === 'active' ? 'good' : status === 'sending' || status === 'testing' ? 'warn' : status === 'scheduled' ? 'info' : status === 'cancelled' ? 'bad' : 'neutral';
+  return <Pill tone={tone} dot>{CAMPAIGN_STATUS_LABEL[status] ?? status.charAt(0).toUpperCase() + status.slice(1)}</Pill>;
 }
 
 export function LeadStatusPill({ status }: { status: LeadStatus }) {

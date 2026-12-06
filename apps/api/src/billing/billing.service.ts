@@ -32,6 +32,7 @@ import {
   priceIdFor,
   refId,
 } from './stripe-mapping';
+import { GrowthBus } from '../growth/growth-bus';
 
 function formatAmount(cents: number | null, currency: string): string {
   if (cents === null) return 'your plan rate';
@@ -84,6 +85,7 @@ export class BillingService {
     private readonly emailService: EmailService,
     private readonly referralsService: ReferralsService,
     private readonly businessesService: BusinessesService,
+    private readonly bus: GrowthBus,
   ) {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     if (!secretKey) {
@@ -157,6 +159,8 @@ export class BillingService {
       subscription_data: { metadata },
       metadata,
       allow_promotion_codes: true,
+      // Phase 40.9: unfinished checkouts expire after an hour so checkout recovery starts promptly.
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
       success_url: this.frontendUrl() + '/billing/success?session_id={CHECKOUT_SESSION_ID}',
       cancel_url: this.frontendUrl() + (dto.cancel_path ?? '/pricing'),
     });
@@ -578,6 +582,7 @@ export class BillingService {
 
     const email = row.customer_email ?? (await this.customerEmail(refId(stripeSub.customer as any)));
     if (email) {
+      this.bus.emit('subscription.cancelled', { email, business_id: row.business_id, plan: row.plan });
       void this.emailService.sendCancellationConfirmation(email, {
         firstName: await this.firstName(refId(stripeSub.customer as any)),
         planName: PLAN_LABEL[row.plan],
@@ -602,13 +607,16 @@ export class BillingService {
     this.logger.log(`Payment failed - business ${row.business_id}`);
     const email = row.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
     if (email) {
-      void this.emailService.sendPaymentFailed(email, {
+      const props = {
         firstName: await this.firstName(refId(invoice.customer as any)),
         amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
         planName: PLAN_LABEL[row.plan],
         nextRetryDate: invoice.next_payment_attempt ? formatDate(new Date(invoice.next_payment_attempt * 1000)) : undefined,
         portalUrl: this.frontendUrl() + '/settings',
-      });
+      };
+      void this.emailService.sendPaymentFailed(email, props);
+      // Dunning journey follow-ups reuse the same email props.
+      this.bus.emit('payment.failed', { email, business_id: row.business_id, plan: row.plan, ...props, first_name: props.firstName });
     }
   }
 
@@ -629,6 +637,10 @@ export class BillingService {
     if ((invoice.amount_paid ?? 0) > 0) {
       const email = row.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
       if (email) {
+        // Goal for checkout recovery / dunning / nurture; implied consent (purchase) for 2 years.
+        this.bus.emit('payment.succeeded', {
+          email, business_id: row.business_id, plan: row.plan, amount_cents: invoice.amount_paid, consent_source: 'purchase',
+        });
         const start = fromUnix(invoice.period_start);
         const end = fromUnix(invoice.period_end);
         void this.emailService.sendReceipt(email, {
@@ -661,6 +673,7 @@ export class BillingService {
     });
     const email = row?.customer_email ?? (await this.customerEmail(refId(invoice.customer as any)));
     if (!email) return;
+    this.bus.emit('upcoming.payment', { email, business_id: row?.business_id ?? null, plan: row?.plan ?? null });
     void this.emailService.sendUpcomingPayment(email, {
       firstName: await this.firstName(refId(invoice.customer as any)),
       amount: formatAmount(invoice.amount_due, invoice.currency ?? 'cad'),
@@ -670,17 +683,26 @@ export class BillingService {
     });
   }
 
+  /**
+   * Phase 40.9: an unfinished checkout starts the checkout-recovery journey
+   * (reminders at ~1h, 1d, 3d; exits on payment). Nothing is sent from
+   * here, so turning the journey off stops the reminders.
+   */
   private async handleCheckoutExpired(session: Stripe.Checkout.Session): Promise<void> {
-    if (process.env.NODE_ENV !== 'production') return;
-    const email = session.customer_details?.email ?? session.customer_email;
+    const businessId = session.metadata?.business_id ?? session.client_reference_id ?? null;
+    const email = session.customer_details?.email ?? session.customer_email ?? (await this.customerEmail(refId(session.customer as any)));
     const plan = session.metadata?.plan as Plan | undefined;
     const cycle = session.metadata?.billing_cycle as BillingCycle | undefined;
     if (!email || !plan || !cycle) return;
-    void this.emailService.sendCheckoutReminder(email, {
-      firstName: session.customer_details?.name?.split(' ')[0] || undefined,
-      planName: PLAN_LABEL[plan],
-      checkoutUrl: this.frontendUrl() + `/pricing?plan=${plan}&cycle=${cycle}`,
-      step: 1,
+    if (businessId) {
+      const row = await this.subscriptionRepo.findOne({ where: { business_id: businessId } });
+      if (row && ['active', 'past_due'].includes(row.status) && !row.is_comp) return; // already paying
+    }
+    const firstName = session.customer_details?.name?.split(' ')[0] || (await this.firstName(refId(session.customer as any)));
+    this.bus.emit('checkout.abandoned', {
+      email, business_id: businessId, plan, first_name: firstName === 'there' ? null : firstName,
+      firstName, planName: PLAN_LABEL[plan], checkoutUrl: this.frontendUrl() + `/pricing?plan=${plan}&cycle=${cycle}`,
+      consent_source: 'checkout started',
     });
   }
 

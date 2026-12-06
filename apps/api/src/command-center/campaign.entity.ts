@@ -9,7 +9,8 @@ import {
 } from 'typeorm';
 import { EmailTemplate } from './email-template.entity';
 
-export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
+/** Phase 40.9: 'testing' = subject A/B test running; 'active' = recurring campaign waiting for its next run. */
+export type CampaignStatus = 'draft' | 'scheduled' | 'testing' | 'sending' | 'sent' | 'active' | 'paused' | 'cancelled';
 
 @Entity('email_campaigns')
 export class Campaign {
@@ -29,11 +30,7 @@ export class Campaign {
   @Column({ length: 100 })
   segment_key: string;
 
-  @Column({
-    type: 'enum',
-    enum: ['draft', 'scheduled', 'sending', 'sent', 'cancelled'],
-    default: 'draft',
-  })
+  @Column({ type: 'varchar', length: 20, default: 'draft' })
   status: CampaignStatus;
 
   @Column({ type: 'timestamptz', nullable: true })
@@ -64,6 +61,35 @@ export class Campaign {
   // When set, send() restricts the resolved segment to only these emails.
   @Column({ type: 'jsonb', nullable: true })
   recipient_filter: string[] | null;
+
+  // -- Phase 40.9: recurring sends, subject A/B, results -------------------
+  @Column({ type: 'varchar', length: 10, default: 'none' })
+  recurrence: 'none' | 'weekly' | 'monthly';
+
+  @Column({ type: 'timestamptz', nullable: true })
+  next_run_at: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  last_run_at: Date | null;
+
+  @Column({ type: 'int', default: 0 })
+  run_count: number;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  subject_b: string | null;
+
+  /** Share of the audience that gets the A/B test before the winner goes to the rest. */
+  @Column({ type: 'int', default: 20 })
+  ab_test_pct: number;
+
+  @Column({ type: 'int', default: 4 })
+  ab_decide_hours: number;
+
+  @Column({ type: 'varchar', length: 1, nullable: true })
+  ab_winner: 'a' | 'b' | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  ab_decide_at: Date | null;
 
   @CreateDateColumn()
   created_at: Date;

@@ -14,6 +14,7 @@ import { Subscription } from '../entities/subscription.entity';
 import { AiUsageService } from './services/ai-usage.service';
 import { AI_FEATURE_KEY } from './decorators/ai-feature.decorator';
 import { aiCallCap } from '../billing/ai-cap';
+import { GrowthSignals } from '../growth/growth-bus';
 
 
 @Injectable()
@@ -25,6 +26,7 @@ export class AiUsageGuard implements CanActivate {
     private readonly usageRepo: Repository<AiUsageLog>,
     @InjectRepository(Subscription)
     private readonly subscriptionRepo: Repository<Subscription>,
+    private readonly signals: GrowthSignals,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -49,6 +51,8 @@ export class AiUsageGuard implements CanActivate {
 
     // ── Per-business cap ────────────────────────────────────
     const used = await this.aiUsageService.getBusinessUsage(businessId, monthStart);
+    // Phase 40.9: AI allowance signals (80% warning, 100% reached) for the notice emails.
+    this.signals.aiUsage(businessId, subscription?.customer_email, subscription?.plan, used, cap);
 
     if (used >= cap) {
       throw new HttpException(

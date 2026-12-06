@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { GrowthBus } from '../growth/growth-bus';
 import { EmailPreferences } from './email-preferences.entity';
 import { UnsubscribeCategory } from './unsubscribe.helper';
 
@@ -17,6 +18,8 @@ export class EmailPreferencesService {
   constructor(
     @InjectRepository(EmailPreferences)
     private readonly repo: Repository<EmailPreferences>,
+    private readonly dataSource: DataSource,
+    private readonly bus: GrowthBus,
   ) {}
 
   async getPreferences(email: string): Promise<PreferenceFlags> {
@@ -49,6 +52,16 @@ export class EmailPreferencesService {
     } else {
       await this.repo.save(this.repo.create({ email: normalised, ...flags }));
     }
+    // CASL: unsubscribe-from-everything takes effect immediately on the contact
+    // (journeys exit, campaigns skip); re-subscribing is only via fresh express consent.
+    if (flags.unsubscribed_all) {
+      await this.dataSource.query(
+        `INSERT INTO contacts (email, unsubscribed_at, consent_source) VALUES ($1, now(), 'unsubscribe')
+         ON CONFLICT (email) DO UPDATE SET unsubscribed_at = COALESCE(contacts.unsubscribed_at, now()), updated_at = now()`,
+        [normalised],
+      );
+      this.bus.emit('contact.unsubscribed', { email: normalised });
+    }
   }
 
   async isUnsubscribed(email: string, category: UnsubscribeCategory): Promise<boolean> {
@@ -74,5 +87,14 @@ export class EmailPreferencesService {
     const current = await this.getPreferences(email);
     const key = category ? (`unsubscribe_${category}` as keyof PreferenceFlags) : 'unsubscribed_all';
     await this.upsertPreferences(email, { ...current, [key]: true });
+    // Results: credit the unsubscribe to the last marketing email they got (30 days).
+    await this.dataSource.query(
+      `UPDATE email_send_log SET unsubscribed_at = now()
+        WHERE id = (SELECT id FROM email_send_log
+                     WHERE lower(to_email) = $1 AND status = 'sent' AND (campaign_id IS NOT NULL OR journey_id IS NOT NULL)
+                       AND sent_at >= now() - INTERVAL '30 days'
+                     ORDER BY sent_at DESC LIMIT 1)`,
+      [email.toLowerCase().trim()],
+    ).catch(() => undefined);
   }
 }

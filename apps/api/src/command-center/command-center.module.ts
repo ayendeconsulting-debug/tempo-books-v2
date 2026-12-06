@@ -79,6 +79,8 @@ import { ClerkAdminLookup } from '../admin/console/clerk-admin';
   ],
   exports: [
     MailerService,
+    ClerkAdminLookup,
+    CampaignsService,
     EmailTemplatesService,
     SegmentationService,
     LeadsService,

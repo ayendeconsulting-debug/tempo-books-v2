@@ -42,11 +42,35 @@ export class CampaignsController {
     return this.service.getRecipients(id);
   }
 
-  /** POST /admin/campaigns/:id/send */
+  /** GET /admin/campaigns/:id/results -- opens, clicks, conversions per subject variant */
+  @Get(':id/results')
+  results(@Param('id') id: string) {
+    return this.service.results(id);
+  }
+
+  /** GET /admin/campaigns/:id/preflight -- audience size now and whether a typed confirmation is needed */
+  @Get(':id/preflight')
+  preflight(@Param('id') id: string) {
+    return this.service.preflight(id);
+  }
+
+  /** POST /admin/campaigns/:id/send  { confirm?: recipient count, typed } */
   @Post(':id/send')
   @HttpCode(HttpStatus.OK)
-  send(@Param('id') id: string) {
-    return this.service.send(id);
+  send(@Param('id') id: string, @Body() body: { confirm?: string | number } = {}) {
+    return this.service.send(id, body?.confirm);
+  }
+
+  @Post(':id/pause')
+  @HttpCode(HttpStatus.OK)
+  pause(@Param('id') id: string) {
+    return this.service.pause(id);
+  }
+
+  @Post(':id/resume')
+  @HttpCode(HttpStatus.OK)
+  resume(@Param('id') id: string) {
+    return this.service.resume(id);
   }
 
   /** POST /admin/campaigns/:id/cancel */

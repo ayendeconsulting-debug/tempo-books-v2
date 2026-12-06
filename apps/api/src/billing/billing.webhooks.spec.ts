@@ -32,6 +32,7 @@ describe('BillingService webhooks', () => {
   let emails: Record<string, jest.Mock>;
   let referrals: { processPaymentCommission: jest.Mock };
   let service: BillingService;
+  let bus: { emit: jest.Mock };
   const saved = { ...process.env };
 
   beforeEach(() => {
@@ -45,7 +46,8 @@ describe('BillingService webhooks', () => {
       sendAbandonedCart: jest.fn(),
     };
     referrals = { processPaymentCommission: jest.fn() };
-    service = new BillingService(repo as any, emails as any, referrals as any, businesses as any);
+    bus = { emit: jest.fn() };
+    service = new BillingService(repo as any, emails as any, referrals as any, businesses as any, bus as any);
     service.setStripeClient({
       subscriptions: { retrieve: jest.fn(async () => stripeSub()) },
       customers: { retrieve: jest.fn(async () => ({ deleted: false, email: 'owner@example.com' })) },

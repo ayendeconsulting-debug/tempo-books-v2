@@ -7,6 +7,7 @@ import { Feature, featureDeniedMessage, hasFeature, lowestPlanWith } from '@temp
 import { Subscription } from '../entities/subscription.entity';
 import { REQUIRED_FEATURE_KEY } from './requires-feature.decorator';
 import { loadRequestSubscription } from './subscription-context';
+import { GrowthSignals } from '../growth/growth-bus';
 
 /**
  * PlanGuard (global): enforces @RequiresFeature against the business plan
@@ -20,6 +21,7 @@ export class PlanGuard implements CanActivate {
     private readonly reflector: Reflector,
     @InjectRepository(Subscription)
     private readonly subscriptionRepo: Repository<Subscription>,
+    private readonly signals: GrowthSignals,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -36,6 +38,7 @@ export class PlanGuard implements CanActivate {
     const sub = await loadRequestSubscription(req, this.subscriptionRepo);
     const plan = sub && sub.status !== 'incomplete' ? sub.plan : null;
     if (hasFeature(plan, feature)) return true;
+    if (sub && plan) this.signals.planLimit(sub.business_id, sub.customer_email, plan, feature);
 
     throw new ForbiddenException({
       statusCode: HttpStatus.FORBIDDEN,
