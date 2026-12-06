@@ -43,6 +43,10 @@ function size(n: unknown, def = 25) {
  * billing, system health and the admin audit log. Everything here reads;
  * the only write paths stay in their own services (comp, resend invite).
  */
+function stripeMode(): 'live' | 'test' {
+  return (process.env.STRIPE_SECRET_KEY ?? '').startsWith('sk_live') ? 'live' : 'test';
+}
+
 @Injectable()
 export class AdminConsoleService {
   constructor(
@@ -135,7 +139,7 @@ export class AdminConsoleService {
     );
     const members = b.clerk_org_id ? await this.clerk.orgMembers(b.clerk_org_id) : [];
     const autopilot = (b.settings ?? {}).autopilot ?? null;
-    return { business: b, subscription: subscription ?? null, counts, team, members, autopilot };
+    return { business: b, subscription: subscription ?? null, counts, team, members, autopilot, stripe_mode: stripeMode() };
   }
 
   // ── Customers: users ───────────────────────────────────────────────────
@@ -209,8 +213,7 @@ export class AdminConsoleService {
         WHERE b.deleted_at IS NULL
         GROUP BY s.status, s.is_comp`,
     );
-    const stripeMode = (process.env.STRIPE_SECRET_KEY ?? '').startsWith('sk_live') ? 'live' : 'test';
-    return { rows, total, page: p, pageSize: ps, summary, stripe_mode: stripeMode };
+    return { rows, total, page: p, pageSize: ps, summary, stripe_mode: stripeMode() };
   }
 
   // ── System ─────────────────────────────────────────────────────────────
