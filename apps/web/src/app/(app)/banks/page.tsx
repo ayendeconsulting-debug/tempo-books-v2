@@ -1,6 +1,9 @@
 import { apiGet } from '@/lib/api';
 import { PlaidItem, PlaidAccount } from '@/types';
 import { BankConnections } from '@/components/bank-connections';
+import { BankLinksCard } from '@/components/autopilot/bank-links-card';
+import { getBankLinks } from '@/app/(app)/transactions/autopilot-actions';
+import type { Account, Business } from '@/types';
 
 async function getBanks(): Promise<PlaidItem[]> {
   try {
@@ -32,10 +35,20 @@ export default async function BanksPage() {
     accountsByItem[bank.id] = accountResults[i];
   });
 
+  // 40.8: bank → ledger account links (books plans only).
+  const business = await apiGet<Business>('/businesses/me').catch(() => null);
+  const ledger = (business?.mode ?? 'business') !== 'personal';
+  const [links, ledgerAccounts] = ledger && banks.length
+    ? await Promise.all([getBankLinks(), apiGet<Account[]>('/accounts?activeOnly=true').catch(() => [] as Account[])])
+    : [null, [] as Account[]];
+
   return (
-    <BankConnections
-      initialBanks={banks}
-      accountsByItem={accountsByItem}
-    />
+    <>
+      <BankConnections
+        initialBanks={banks}
+        accountsByItem={accountsByItem}
+      />
+      {links?.success && <BankLinksCard links={links.data} accounts={ledgerAccounts} />}
+    </>
   );
 }

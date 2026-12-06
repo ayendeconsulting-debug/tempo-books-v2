@@ -1,24 +1,6 @@
-import { apiGet } from '@/lib/api';
-import { PersonalRule, BudgetCategoryWithSpending } from '@/types';
-import { PersonalRulesManager } from '@/components/personal-rules-manager';
+import { redirect } from 'next/navigation';
 
-async function getPersonalRules(): Promise<PersonalRule[]> {
-  try {
-    return await apiGet('/personal/rules');
-  } catch {
-    return [];
-  }
-}
-
-async function getBudgetCategories(): Promise<BudgetCategoryWithSpending[]> {
-  try {
-    return await apiGet('/personal/budget-categories');
-  } catch {
-    return [];
-  }
-}
-
-export default async function PersonalRulesPage() {
-  const [rules, categories] = await Promise.all([getPersonalRules(), getBudgetCategories()]);
-  return <PersonalRulesManager initialRules={rules} categories={categories} />;
+/** Phase 40.8: personal rules are part of Sorting rules now. */
+export default function PersonalRulesPage() {
+  redirect('/rules');
 }

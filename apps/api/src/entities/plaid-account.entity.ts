@@ -81,6 +81,10 @@ export class PlaidAccount {
   @Column({ type: 'boolean', default: true })
   is_active: boolean;
 
+  // Phase 40.8: the ledger account (bank or card) this account posts to.
+  @Column({ type: 'uuid', nullable: true })
+  ledger_account_id: string | null;
+
   @CreateDateColumn()
   created_at: Date;
 

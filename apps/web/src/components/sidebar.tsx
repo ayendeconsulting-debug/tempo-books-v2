@@ -50,7 +50,7 @@ const reportItems = [
 const businessSettingsItems = [
   { href: '/accounts',                  label: 'Chart of Accounts',   icon: BookOpen },
   { href: '/tax',                       label: 'Tax Codes',            icon: Receipt },
-  { href: '/rules',                     label: 'Classification Rules', icon: Filter },
+  { href: '/rules',                     label: 'Sorting rules', icon: Filter },
   { href: '/ai',                        label: 'AI Assistant',         icon: Sparkles },
   { href: '/settings/fiscal-year-lock', label: 'Fiscal Year Lock',     icon: Lock },
   { href: '/cca',                       label: 'CCA Schedule',         icon: Calculator },
@@ -64,13 +64,12 @@ const freelancerItems = [
   { href: '/freelancer/tax',        label: 'Tax Estimate',    icon: Calculator },
   { href: '/freelancer/categories', label: 'Categories',      icon: Tag },
   { href: '/freelancer/goals',      label: 'Savings Goals',   icon: Target },
-  { href: '/personal/rules',        label: 'Personal Rules',  icon: Filter },
 ];
 const freelancerMainItems = [
   { href: '/transactions',        label: 'Transactions',         icon: ArrowLeftRight },
   { href: '/transactions/import', label: 'Import',               icon: Upload, sub: true },
   { href: '/transactions/journal-entries', label: 'Journal Entries', icon: BookOpen, sub: true },
-  { href: '/rules',               label: 'Classification Rules', icon: Filter },
+  { href: '/rules',               label: 'Sorting rules', icon: Filter },
   { href: '/invoices',            label: 'Invoices',             icon: FileText },
   { href: '/ar-ap',               label: 'AR / AP',              icon: ArrowRightLeft },
   { href: '/recurring',           label: 'Recurring',            icon: RefreshCw },
@@ -106,7 +105,7 @@ const personalItems = [
   { href: '/transactions',             label: 'Transactions',        icon: ArrowLeftRight },
   { href: '/transactions/import',      label: 'Import',              icon: Upload, sub: true },
   { href: '/transactions/journal-entries', label: 'Journal Entries',  icon: BookOpen, sub: true },
-  { href: '/personal/rules',           label: 'Personal Rules',      icon: Filter },
+  { href: '/rules',                    label: 'Sorting rules',       icon: Filter },
 ];
 const personalMainItems     = [{ href: '/banks', label: 'Bank Accounts', icon: Building2 }];
 const personalSettingsItems = [

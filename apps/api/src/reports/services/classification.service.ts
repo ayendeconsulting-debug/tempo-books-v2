@@ -572,6 +572,12 @@ export class ClassificationService {
     classifiedId: string,
     sourceAccountId: string,
     postedBy: string,
+    /**
+     * Phase 40.8: money in or out, from the bank line's sign. When given it
+     * decides which side the bank goes on (so refunds post correctly);
+     * otherwise the older rule is used (revenue account = money in).
+     */
+    direction?: 'in' | 'out',
   ): Promise<JournalEntry> {
     const classified = await this.classifiedRepo.findOne({
       where: { id: classifiedId, business_id: businessId },
@@ -585,7 +591,7 @@ export class ClassificationService {
     const amount = Number(classified.override_amount ?? rawTx.amount);
     const absAmount = Math.abs(amount);
     const categoryAccount = await this.accountRepo.findOne({ where: { id: classified.account_id } });
-    const isRevenue = categoryAccount?.account_type === 'revenue';
+    const isRevenue = direction ? direction === 'in' : categoryAccount?.account_type === 'revenue';
     await this.checkFiscalYearLock(businessId, rawTx.transaction_date);
     await this.checkHstPeriodLock(businessId, rawTx.transaction_date);
 

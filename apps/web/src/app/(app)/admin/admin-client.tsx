@@ -6,7 +6,7 @@ import { useOrganizationList, useUser } from '@clerk/nextjs';
 import {
   Copy, Check, Loader2, Trash2, Database, RefreshCw,
   ArrowRightLeft, AlertTriangle, Layers, ChevronRight,
-  BarChart3, Link2, Zap, Wrench,
+  BarChart3, Link2, Zap, Wrench, Rocket,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { CommandCenterClient } from './command-center-client';
 import { InsightsClient } from './insights-client';
 import { ReferralsClient } from './referrals-client';
+import { AutopilotAdminClient } from './autopilot-client';
 
 const selectCls =
   'w-full text-sm border border-border rounded-lg px-3 py-2 bg-card text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary';
@@ -43,10 +44,11 @@ const SCENARIOS = [
 const ONE_YEAR = new Date();
 ONE_YEAR.setFullYear(ONE_YEAR.getFullYear() + 1);
 
-type AdminTab = 'insights' | 'referrals' | 'command-center' | 'platform';
+type AdminTab = 'insights' | 'autopilot' | 'referrals' | 'command-center' | 'platform';
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
   { id: 'insights',        label: 'Insights',        icon: BarChart3 },
+  { id: 'autopilot',       label: 'Autopilot',       icon: Rocket },
   { id: 'referrals',       label: 'Referrals',       icon: Link2 },
   { id: 'command-center',  label: 'Command Center',  icon: Zap },
   { id: 'platform',        label: 'Platform',        icon: Wrench },
@@ -328,6 +330,7 @@ export function AdminClient() {
 
       {/* ── Insights Tab ── */}
       {activeTab === 'insights' && <InsightsClient />}
+      {activeTab === 'autopilot' && <AutopilotAdminClient />}
 
       {/* ── Referrals Tab ── */}
       {activeTab === 'referrals' && <ReferralsClient />}

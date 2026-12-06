@@ -221,6 +221,15 @@ export class SmartMatchService {
     suppliedId?: string,
   ): Promise<string | null> {
     if (suppliedId) return suppliedId;
+    // 40.8: the bank line now carries its ledger account (see BankLinkService).
+    if (rawTx.source_ledger_account_id) return rawTx.source_ledger_account_id;
+    if (rawTx.plaid_account_id) {
+      const rows: { ledger_account_id: string | null }[] = await this.dataSource.query(
+        `SELECT ledger_account_id FROM plaid_accounts WHERE business_id = $1 AND account_id = $2`,
+        [businessId, rawTx.plaid_account_id],
+      );
+      if (rows[0]?.ledger_account_id) return rows[0].ledger_account_id;
+    }
 
     if (rawTx.source_account_name) {
       const match = await this.accountRepo.findOne({

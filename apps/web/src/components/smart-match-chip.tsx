@@ -11,6 +11,14 @@ const SOURCE_LABELS: Record<string, string> = {
   rule_vendor:     'Vendor',
   rule_recurrence: 'Recurring',
   ai:              'AI',
+  // Phase 40.8 Autopilot sources
+  rule:            'Your rule',
+  transfer:        'Transfer',
+  invoice:         'Invoice',
+  memory:          'You chose this before',
+  recurrence:      'Recurring',
+  bank_category:   'Bank category',
+  vendor:          'Known merchant',
 };
 
 const CONFIDENCE_STYLES: Record<string, string> = {
@@ -38,10 +46,10 @@ export function SmartMatchChip({ tx, className }: SmartMatchChipProps) {
         style,
         className,
       )}
-      title={tx.smart_match_reasoning ?? 'Smart Match suggestion'}
+      title={tx.smart_match_reasoning ?? 'Autopilot suggestion'}
     >
       <Sparkles className="w-2.5 h-2.5 flex-shrink-0" />
-      Smart Match {'\u00b7'} {label}
+      Autopilot {'\u00b7'} {label}
     </span>
   );
 }
